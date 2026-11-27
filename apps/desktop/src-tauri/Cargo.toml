@@ -7,7 +7,9 @@ edition = "2021"
 
 [lib]
 name = "buddy_desktop_lib"
-crate-type = ["staticlib", "cdylib", "rlib"]
+# Desktop-only app: no mobile cdylib. The GNU linker otherwise fails with
+# "export ordinal too large" while building the DLL.
+crate-type = ["rlib"]
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }

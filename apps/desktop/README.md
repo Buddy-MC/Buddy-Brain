@@ -29,6 +29,8 @@ pnpm --filter @buddy/desktop tauri dev
   路由 thinking / response / task；切换 active session 不重建连接。
 - `src/components/`：名册、聊天、身体侧栏、任务/事件抽屉。
 - `src-tauri/`：Tauri 2 shell；`bundle.active=false`，开发/本地运行不需要安装包。
+  Windows GNU 工具链下 lib 只建 `rlib`（不建 `cdylib`），否则链接 DLL 会报
+  `export ordinal too large`；MSVC 工具链不受影响。
 - `src/styles.css`：按 `design.md` 的像素/MC 风格实现；无 Mojang 素材。
 
 ## 当前能力
