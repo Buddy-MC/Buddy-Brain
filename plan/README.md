@@ -15,12 +15,20 @@
   - `packages/msp`（vendor msp-ts，MIT，`README.vendor.md`，本地 peerId / discovery 补丁）；
   - `packages/testing` 的 `FakeBuddy`（15 个控制工具、`buddy.*` 信号、claim、FIFO task 状态机、手动 complete/fail）；
   - `apps/cli` 的 `buddy doctor`（连接/claim/guide/state/tools/say、`--json`）。
-- ✅ 测试全绿：msp 19 + FakeBuddy 1 + doctor 2（含 CLI 子进程入口）。
+- ✅ **M1 代码已完成**：
+  - `packages/core`：EventBus（定向/广播/ACL/undelivered）+ RequestTracker + Worker/Supervisor + JSONL store；
+  - `packages/llm`：FakeProvider + OpenAI-compatible/DeepSeek 流式适配器；
+  - `packages/reason`：`watch` / `tryReason` / 一次 `reason()` / input modes / park / late result / abort / snapshot；
+  - `packages/body`：MspLink + BodyFacade（claim、task 表、progress、cancel、owner 校验）；
+  - `packages/mc`：BuddySession + SessionRegistry；
+  - `apps/cli`：`buddy doctor` + `buddy chat`（DeepSeek + 同机 MSP）。
+  - `reason.*` 广播 payload 已带 `session_id` / `companion_id`；`source` 仍是 reason worker id。
+- ✅ 测试：37 个通过（core 8、llm 3、msp 19、reason 2、body 1、mc 1、testing 1、cli 2），`pnpm -r typecheck` 全绿。
 - ⏳ **真 Buddy 验收**：当前 8766 未监听；启动 `mc-demo/launch-buddy-final.bat` 后跑
   `node apps/cli/src/main.ts doctor --endpoint 127.0.0.1:8766`。
-- ✅ **M1 图先行**：`docs/workers/reason.*`（主流程 + 时序）与 `docs/workers/iface.*`（主流程 + 时序）已出图。
-- ⏳ **等 review `reason` / `iface` 图**；确认后写 reason worker + body facade + DeepSeek + CLI chat。
-- ⏳ **真 Buddy 验收**：启动 `mc-demo/launch-buddy-final.bat` 后跑 doctor。
+- ⏳ **真实 `buddy chat`**：需要 `DEEPSEEK_API_KEY` 和在线 Buddy；启动客户端后跑
+  `node apps/cli/src/main.ts chat --companion <name>`。
+- ⏳ **M2**：inbox/library/timer、Tauri UI（多 Bot 聊天页切换）、动态 Session 创建/模板、reconnect/snapshot 完整化。
 
 ## 评审规则
 

@@ -17,6 +17,18 @@ importers:
 
   apps/cli:
     dependencies:
+      '@buddy/body':
+        specifier: workspace:*
+        version: link:../../packages/body
+      '@buddy/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@buddy/llm':
+        specifier: workspace:*
+        version: link:../../packages/llm
+      '@buddy/mc':
+        specifier: workspace:*
+        version: link:../../packages/mc
       '@buddy/msp':
         specifier: workspace:*
         version: link:../../packages/msp
@@ -52,6 +64,9 @@ importers:
       '@buddy/msp':
         specifier: workspace:*
         version: link:../msp
+      '@buddy/reason':
+        specifier: workspace:*
+        version: link:../reason
 
   packages/msp:
     devDependencies:
@@ -61,6 +76,15 @@ importers:
       typescript:
         specifier: ^5.8.0
         version: 5.9.3
+
+  packages/reason:
+    dependencies:
+      '@buddy/core':
+        specifier: workspace:*
+        version: link:../core
+      '@buddy/llm':
+        specifier: workspace:*
+        version: link:../llm
 
   packages/testing:
     dependencies:

@@ -1,0 +1,23 @@
+flowchart LR
+  subgraph Bus["EventBus（in-process）"]
+    R1["reason.A<br/>source = reason.A<br/>session_id = local:A"]
+    R2["reason.B<br/>source = reason.B<br/>session_id = local:B"]
+  end
+
+  subgraph Iface["iface worker / SSE"]
+    E["event stream<br/>source + session_id + companion_id"]
+  end
+
+  subgraph UI["Tauri UI"]
+    Store["Session store<br/>Map sessionId → ChatState"]
+    A["Chat A（active）"]
+    B["Chat B（inactive, unread）"]
+    Roster["Roster<br/>click to switch"]
+  end
+
+  R1 --> E
+  R2 --> E
+  E --> Store
+  Store --> A
+  Store --> B
+  Roster --> Store

@@ -9,6 +9,10 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@buddy/body": "workspace:*",
+    "@buddy/core": "workspace:*",
+    "@buddy/llm": "workspace:*",
+    "@buddy/mc": "workspace:*",
     "@buddy/msp": "workspace:*"
   },
   "devDependencies": {

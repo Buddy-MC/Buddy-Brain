@@ -51,10 +51,10 @@
 
 | 事件 | 目标 | 触发 |
 |---|---|---|
-| `reason.start` / `reason.end` | 广播 | 每轮 LLM 开始/结束 |
-| `reason.response` | 广播 | 本轮文本（final 或 mixed） |
-| `reason.text_delta` / `reason.thinking_delta` | 广播（transient） | 流式增量，3s 批量 |
-| `reason.interrupted` | 广播 | 被 abort/input 打断；含 preserved 文本 |
+| `reason.start` / `reason.end` | 广播 | 每轮 LLM 开始/结束；payload 带 `session_id` / `companion_id` |
+| `reason.response` | 广播 | 本轮文本（final 或 mixed）；payload 带 `session_id` / `companion_id` |
+| `reason.text_delta` / `reason.thinking_delta` | 广播（transient） | 流式增量；payload 带 `session_id` / `companion_id` |
+| `reason.interrupted` | 广播 | 被 abort/input 打断；含 preserved 文本 + `session_id` |
 | `worker.ready` / `worker.gone` | 广播 | 能力/生命周期 |
 | 工具事件（`lua`/`say`/`state`/`memory`/`skill`/`todo`） | body/library/timer/peer | dispatch；`tracker.add` 先于 send |
 | `request.cancel` | 被取消的 target | abort/recall |

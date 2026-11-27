@@ -228,7 +228,28 @@
 - 把像素风做成“复古游戏启动器”，信息密度过低。
 - 用动画掩盖真实任务进度。
 
-## 12. 与架构的对应
+## 12. 多 Bot 切换与聊天页路由
+
+- 左栏是 **session 名册**：每只 Buddy 一个 session（`sessionId = bodyId:companionId`），显示名字、状态、当前任务、未读。
+- 点谁切谁：切换只改「active session」，**不重建连接、不丢流**；后台 session 继续收 `thinking/response/task`，标记未读。
+- 每只 Buddy 的 `reason` worker 有唯一 `source`；`reason.*` 的 payload 额外带 `session_id` 和 `companion_id`。
+  - `source` 是权威身份（reason worker id）；
+  - `session_id` 是 UI 路由键；
+  - `companion_id` 用于和游戏名/UUID 对账。
+- UI 状态用 `Map<sessionId, ChatState>`，每个 session 独立维护：
+  - `thinking` 缓冲、`streaming` 文本、`messages`、`unread`、`status`、`bodyState`、`tasks`。
+- 事件路由：
+  - `reason.thinking_delta` / `reason.text_delta` → 追加到该 session 的缓冲；
+  - `reason.response` → finalize 该 session 的 assistant 消息；
+  - `reason.end` → 该 session 回到 idle；
+  - `ui.task` / `ui.state` → 该 session 的任务/身体面板；
+  - 不能用一个全局 `printed` 标志（CLI 单 Bot 才这么写）。
+- 多 Bot 时不要为每个 session 开一条独立 SSE；一条流带 ID，UI 自己路由。若 session 很多，再考虑服务端按 active session 过滤。
+- 切换时保留滚动位置/草稿/未读；不把其他 session 的流式文本混进当前聊天页。
+
+图：[`docs/workers/multi-bot-ui.mmd`](docs/workers/multi-bot-ui.mmd) / `.svg` / `.png`。
+
+## 13. 与架构的对应
 
 - 顶栏/左侧/右侧/底部对应 `iface` worker 的 UI 事件：`reason.*`、`ui.task`、`ui.state`、`ui.plan`、`ui.memory`、`ui.consent`。
 - UI 只连 runtime 的 HTTP/SSE，不直连 MSP。

@@ -10,6 +10,15 @@
 - **transient**：只投递、不落库；用于流式增量/进度。
 - **durable**：落库；用于消息、工具结果、生命周期。
 
+### 多 Bot 路由键
+
+- `Event.source` = 发送方 worker id；对 `reason.*` 来说就是 **reason worker id**（每只 Buddy 唯一），这是权威身份。
+- `reason.start/end/response/text_delta/thinking_delta/interrupted` 的 payload 额外带：
+  - `session_id` = `bodyId:companionId`（UI 路由键）；
+  - `companion_id` = companion UUID（和游戏名/roster 对账）。
+- UI 用 `session_id` 把 delta/response/task 路由到 `Map<sessionId, ChatState>`；不要用全局单例缓冲。
+- 一条 SSE 流可以带所有 session 的事件；切聊天页只改 active session，不重建连接。
+
 ## 1. Runtime 事件
 
 | 事件 | 发布方 | 目标 | 投递 | 持久化 | 用途 |

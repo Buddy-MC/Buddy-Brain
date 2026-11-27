@@ -5,7 +5,12 @@
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
-  "exports": { ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" } },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json",
@@ -15,6 +20,7 @@
     "@buddy/body": "workspace:*",
     "@buddy/core": "workspace:*",
     "@buddy/llm": "workspace:*",
-    "@buddy/msp": "workspace:*"
+    "@buddy/msp": "workspace:*",
+    "@buddy/reason": "workspace:*"
   }
 }

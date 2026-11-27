@@ -7,11 +7,11 @@
 
 | # | 图 | 覆盖 | 阶段 | 状态 |
 |---|---|---|---|---|
-| 0 | [`worker-control-plane`](worker-control-plane.md) | 动态创建：BodyRegistry → SessionRegistry → 模板 → Supervisor → TypeRegistry；task ≠ worker | M0/M1 | 已出图；M0 已开始 |
-| 1 | [`body`](body.md) | MspLink + BodyFacade：连接/claim/工具表、`lua`→task、task 表、task signals、`request.cancel`、重连 | M0/M1 | 已出图；FakeBuddy 已按此实现工具/claim/task |
-| 2 | [`session-registry`](session-registry.md) | companion→worker、claim、ACL seed、生命周期 | M0/M1 | 已出图；M1 实现 |
-| 3 | [`reason`](reason.md) | `watch`、`tryReason`、`reason()` 三阶段、tracker、input modes、park/late、abort、snapshot | M1 | 已出图，待 review |
-| 4 | [`iface`](iface.md) | UI/游戏聊天→`worker.input`/`abort`、`reason.*`/`ui.*`→Tauri、auto-say | M1(CLI)/M3(Tauri) | 已出图，待 review |
+| 0 | [`worker-control-plane`](worker-control-plane.md) | 动态创建：BodyRegistry → SessionRegistry → 模板 → Supervisor → TypeRegistry；task ≠ worker | M0/M1 | M1 最小实现；模板/动态创建待 M2 |
+| 1 | [`body`](body.md) | MspLink + BodyFacade：连接/claim/工具表、`lua`→task、task 表、task signals、`request.cancel`、重连 | M0/M1 | 已实现（reconnect 待补） |
+| 2 | [`session-registry`](session-registry.md) | companion→worker、claim、ACL seed、生命周期 | M0/M1 | 已实现最小版（CLI 直接用 BuddySession） |
+| 3 | [`reason`](reason.md) | `watch`、`tryReason`、`reason()` 三阶段、tracker、input modes、park/late、abort、snapshot | M1 | 已实现 |
+| 4 | [`iface`](iface.md) | UI/游戏聊天→`worker.input`/`abort`、`reason.*`/`ui.*`→Tauri、auto-say | M1(CLI)/M3(Tauri) | CLI iface 已实现；Tauri 待 M3 |
 | 5 | `inbox` | `buddy.*`→`worker.input`/`ui.*`、去重/合并/world model | M2 | 待画 |
 | 6 | `library` | memory/skill/todo、index 注入、store；self-extension vs worker | M2 | 待画 |
 | 7 | `timer` | timeout/remind/interval、`timer.timeout`/`worker.input` | M2 | 待画 |
@@ -19,6 +19,7 @@
 
 ## 已生成
 
+- [`multi-bot-ui.mmd`](multi-bot-ui.mmd) · [`multi-bot-ui.svg`](multi-bot-ui.svg) · [`multi-bot-ui.png`](multi-bot-ui.png) — 多 Bot 聊天页路由
 - [`worker-control-plane.md`](worker-control-plane.md) · [`worker-control-plane.mmd`](worker-control-plane.mmd) · [`worker-control-plane.svg`](worker-control-plane.svg) · [`worker-control-plane.png`](worker-control-plane.png)
 - [`worker-control-plane.sequence.mmd`](worker-control-plane.sequence.mmd) · [`worker-control-plane.sequence.svg`](worker-control-plane.sequence.svg) · [`worker-control-plane.sequence.png`](worker-control-plane.sequence.png)
 - [`body.md`](body.md) · [`body.mmd`](body.mmd) · [`body.svg`](body.svg) · [`body.png`](body.png)

@@ -249,6 +249,10 @@ export class FakeBuddy {
     return this.endpoint;
   }
 
+  listCompanions(): FakeCompanion[] {
+    return [...this.companions.values()].map((c) => ({ ...c }));
+  }
+
   emitEvent(
     companion: string,
     text: string,
