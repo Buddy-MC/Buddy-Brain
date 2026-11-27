@@ -6,6 +6,7 @@ import {
   type LlmRequest,
   type LlmStreamEvent,
   type Message,
+  type ThinkingBlock,
 } from "./types.ts";
 
 export interface OpenAICompatOptions {
@@ -259,9 +260,14 @@ function toWireMessage(msg: Message): unknown {
   if (msg.role === "assistant") {
     const calls = toolCalls(msg);
     const text = messageText(msg);
+    const reasoning = thinkingText(msg);
     return {
       role: "assistant",
       content: text || (calls.length > 0 ? null : ""),
+      // DeepSeek thinking mode requires the original reasoning_content to be
+      // echoed back, especially for assistant messages that contain tool
+      // calls; dropping it produces a 400 on the next turn.
+      ...(reasoning ? { reasoning_content: reasoning } : {}),
       ...(calls.length > 0
         ? {
             tool_calls: calls.map((tc) => ({
@@ -296,6 +302,13 @@ function classifyHttpError(status: number, text: string): LlmError {
     return new LlmError("provider", text || `provider error (${status})`, status);
   }
   return new LlmError("bad_request", text || `bad request (${status})`, status);
+}
+
+function thinkingText(msg: Message): string {
+  return msg.content
+    .filter((b): b is ThinkingBlock => b.type === "thinking")
+    .map((b) => b.text)
+    .join("");
 }
 
 function numberOr(v: unknown, def: number): number {

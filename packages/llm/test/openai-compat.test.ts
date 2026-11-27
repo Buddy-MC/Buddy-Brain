@@ -2,7 +2,9 @@ import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import {
   OpenAICompatProvider,
+  toolResultMessage,
   userMessage,
+  type LlmRequest,
   type LlmStreamEvent,
 } from "../src/index.ts";
 
@@ -111,6 +113,45 @@ test("OpenAI-compatible: aggregates text, tool_call deltas, usage, done", async 
     type: "done",
     stopReason: "tool_calls",
   });
+});
+
+test("OpenAI-compatible: echoes assistant reasoning_content back", async () => {
+  let sent: Record<string, unknown> | undefined;
+  const fetchImpl = (async (_url: string, init?: RequestInit) => {
+    sent = JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>;
+    return sseResponse([{ choices: [{ finish_reason: "stop" }] }]);
+  }) as unknown as typeof fetch;
+
+  const provider = new OpenAICompatProvider({
+    apiKey: "sk-test",
+    baseURL: "http://example.test",
+    fetchImpl,
+  });
+  const request: LlmRequest = {
+    model: "deepseek-flash",
+    messages: [
+      userMessage("go"),
+      {
+        role: "assistant",
+        content: [
+          { type: "thinking", text: "I should call lua." },
+          { type: "tool_call", id: "c1", name: "lua", arguments: "{}" },
+        ],
+      },
+      toolResultMessage("c1", "lua", "ok"),
+    ],
+  };
+  for await (const _ of provider.stream(
+    request,
+    new AbortController().signal,
+  )) {
+    void _;
+  }
+
+  const messages = (sent?.messages ?? []) as Array<Record<string, unknown>>;
+  assert.equal(messages[1].reasoning_content, "I should call lua.");
+  assert.equal(messages[1].role, "assistant");
+  assert.ok(Array.isArray(messages[1].tool_calls));
 });
 
 test("OpenAI-compatible: 429 becomes a rate_limit error", async () => {
