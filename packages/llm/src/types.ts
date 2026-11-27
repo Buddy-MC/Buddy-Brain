@@ -56,6 +56,7 @@ export type LlmStreamEvent =
       output: number;
       cacheRead?: number;
       cacheWrite?: number;
+      cacheMiss?: number;
     }
   | { type: "done"; stopReason: string }
   | { type: "error"; error: LlmError };

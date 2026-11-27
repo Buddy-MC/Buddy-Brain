@@ -121,7 +121,7 @@ sequenceDiagram
 |---|---|
 | 身体形态 | **持续在线的 Minecraft 客户端**（NeoForge 1.21.1 + Buddy 模组） |
 | Brain 位置 | **与客户端同机**（Tauri + runtime + MC 客户端一台机器） |
-| 默认 Provider | **DeepSeek**（`deepseek-chat`；可选 `deepseek-reasoner`） |
+| 默认 Provider | **DeepSeek**（`deepseek-flash`，1M context） |
 | 其他 Provider | Anthropic / 任意 OpenAI-compatible（可选） |
 | 记忆/技能/待办 | **runtime 自持**；模组端 Agent 移除后不再保留第二份真源 |
 | 模组改动 | 允许；v1 只加只读 API 索引（`buddy_api_index`） |

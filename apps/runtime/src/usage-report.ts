@@ -81,13 +81,13 @@ const toolsMap = tools(filtered);
 
 process.stdout.write(`usage log: ${file}\n`);
 process.stdout.write(
-  `rounds ${filtered.length} · input ${total.input} · output ${total.output} · total ${total.total} · cache-read ${total.cacheRead}\n\n`,
+  `rounds ${filtered.length} · input ${total.input} · output ${total.output} · total ${total.total} · cache-read ${total.cacheRead} · cache-hit ${rate(total.cacheRead, total.input)}\n\n`,
 );
 
 process.stdout.write("BY SESSION\n");
 for (const [sid, g] of [...sessions.entries()].sort((a, b) => b[1].input - a[1].input)) {
   process.stdout.write(
-    `  ${short(sid)}  rounds ${pad(g.rounds, 4)}  in ${pad(g.input, 8)}  out ${pad(g.output, 7)}  avg-in ${pad(avg(g.input, g.rounds), 7)}  max-in ${pad(g.maxInput, 8)}\n`,
+    `  ${short(sid)}  rounds ${pad(g.rounds, 4)}  in ${pad(g.input, 8)}  out ${pad(g.output, 7)}  avg-in ${pad(avg(g.input, g.rounds), 7)}  max-in ${pad(g.maxInput, 8)}  cache ${rate(g.cacheRead, g.input)}\n`,
   );
 }
 
@@ -112,7 +112,7 @@ process.stdout.write("\nTOP INPUT ROUNDS\n");
 for (const r of topByInput(filtered, 10)) {
   const at = r.ts ? new Date(r.ts).toISOString().slice(11, 19) : "--:--:--";
   process.stdout.write(
-    `  ${at}  ${short(String(r.session_id ?? ""))}  in ${pad(r.input_tokens ?? 0, 8)}  out ${pad(r.output_tokens ?? 0, 6)}  msgs ${pad(r.transcript_messages ?? 0, 4)}  chars ${pad(r.transcript_chars ?? 0, 7)}  tools ${(r.tool_calls ?? []).join(",") || "-"}\n`,
+    `  ${at}  ${short(String(r.session_id ?? ""))}  in ${pad(r.input_tokens ?? 0, 8)}  out ${pad(r.output_tokens ?? 0, 6)}  cache ${rate(r.cache_read_tokens ?? 0, r.input_tokens ?? 0)}  msgs ${pad(r.transcript_messages ?? 0, 4)}  chars ${pad(r.transcript_chars ?? 0, 7)}  tools ${(r.tool_calls ?? []).join(",") || "-"}\n`,
   );
 }
 
@@ -204,6 +204,10 @@ function number(v: unknown): number {
 
 function avg(total: number, n: number): number {
   return n > 0 ? Math.round(total / n) : 0;
+}
+
+function rate(part: number, whole: number): string {
+  return whole > 0 ? `${((part / whole) * 100).toFixed(1)}%` : "—";
 }
 
 function pad(n: number, width: number): string {

@@ -54,7 +54,7 @@ UI / CLI / HTTP API
   "workers": [
     { "type": "body",   "id": "body.{bodyId}.{short}",   "params": {} },
     { "type": "inbox",  "id": "inbox.{bodyId}.{short}",  "params": {} },
-    { "type": "reason", "id": "reason.{bodyId}.{short}", "params": { "provider": "deepseek", "model": "deepseek-chat" } }
+    { "type": "reason", "id": "reason.{bodyId}.{short}", "params": { "provider": "deepseek", "model": "deepseek-flash" } }
   ]
 }
 ```

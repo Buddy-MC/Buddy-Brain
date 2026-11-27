@@ -8,6 +8,11 @@ interface Props {
 }
 
 export function SidePanel({ chat, health, reading, onReadBody }: Props) {
+  const cachePct =
+    chat && chat.usage.input_tokens > 0
+      ? (chat.usage.cache_read_tokens / chat.usage.input_tokens) * 100
+      : undefined;
+
   if (!chat) {
     return (
       <aside className="side panel">
@@ -68,6 +73,10 @@ export function SidePanel({ chat, health, reading, onReadBody }: Props) {
           <b>{chat.usage.output_tokens}</b>
           <span>TOTAL</span>
           <b>{chat.usage.total_tokens}</b>
+          <span>CACHE HIT</span>
+          <b>{cachePct === undefined ? "—" : `${cachePct.toFixed(1)}%`}</b>
+          <span>CACHE READ</span>
+          <b>{chat.usage.cache_read_tokens}</b>
         </div>
       </section>
 

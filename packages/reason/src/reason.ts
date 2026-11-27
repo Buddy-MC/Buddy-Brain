@@ -130,7 +130,7 @@ export class ReasonWorker implements ManagedWorker {
     this.localTools = opts.localTools ?? {};
     this.preamble = opts.preamble;
     this.toolTimeoutMs = opts.toolTimeoutMs ?? 0;
-    this.compactAtTokens = opts.compactAtTokens ?? 96_000;
+    this.compactAtTokens = opts.compactAtTokens ?? 800_000;
     this.maxPromptChars = opts.maxPromptChars ?? 0;
     this.keepRecentMessages = Math.max(2, opts.keepRecentMessages ?? 8);
     this.maxToolResultChars = opts.maxToolResultChars ?? 4_000;
@@ -423,7 +423,13 @@ export class ReasonWorker implements ManagedWorker {
     };
     let text = "";
     let usage:
-      | { input: number; output: number; cacheRead?: number; cacheWrite?: number }
+      | {
+          input: number;
+          output: number;
+          cacheRead?: number;
+          cacheWrite?: number;
+          cacheMiss?: number;
+        }
       | null = null;
     try {
       for await (const evt of this.provider.stream(req, signal)) {
@@ -439,6 +445,9 @@ export class ReasonWorker implements ManagedWorker {
               ...(evt.cacheWrite === undefined
                 ? {}
                 : { cacheWrite: evt.cacheWrite }),
+              ...(evt.cacheMiss === undefined
+                ? {}
+                : { cacheMiss: evt.cacheMiss }),
             };
             break;
           case "error":
@@ -470,6 +479,9 @@ export class ReasonWorker implements ManagedWorker {
           ...(usage.cacheWrite === undefined
             ? {}
             : { cache_write_tokens: usage.cacheWrite }),
+          ...(usage.cacheMiss === undefined
+            ? {}
+            : { cache_miss_tokens: usage.cacheMiss }),
           stop_reason: "stop",
           duration_ms: Date.now() - startedAt,
           transcript_messages: messages.length,
@@ -550,7 +562,13 @@ export class ReasonWorker implements ManagedWorker {
     const calls: Array<{ id: string; name: string; args: string }> = [];
     let stopReason = "stop";
     let usage:
-      | { input: number; output: number; cacheRead?: number; cacheWrite?: number }
+      | {
+          input: number;
+          output: number;
+          cacheRead?: number;
+          cacheWrite?: number;
+          cacheMiss?: number;
+        }
       | null = null;
 
     try {
@@ -591,6 +609,9 @@ export class ReasonWorker implements ManagedWorker {
               ...(evt.cacheWrite === undefined
                 ? {}
                 : { cacheWrite: evt.cacheWrite }),
+              ...(evt.cacheMiss === undefined
+                ? {}
+                : { cacheMiss: evt.cacheMiss }),
             };
             break;
         }
@@ -701,6 +722,9 @@ export class ReasonWorker implements ManagedWorker {
           ...(usage.cacheWrite === undefined
             ? {}
             : { cache_write_tokens: usage.cacheWrite }),
+          ...(usage.cacheMiss === undefined
+            ? {}
+            : { cache_miss_tokens: usage.cacheMiss }),
           stop_reason: stopReason,
           duration_ms: Date.now() - roundStartedAt,
           transcript_messages: promptMessages,

@@ -529,11 +529,21 @@ function addUsage(usage: Usage, payload: Record<string, unknown>): Usage {
       usage.total_tokens +
       (numberOr(payload.total_tokens) ||
         numberOr(payload.input_tokens) + numberOr(payload.output_tokens)),
+    cache_read_tokens:
+      (usage.cache_read_tokens ?? 0) + numberOr(payload.cache_read_tokens),
+    cache_write_tokens:
+      (usage.cache_write_tokens ?? 0) + numberOr(payload.cache_write_tokens),
   };
 }
 
 function zeroUsage(): Usage {
-  return { input_tokens: 0, output_tokens: 0, total_tokens: 0 };
+  return {
+    input_tokens: 0,
+    output_tokens: 0,
+    total_tokens: 0,
+    cache_read_tokens: 0,
+    cache_write_tokens: 0,
+  };
 }
 
 function str(value: unknown): string {

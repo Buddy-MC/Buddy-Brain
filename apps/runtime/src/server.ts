@@ -37,6 +37,8 @@ interface Usage {
   input_tokens: number;
   output_tokens: number;
   total_tokens: number;
+  cache_read_tokens: number;
+  cache_write_tokens: number;
 }
 
 interface HistoryMessage {
@@ -153,12 +155,20 @@ export class Runtime {
     if (typeof p.session_id !== "string") return;
     const cur =
       this.usage.get(p.session_id) ??
-      { input_tokens: 0, output_tokens: 0, total_tokens: 0 };
+      {
+        input_tokens: 0,
+        output_tokens: 0,
+        total_tokens: 0,
+        cache_read_tokens: 0,
+        cache_write_tokens: 0,
+      };
     cur.input_tokens += numberOr(p.input_tokens, 0);
     cur.output_tokens += numberOr(p.output_tokens, 0);
     cur.total_tokens +=
       numberOr(p.total_tokens, 0) ||
       numberOr(p.input_tokens, 0) + numberOr(p.output_tokens, 0);
+    cur.cache_read_tokens += numberOr(p.cache_read_tokens, 0);
+    cur.cache_write_tokens += numberOr(p.cache_write_tokens, 0);
     this.usage.set(p.session_id, cur);
 
     this.appendLog(this.usageLog, {
@@ -176,6 +186,7 @@ export class Runtime {
         numberOr(p.input_tokens, 0) + numberOr(p.output_tokens, 0),
       cache_read_tokens: numberOr(p.cache_read_tokens, 0),
       cache_write_tokens: numberOr(p.cache_write_tokens, 0),
+      cache_miss_tokens: numberOr(p.cache_miss_tokens, 0),
       stop_reason: p.stop_reason ?? null,
       duration_ms: numberOr(p.duration_ms, 0),
       transcript_messages: numberOr(p.transcript_messages, 0),
@@ -489,7 +500,13 @@ export class Runtime {
       name: this.names.get(session.companionId) ?? "",
       usage:
         this.usage.get(session.sessionId) ??
-        { input_tokens: 0, output_tokens: 0, total_tokens: 0 },
+        {
+          input_tokens: 0,
+          output_tokens: 0,
+          total_tokens: 0,
+          cache_read_tokens: 0,
+          cache_write_tokens: 0,
+        },
     }));
   }
 
@@ -614,7 +631,13 @@ export class Runtime {
       name: this.names.get(session.companionId) ?? "",
       usage:
         this.usage.get(session.sessionId) ??
-        { input_tokens: 0, output_tokens: 0, total_tokens: 0 },
+        {
+          input_tokens: 0,
+          output_tokens: 0,
+          total_tokens: 0,
+          cache_read_tokens: 0,
+          cache_write_tokens: 0,
+        },
     };
   }
 

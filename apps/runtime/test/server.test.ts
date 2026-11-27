@@ -54,7 +54,7 @@ test("runtime: health, buddy roster, session input, history, kill", async (t) =>
     model: "demo",
     baseURL: "",
     apiKey: "",
-    compactAtTokens: 96_000,
+    compactAtTokens: 800_000,
     keepRecentMessages: 8,
     maxToolResultChars: 4_000,
     fakeBody: true,

@@ -24,7 +24,7 @@ interface WireToolCall {
 
 /**
  * OpenAI-compatible /chat/completions streaming adapter.
- * Defaults to DeepSeek's official endpoint and `deepseek-chat`.
+ * Defaults to DeepSeek's official endpoint and `deepseek-flash`.
  */
 export class OpenAICompatProvider implements LlmProvider {
   readonly id: string;
@@ -41,7 +41,7 @@ export class OpenAICompatProvider implements LlmProvider {
       "",
     );
     this.apiKey = opts.apiKey ?? "";
-    this.model = opts.model ?? "deepseek-chat";
+    this.model = opts.model ?? "deepseek-flash";
     this.fetchImpl = opts.fetchImpl ?? fetch;
     this.maxTokens = opts.maxTokens ?? 8192;
   }
@@ -69,6 +69,7 @@ export class OpenAICompatProvider implements LlmProvider {
       ...(req.temperature !== undefined
         ? { temperature: req.temperature }
         : {}),
+      ...(req.effort ? { reasoning_effort: req.effort } : {}),
       ...(req.tools?.length
         ? {
             tools: req.tools.map((t) => ({
@@ -176,12 +177,15 @@ export class OpenAICompatProvider implements LlmProvider {
         const details = u.prompt_tokens_details as
           | Record<string, unknown>
           | undefined;
+        const cacheRead =
+          numberOr(details?.cached_tokens, 0) ||
+          numberOr(u.prompt_cache_hit_tokens, 0);
+        const cacheMiss = numberOr(u.prompt_cache_miss_tokens, 0);
         usage = {
           input: numberOr(u.prompt_tokens, 0),
           output: numberOr(u.completion_tokens, 0),
-          ...(typeof details?.cached_tokens === "number"
-            ? { cacheRead: details.cached_tokens }
-            : {}),
+          ...(cacheRead > 0 ? { cacheRead } : {}),
+          ...(cacheMiss > 0 ? { cacheMiss } : {}),
         };
       }
     };

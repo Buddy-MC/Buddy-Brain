@@ -64,7 +64,7 @@ export async function runChat(opts: ChatOptions = {}): Promise<void> {
     );
   }
 
-  const model = opts.model ?? process.env.DEEPSEEK_MODEL ?? "deepseek-chat";
+  const model = opts.model ?? process.env.DEEPSEEK_MODEL ?? "deepseek-flash";
   const apiKey = opts.apiKey ?? process.env.DEEPSEEK_API_KEY ?? "";
   if (!apiKey) {
     link.stop();

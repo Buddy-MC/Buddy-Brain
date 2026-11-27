@@ -24,7 +24,7 @@ Options for chat:
   --companion <name|uuid>  Buddy to drive (default: first online)
   --endpoint <host:port>   Buddy MSP endpoint (default 127.0.0.1:8766)
   --nodes-dir <path>       MSP discovery directory (default ~/.msp/nodes)
-  --model <id>             Model (default deepseek-chat)
+  --model <id>             Model (default deepseek-flash)
   --api-key <key>          DeepSeek API key (default $DEEPSEEK_API_KEY)
   --base-url <url>         Provider base URL (default https://api.deepseek.com)
   --store-root <path>      Agent store root (default ~/.buddy)

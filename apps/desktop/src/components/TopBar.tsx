@@ -15,6 +15,10 @@ export function TopBar({ state, active, busy, onRefresh, onKill }: Props) {
         ? "body-online"
         : "runtime-online"
       : state.connection;
+  const cacheHit =
+    active && active.usage.input_tokens > 0
+      ? (active.usage.cache_read_tokens / active.usage.input_tokens) * 100
+      : undefined;
 
   return (
     <header className="topbar">
@@ -60,6 +64,13 @@ export function TopBar({ state, active, busy, onRefresh, onKill }: Props) {
         <span className="token-readout" title="当前 session 累计 token">
           <span>TOKENS</span>
           <b>{active ? active.usage.total_tokens : 0}</b>
+        </span>
+        <span
+          className={`token-readout${cacheHit !== undefined && cacheHit >= 50 ? " cache-good" : ""}`}
+          title="DeepSeek prefix cache hit rate = cache_read / input"
+        >
+          <span>CACHE</span>
+          <b>{cacheHit === undefined ? "—" : `${cacheHit.toFixed(1)}%`}</b>
         </span>
         <button className="btn btn-secondary" onClick={onRefresh} disabled={busy}>
           刷新

@@ -252,6 +252,10 @@ button:disabled {
   font-variant-numeric: tabular-nums;
 }
 
+.token-readout.cache-good b {
+  color: var(--moss);
+}
+
 /* ── badges / dots ─────────────────────────────────────────────────── */
 
 .badge {

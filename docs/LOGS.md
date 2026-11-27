@@ -17,7 +17,7 @@ runtime 落盘两类 JSONL，默认在 `~/.buddy/logs/`：
 | `trace_id` | 对应一轮 `reason.start/end` |
 | `model` | provider model |
 | `input_tokens` / `output_tokens` / `total_tokens` | 本轮的 token |
-| `cache_read_tokens` / `cache_write_tokens` | DeepSeek 缓存命中/写入（若有） |
+| `cache_read_tokens` / `cache_write_tokens` / `cache_miss_tokens` | DeepSeek 缓存命中/写入/未命中；命中率 = read / input |
 | `stop_reason` | `stop` / `tool_calls` / … |
 | `duration_ms` | LLM 调用耗时 |
 | `transcript_messages` / `transcript_chars` | 发送前的 transcript 规模 |
@@ -91,9 +91,8 @@ DeepSeek 的前缀缓存是自动的：只要前缀（system + 历史）不变�
 
 - `P`：压缩前 prompt tokens；
 - `P'`：压缩后 prompt tokens（通常约 `0.15–0.3 P`）；
-- `h` / `m`：cache-hit / cache-miss 单价；DeepSeek V4-Flash 官方价约为
-  `m ≈ 5h`，输出约 `o ≈ 10h`；
-- `S`：摘要输出 tokens。
+- `h` / `m`：cache-hit / cache-miss 单价；
+- `o`：输出单价；`S`：摘要输出 tokens。
 
 一次压缩的额外成本约：
 
@@ -110,20 +109,31 @@ save = (P - P')*h
 回本轮数：
 
 ```
-N ≈ C / save ≈ (5 + 1 + 0.8) / 0.8 ≈ 8 轮   // P'≈0.2P, S≈0.01P
+N ≈ C / save
 ```
 
-即：**如果压缩后还会聊 8 轮以上，压缩才划算；否则是负收益。** 当前日志里
-11,801 input tokens 的一轮，cache-read 11,648，实际成本约 `$0.00037`；同规模
-压缩一次约 `$0.0023`，要 ~7 轮才回本。
+按 2026-11 的 `deepseek-flash`（V4.1-Flash）档估算：`h≈$0.003/M`，
+`m≈$0.15/M`，`o≈$0.60/M`（off-peak；peak 翻倍）。`m/h≈50`，所以：
+
+```
+N ≈ (50 + 0.1 + 0.2*49) / (0.8*1) ≈ 75–80 轮
+```
+
+即：**在 Flash 上，压缩一次通常要聊 75+ 轮才回本**；只有接近 1M 上下文上限、
+不得不压缩时才划算。日志里 11,801 input / 11,648 cache-read 的一轮，实际成本
+约 `$0.0001`；同规模压缩一次约 `$0.0027`。频繁压缩会显著变贵。
 
 推荐：
 
 | 设置 | 默认 | 说明 |
 |---|---|---|
-| `compactAtTokens` | `96000` | 128k 上下文的 ~75%；1M 上下文可设 `700000` |
+| `compactAtTokens` | `800000` | Flash 1M 上下文的 ~80%；128k 老模型用 `96000` |
 | `keepRecentMessages` | `8` | 压缩后保留最近 8 条原文 |
 | `maxToolResultChars` | `4000` | 单个工具结果超过就截断，避免单条撑爆 |
+
+> 大上下文不是“更便宜”，而是“同样单价下可以少压缩”。**每轮仍然按实际
+> prompt tokens 计费**；不要为了用满 1M 而把所有历史都塞进去。缓存命中率
+> 通常看 `cache_read / input`，UI 顶栏和日志都会显示。
 
 用户自定义优先级：CLI flag > 环境变量 > `~/.buddy/config.json`：
 

@@ -39,7 +39,7 @@ interface FileConfig {
 
 const DEFAULT_ENDPOINT = "127.0.0.1:8766";
 const DEFAULT_PORT = 8790;
-const DEFAULT_MODEL = "deepseek-chat";
+const DEFAULT_MODEL = "deepseek-flash";
 const DEFAULT_BASE_URL = "https://api.deepseek.com";
 
 export async function loadConfig(argv: string[]): Promise<RuntimeConfig> {
@@ -101,7 +101,7 @@ export async function loadConfig(argv: string[]): Promise<RuntimeConfig> {
     args.compactAtTokens ??
       process.env.BUDDY_COMPACT_AT_TOKENS ??
       runtime.compactAtTokens,
-    96_000,
+    800_000,
   );
   const keepRecentMessages = int(
     args.keepRecentMessages ??
@@ -199,7 +199,7 @@ function parseArgs(argv: string[]): Args {
         out.baseURL = value();
         break;
       case "--compact-at-tokens":
-        out.compactAtTokens = int(value(), 96_000);
+        out.compactAtTokens = int(value(), 800_000);
         break;
       case "--keep-recent":
         out.keepRecentMessages = int(value(), 8);

@@ -31,22 +31,23 @@ pnpm --filter @buddy/runtime start
     "bodyId": "local",
     "nodesDir": "~/.msp/nodes",
     "storeRoot": "~/.buddy",
-    "compactAtTokens": 96000,
+    "compactAtTokens": 800000,
     "keepRecentMessages": 8,
     "maxToolResultChars": 4000
   },
   "provider": {
     "apiKey": "${DEEPSEEK_API_KEY}",
     "baseURL": "https://api.deepseek.com",
-    "model": "deepseek-chat"
+    "model": "deepseek-flash"
   }
 }
 ```
 
 `apiKey` 支持 `${ENV}` 展开；runtime 不会把 key 写进日志或仓库。
 
-压缩阈值默认 `96000` prompt tokens（128k 上下文的 ~75%）。不要调太低：
-DeepSeek 前缀缓存命中约为 miss 价的 1/5，压缩会打断缓存，约需 8 轮才回本。
+默认模型是 `deepseek-flash`（V4.1-Flash，1M context）。压缩阈值默认
+`800000` prompt tokens（1M 的 ~80%）。不要调太低：DeepSeek 前缀缓存命中
+约为 miss 价的 1/50，压缩会打断缓存；在 1M 模型上压缩一次通常要几十轮才回本。
 算法和自定义方式见 [`docs/LOGS.md`](../../docs/LOGS.md#压缩阈值与缓存账)。
 
 ## API
