@@ -340,6 +340,9 @@ export class ReasonWorker implements ManagedWorker {
     let thinking = "";
     const calls: Array<{ id: string; name: string; args: string }> = [];
     let stopReason = "stop";
+    let usage:
+      | { input: number; output: number; cacheRead?: number; cacheWrite?: number }
+      | null = null;
 
     try {
       for await (const evt of this.provider.stream(req, combined)) {
@@ -371,6 +374,14 @@ export class ReasonWorker implements ManagedWorker {
           case "error":
             throw evt.error;
           case "usage":
+            usage = {
+              input: evt.input,
+              output: evt.output,
+              ...(evt.cacheRead === undefined ? {} : { cacheRead: evt.cacheRead }),
+              ...(evt.cacheWrite === undefined
+                ? {}
+                : { cacheWrite: evt.cacheWrite }),
+            };
             break;
         }
       }
@@ -462,6 +473,26 @@ export class ReasonWorker implements ManagedWorker {
       this.broadcast(
         "reason.response",
         { content: [text], stop_reason: stopReason },
+        false,
+        traceId,
+      );
+    }
+    if (usage) {
+      this.broadcast(
+        "reason.usage",
+        {
+          model: this.model,
+          input_tokens: usage.input,
+          output_tokens: usage.output,
+          total_tokens: usage.input + usage.output,
+          ...(usage.cacheRead === undefined
+            ? {}
+            : { cache_read_tokens: usage.cacheRead }),
+          ...(usage.cacheWrite === undefined
+            ? {}
+            : { cache_write_tokens: usage.cacheWrite }),
+          stop_reason: stopReason,
+        },
         false,
         traceId,
       );
@@ -638,12 +669,36 @@ export class ReasonWorker implements ManagedWorker {
     } catch {
       this.transcript = [];
     }
+    try {
+      const rows = await this.store.state.readAll();
+      const last = rows.at(-1) as
+        | {
+            tracker?: unknown;
+            toolCallSeq?: unknown;
+          }
+        | undefined;
+      if (last) {
+        this.tracker.restore(last.tracker as never);
+        if (typeof last.toolCallSeq === "number") {
+          this.toolCallSeq = last.toolCallSeq;
+        }
+      }
+    } catch {
+      // A corrupt/missing state file only costs the pending tracker entries.
+    }
+    const parked = this.tracker.parkAll("restart");
+    for (const req of parked) {
+      this.setToolResult(req.callId, `[tool call parked: restart]`, true);
+    }
+    this.lastPreamble = "";
+    this.persist();
   }
 
   private persist(): void {
     if (!this.store) return;
     this.persistChain = this.persistChain
       .then(() => this.writeTranscript())
+      .then(() => this.writeState())
       .catch(() => undefined);
   }
 
@@ -654,6 +709,18 @@ export class ReasonWorker implements ManagedWorker {
     for (const msg of this.transcript) {
       await this.store.transcript.append(msg);
     }
+  }
+
+  private async writeState(): Promise<void> {
+    if (!this.store) return;
+    await this.store.ensure();
+    await this.store.state.clear();
+    await this.store.state.append({
+      tracker: this.tracker.state(),
+      toolCallSeq: this.toolCallSeq,
+      model: this.model,
+      updatedAt: Date.now(),
+    });
   }
 
   private async flushPersist(): Promise<void> {

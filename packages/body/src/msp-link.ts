@@ -12,30 +12,44 @@ export interface MspLinkOptions {
   connectPolicy?: "eager" | "lazy";
   /** Optional direct dial fallback; discovery still works. */
   endpoint?: { host: string; port: number };
+  /** Rebuild the node and redial after losing the Buddy. Default: true. */
+  reconnect?: boolean;
+  /** First retry delay (doubles per attempt). */
+  reconnectBaseMs?: number;
+  /** Retry delay ceiling. */
+  reconnectMaxMs?: number;
 }
 
 type SignalHandler = (sig: Signal) => void;
+type LinkHandler = () => void | Promise<void>;
 
 /**
  * One MSP connection per endpoint. Not a worker: BodyFacade instances register
  * per-companion handlers on it.
+ *
+ * msp-ts has no reconnect of its own. When the Buddy connection drops this
+ * link rebuilds its MSP node (fresh listener, presence, transport), redials
+ * with exponential backoff, and then tells its facades to re-claim. Companion
+ * handlers live here, so they survive a node rebuild.
  */
 export class MspLink {
-  readonly node: MSPNode;
+  private node: MSPNode;
   private readonly opts: MspLinkOptions;
   private readonly globalHandlers = new Set<SignalHandler>();
   private readonly companionHandlers = new Map<string, Set<SignalHandler>>();
+  private readonly reconnectHandlers = new Set<LinkHandler>();
+  private readonly disconnectHandlers = new Set<LinkHandler>();
+  private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+  private reconnectAttempt = 0;
+  private reconnecting = false;
+  private connected = false;
+  private lostConnection = false;
   private started = false;
+  private stopped = false;
 
   constructor(opts: MspLinkOptions) {
     this.opts = opts;
-    this.node = new MSPNode(opts.nodeId ?? "buddy-brain", {
-      nodesDir: opts.nodesDir,
-      host: opts.host ?? "127.0.0.1",
-      port: opts.port ?? 0,
-      connectPolicy: opts.connectPolicy ?? "lazy",
-    });
-    this.node.on("buddy.**", (sig) => this.route(sig));
+    this.node = this.createNode();
   }
 
   async start(): Promise<Endpoint> {
@@ -43,20 +57,14 @@ export class MspLink {
     this.started = true;
     const ep = await this.node.start();
     if (this.opts.endpoint) {
-      const { host, port } = this.opts.endpoint;
-      void this.node.protocol
-        .dial({ host, port })
-        .catch(() => undefined);
+      const connected = await this.tryDial();
+      if (!connected) this.scheduleReconnect(3_000);
     }
     return ep;
   }
 
   async waitForBuddy(timeoutMs = 10_000): Promise<void> {
-    const end = Date.now() + timeoutMs;
-    while (Date.now() < end) {
-      if (this.node.connections().includes("buddy")) return;
-      await new Promise((r) => setTimeout(r, 50));
-    }
+    if (await this.waitForBuddyQuiet(timeoutMs)) return;
     throw new Error(
       `timeout waiting for buddy (${this.opts.host ?? "127.0.0.1"}:${this.opts.port ?? "?"})`,
     );
@@ -78,6 +86,18 @@ export class MspLink {
     return () => this.globalHandlers.delete(fn);
   }
 
+  /** Fired after a rebuild reached Buddy again. */
+  onReconnect(fn: LinkHandler): () => void {
+    this.reconnectHandlers.add(fn);
+    return () => this.reconnectHandlers.delete(fn);
+  }
+
+  /** Fired once when the Buddy connection is lost. */
+  onDisconnect(fn: LinkHandler): () => void {
+    this.disconnectHandlers.add(fn);
+    return () => this.disconnectHandlers.delete(fn);
+  }
+
   async call(
     tool: string,
     args: Record<string, unknown> = {},
@@ -95,7 +115,135 @@ export class MspLink {
   }
 
   stop(): void {
+    if (this.stopped) return;
+    this.stopped = true;
+    this.connected = false;
+    if (this.reconnectTimer) {
+      clearTimeout(this.reconnectTimer);
+      this.reconnectTimer = null;
+    }
     this.node.stop();
+  }
+
+  // ── reconnect supervisor ───────────────────────────────────────────────
+
+  private createNode(): MSPNode {
+    const opts = this.opts;
+    const node = new MSPNode(opts.nodeId ?? "buddy-brain", {
+      nodesDir: opts.nodesDir,
+      host: opts.host ?? "127.0.0.1",
+      port: opts.port ?? 0,
+      connectPolicy: opts.connectPolicy ?? "lazy",
+    });
+    node.on("buddy.**", (sig) => this.route(sig));
+    node.protocol.onPeerConnected = (peerId) => {
+      if (peerId !== "buddy" || node !== this.node) return;
+      this.handleConnected();
+    };
+    node.protocol.onPeerDisconnected = (peerId) => {
+      if (peerId !== "buddy" || node !== this.node) return;
+      this.handleDisconnect();
+    };
+    return node;
+  }
+
+  private async tryDial(): Promise<boolean> {
+    if (this.connected || this.node.connections().includes("buddy")) {
+      return true;
+    }
+    if (!this.opts.endpoint) {
+      // Discovery (eager) may connect a moment after start; give it one beat.
+      return this.waitForBuddyQuiet(1_000);
+    }
+    const { host, port } = this.opts.endpoint;
+    await this.node.protocol.dial({ host, port });
+    // A direct dial can be the non-canonical direction and be closed by
+    // dedup; the eager-discovery side may still be opening. Wait briefly for
+    // whichever connection wins.
+    if (this.connected) return true;
+    return this.waitForBuddyQuiet(500);
+  }
+
+  private async waitForBuddyQuiet(timeoutMs: number): Promise<boolean> {
+    const end = Date.now() + timeoutMs;
+    while (Date.now() < end) {
+      if (this.node.connections().includes("buddy")) return true;
+      await sleep(25);
+    }
+    return this.node.connections().includes("buddy");
+  }
+
+  private handleConnected(): void {
+    if (this.stopped) return;
+    this.connected = true;
+    this.reconnectAttempt = 0;
+    if (this.reconnectTimer) {
+      clearTimeout(this.reconnectTimer);
+      this.reconnectTimer = null;
+    }
+    if (!this.lostConnection) return;
+    this.lostConnection = false;
+    this.fire(this.reconnectHandlers);
+  }
+
+  private handleDisconnect(): void {
+    if (this.stopped || this.reconnecting) return;
+    if (!this.connected) return;
+    this.connected = false;
+    this.lostConnection = true;
+    this.reconnectAttempt = 0;
+    this.fire(this.disconnectHandlers);
+    this.scheduleReconnect();
+  }
+
+  private scheduleReconnect(delayMs?: number): void {
+    if (
+      this.stopped ||
+      this.opts.reconnect === false ||
+      this.reconnectTimer
+    ) {
+      return;
+    }
+    const base = this.opts.reconnectBaseMs ?? 250;
+    const max = this.opts.reconnectMaxMs ?? 15_000;
+    const delay =
+      delayMs ?? Math.min(base * 2 ** this.reconnectAttempt, max);
+    this.reconnectAttempt += 1;
+    this.reconnectTimer = setTimeout(() => {
+      this.reconnectTimer = null;
+      void this.reconnect();
+    }, delay);
+    this.reconnectTimer.unref?.();
+  }
+
+  private async reconnect(): Promise<void> {
+    if (this.stopped || this.reconnecting) return;
+    this.reconnecting = true;
+    try {
+      // Fresh node: the old transport/listener may be in an unknown state.
+      this.node.stop();
+      this.node = this.createNode();
+      await this.node.start();
+      if (await this.tryDial()) return;
+      if (this.connected) return;
+      // The peer may still need to discover this rebuilt node. handleConnected
+      // clears this timer and fires the re-claim handlers if it arrives.
+      this.scheduleReconnect(3_000);
+    } catch {
+      this.scheduleReconnect();
+    } finally {
+      this.reconnecting = false;
+    }
+  }
+
+  private fire(handlers: Set<LinkHandler>): void {
+    for (const fn of [...handlers]) {
+      try {
+        void Promise.resolve(fn()).catch(() => undefined);
+      } catch {
+        // Listener errors must not break routing.
+      }
+    }
   }
 
   private route(sig: Signal): void {
@@ -106,4 +254,11 @@ export class MspLink {
     if (!handlers) return;
     for (const fn of handlers) fn(sig);
   }
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    const t = setTimeout(resolve, ms);
+    t.unref?.();
+  });
 }

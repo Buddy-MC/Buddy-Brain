@@ -39,6 +39,7 @@
 | `reason.text_delta` | reason | 广播 | 广播 | transient | 流式文本增量 |
 | `reason.thinking_delta` | reason | 广播 | 广播 | transient | 流式 thinking 增量 |
 | `reason.interrupted` | reason | 广播 | 广播 | durable | 被 abort/input 打断；含 preserved 文本 |
+| `reason.usage` | reason | 广播 | 广播 | durable | 一轮 LLM 的 token 用量；payload 带 model/input_tokens/output_tokens/total_tokens |
 | `message` | reason（self-extension） | peer reason | 定向 | durable | fire-and-forget `worker.input(append)` |
 | `request` | reason（self-extension） | 任意 capability | 定向 | durable | 未列入工具表的逃生调用；走 tracker |
 | `context.compress` | reason（self-extension） | 自己 | 定向 | durable | 压缩 transcript；完成后 `TryReason` |

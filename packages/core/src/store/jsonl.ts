@@ -44,12 +44,15 @@ export class AgentStore {
   readonly transcript: JsonlFile<unknown>;
   readonly events: JsonlFile<unknown>;
   readonly tasks: JsonlFile<unknown>;
+  /** Last tracker/toolCallSeq snapshot, for restart recovery. */
+  readonly state: JsonlFile<unknown>;
 
   constructor(root: string, agentId: string) {
     this.dir = join(root, "agents", shortId(agentId));
     this.transcript = new JsonlFile(join(this.dir, "transcript.jsonl"));
     this.events = new JsonlFile(join(this.dir, "events.jsonl"));
     this.tasks = new JsonlFile(join(this.dir, "tasks.jsonl"));
+    this.state = new JsonlFile(join(this.dir, "state.jsonl"));
   }
 
   async ensure(): Promise<void> {

@@ -222,6 +222,17 @@ async function printEvents(
         );
         printed = false;
         break;
+      case "reason.usage": {
+        const p = evt.payload as {
+          input_tokens?: number;
+          output_tokens?: number;
+          model?: string;
+        };
+        stdout.write(
+          `\n[tokens ${p.input_tokens ?? "?"} in / ${p.output_tokens ?? "?"} out · ${p.model ?? "?"}]\n`,
+        );
+        break;
+      }
       case "ui.task":
         printTask(evt.payload as Record<string, unknown>);
         break;

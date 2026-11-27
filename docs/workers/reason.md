@@ -118,7 +118,8 @@ finishReasoning()
 ## Snapshot / Restore
 
 - 同时捕获 transcript + tracker + `toolCallSeq` + provider selection + readme/programs。
-- restore 后立即 `parkAll("restart")`：旧 pending 不再等，late result 仍可匹配。
+- 落盘：`transcript.jsonl`（消息）+ `state.jsonl`（tracker/toolCallSeq/model），每次 persist 一起写。
+- 启动时先读 transcript + state，再立即 `parkAll("restart")`：旧 pending 不再等，late result 仍可匹配。
 - `toolCallSeq` 全局单调，防止 `call_0` 与旧 call 冲突。
 - snapshot 原子：transcript 与 tracker 在同一临界区；不持久化 `needReason`/`isReasoning`。
 

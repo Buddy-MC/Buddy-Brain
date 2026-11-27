@@ -50,6 +50,8 @@ export class BodyFacade implements ManagedWorker {
 
   private mailbox?: Mailbox<Event>;
   private unsubCompanion?: () => void;
+  private unsubReconnect?: () => void;
+  private unsubDisconnect?: () => void;
   private stopped = false;
   private claimed = false;
 
@@ -83,16 +85,23 @@ export class BodyFacade implements ManagedWorker {
 
   async start(signal: AbortSignal): Promise<void> {
     this.mailbox = this.bus.attach(this.id, this.identity);
-    await this.link.call(
-      "buddy_claim",
-      { companion: this.companionId },
-      this.timeoutMs,
-    );
-    this.claimed = true;
+    this.unsubDisconnect = this.link.onDisconnect(() => this.onLinkDisconnect());
+    this.unsubReconnect = this.link.onReconnect(() => this.onLinkReconnect());
     this.unsubCompanion = this.link.addCompanionHandler(
       this.companionId,
       (sig) => this.onSignal(sig),
     );
+    try {
+      await this.claim();
+    } catch (err) {
+      this.unsubDisconnect?.();
+      this.unsubReconnect?.();
+      this.unsubCompanion?.();
+      this.unsubDisconnect = undefined;
+      this.unsubReconnect = undefined;
+      this.unsubCompanion = undefined;
+      throw err;
+    }
     void this.watch(signal);
   }
 
@@ -101,6 +110,10 @@ export class BodyFacade implements ManagedWorker {
     this.stopped = true;
     this.unsubCompanion?.();
     this.unsubCompanion = undefined;
+    this.unsubReconnect?.();
+    this.unsubReconnect = undefined;
+    this.unsubDisconnect?.();
+    this.unsubDisconnect = undefined;
     this.mailbox?.close();
     this.mailbox = undefined;
     if (this.claimed) {
@@ -121,13 +134,92 @@ export class BodyFacade implements ManagedWorker {
   async snapshot(): Promise<unknown> {
     return {
       ownerWorkerId: this.ownerWorkerId,
+      claimed: this.claimed,
       tasks: [...this.tasks.entries()].map(([taskId, t]) => ({ taskId, ...t })),
     };
   }
 
   async restore(): Promise<void> {
-    // MSP tasks do not survive a reconnect; M1 marks them lost instead of
-    // pretending they are still running.
+    // MSP tasks do not survive a reconnect. Pending results were already
+    // failed by the disconnect callback; nothing to resurrect here.
+  }
+
+  private async claim(): Promise<void> {
+    await this.link.call(
+      "buddy_claim",
+      { companion: this.companionId },
+      this.timeoutMs,
+    );
+    this.claimed = true;
+  }
+
+  private async reclaim(): Promise<boolean> {
+    let last: unknown;
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      try {
+        await this.claim();
+        return true;
+      } catch (err) {
+        last = err;
+        await delay(150 * (attempt + 1));
+      }
+    }
+    this.bus.broadcast(
+      createEvent("body.error", this.id, {
+        ...this.routing(),
+        error: `re-claim failed: ${errorText(last)}`,
+      }),
+    );
+    return false;
+  }
+
+  private onLinkDisconnect(): void {
+    if (this.stopped) return;
+    this.claimed = false;
+    this.failAllTasks("body disconnected");
+    this.bus.broadcast(
+      createEvent("body.disconnected", this.id, this.routing()),
+    );
+  }
+
+  private async onLinkReconnect(): Promise<void> {
+    if (this.stopped) return;
+    if (!(await this.reclaim())) return;
+    this.bus.broadcast(
+      createEvent("body.connected", this.id, this.routing()),
+    );
+  }
+
+  /** MSP cancels tasks when the claim drops; the reason must not wait forever. */
+  private failAllTasks(error: string): void {
+    const tasks = [...this.tasks.entries()];
+    this.tasks.clear();
+    this.byRequest.clear();
+    this.orphan.clear();
+    for (const [taskId, task] of tasks) {
+      this.replyFailedRaw(task.callerId, task.requestId, task.traceId, error);
+      this.bus.broadcast(
+        createEvent(
+          "ui.task",
+          this.id,
+          {
+            ...this.routing(),
+            path: "runtime",
+            task_id: taskId,
+            state: "lost",
+            error,
+          },
+          { transient: true },
+        ),
+      );
+    }
+  }
+
+  private routing(): Record<string, unknown> {
+    return {
+      ...(this.sessionId ? { session_id: this.sessionId } : {}),
+      companion_id: this.companionId,
+    };
   }
 
   private async watch(signal: AbortSignal): Promise<void> {
@@ -419,4 +511,11 @@ function isPlainObject(v: unknown): v is Record<string, unknown> {
 
 function errorText(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
+}
+
+function delay(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    const t = setTimeout(resolve, ms);
+    t.unref?.();
+  });
 }

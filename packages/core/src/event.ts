@@ -17,6 +17,7 @@ export type KnownEventType =
   | "reason.text_delta"
   | "reason.thinking_delta"
   | "reason.interrupted"
+  | "reason.usage"
   | "message"
   | "request"
   | "context.compress"

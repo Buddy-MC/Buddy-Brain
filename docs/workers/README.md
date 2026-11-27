@@ -8,7 +8,7 @@
 | # | 图 | 覆盖 | 阶段 | 状态 |
 |---|---|---|---|---|
 | 0 | [`worker-control-plane`](worker-control-plane.md) | 动态创建：BodyRegistry → SessionRegistry → 模板 → Supervisor → TypeRegistry；task ≠ worker | M0/M1 | M1 最小实现；模板/动态创建待 M2 |
-| 1 | [`body`](body.md) | MspLink + BodyFacade：连接/claim/工具表、`lua`→task、task 表、task signals、`request.cancel`、重连 | M0/M1 | 已实现（reconnect 待补） |
+| 1 | [`body`](body.md) | MspLink + BodyFacade：连接/claim/工具表、`lua`→task、task 表、task signals、`request.cancel`、重连 | M0/M1 | 已实现（含重建节点/退避重连/re-claim/lost task） |
 | 2 | [`session-registry`](session-registry.md) | companion→worker、claim、ACL seed、生命周期 | M0/M1 | 已实现最小版（CLI 直接用 BuddySession） |
 | 3 | [`reason`](reason.md) | `watch`、`tryReason`、`reason()` 三阶段、tracker、input modes、park/late、abort、snapshot | M1 | 已实现 |
 | 4 | [`iface`](iface.md) | UI/游戏聊天→`worker.input`/`abort`、`reason.*`/`ui.*`→Tauri、auto-say | M1(CLI)/M3(Tauri) | CLI iface 已实现；Tauri 待 M3 |
