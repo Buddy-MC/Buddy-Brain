@@ -293,13 +293,17 @@ export class ReasonWorker implements ManagedWorker {
     this.interruptReason = "abort";
     this.clearToolTimer();
     this.cancelReason?.abort();
-    const parked = this.tracker.parkAll("abort");
-    for (const req of parked) {
+    // Cancel every still-tracked call, including calls parked by an earlier
+    // owner message. parkAll() only returns calls that were pending, so using
+    // its return value here missed exactly the task the owner wanted stopped.
+    const all = this.tracker.state();
+    this.tracker.parkAll("abort");
+    for (const req of all) {
       this.setToolResult(req.callId, `[tool call parked: abort]`, true);
       this.sendCancel(req.targetId, req.callId);
     }
     this.appendUser(
-      `[system] reasoning was aborted. ${parked.length} tool call(s) parked.`,
+      `[system] reasoning was aborted. ${all.length} tool call(s) stopped.`,
     );
     this.needReason = false;
     if (!this.isReasoning) {

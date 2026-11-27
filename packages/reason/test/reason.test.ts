@@ -84,6 +84,85 @@ test("reason: one LLM call, text-only response", async (t) => {
   await takeWhere(ui, (e) => e.type === "reason.end", "reason.end");
 });
 
+test("reason: abort cancels a call that an earlier input already parked", async (t) => {
+  const bus = new EventBus();
+  const ui = bus.attach("ui.test", {
+    id: "ui.test",
+    publishAllow: [
+      { type: "worker.input", target: "reason.test" },
+      { type: "worker.abort", target: "reason.test" },
+    ],
+    subscribeAllow: [{ type: "reason.*" }],
+  });
+  const bodyMailbox = bus.attach("body.test", allowAllIdentity("body.test"));
+  const received: Event[] = [];
+  void (async () => {
+    while (true) {
+      const evt = await bodyMailbox.next();
+      if (!evt) return;
+      received.push(evt);
+    }
+  })();
+
+  const provider = new FakeProvider([
+    {
+      text: "ok",
+      toolCalls: [{ id: "r1", name: "lua", arguments: { code: "x" } }],
+    },
+    { text: "second" },
+  ]);
+  const reason = new ReasonWorker({
+    id: "reason.test",
+    bus,
+    provider,
+    model: "fake",
+    systemPrompt: "test",
+    tools: [
+      {
+        name: "lua",
+        description: "run",
+        parameters: { type: "object", properties: {} },
+      },
+    ],
+    toolTargets: { lua: { target: "body.test", event: "lua" } },
+  });
+  const ac = new AbortController();
+  await reason.start(ac.signal);
+  t.after(async () => {
+    ac.abort();
+    await reason.stop();
+    bus.close();
+  });
+
+  bus.send(
+    createEvent("worker.input", "ui.test", { text: "go", input_mode: "append" }),
+    ["reason.test"],
+  );
+  await waitTrue(
+    () => received.some((e) => e.type === "lua" && e.requestId === "r1"),
+    "lua dispatched",
+  );
+
+  bus.send(
+    createEvent("worker.input", "ui.test", {
+      text: "what are you doing?",
+      input_mode: "append",
+    }),
+    ["reason.test"],
+  );
+  await waitTrue(() => provider.requests.length === 2, "parking round");
+
+  // r1 is now parked, not pending. Stop must still cancel it.
+  bus.send(createEvent("worker.abort", "ui.test", {}), ["reason.test"]);
+  await waitTrue(
+    () =>
+      received.some(
+        (e) => e.type === "request.cancel" && e.requestId === "r1",
+      ),
+    "request.cancel for parked r1",
+  );
+});
+
 test("reason: tool_call is tracked, not awaited; append parks; late result wakes", async (t) => {
   const bus = new EventBus();
   const ui = bus.attach("ui.test", {
