@@ -11,6 +11,9 @@ export interface RuntimeConfig {
   model: string;
   baseURL: string;
   apiKey: string;
+  compactAtTokens: number;
+  keepRecentMessages: number;
+  maxToolResultChars: number;
   fakeBody: boolean;
   fakeProvider: boolean;
   configPath: string;
@@ -23,6 +26,9 @@ interface FileConfig {
     storeRoot?: string;
     bodyId?: string;
     port?: number;
+    compactAtTokens?: number;
+    keepRecentMessages?: number;
+    maxToolResultChars?: number;
   };
   provider?: {
     apiKey?: string;
@@ -91,6 +97,24 @@ export async function loadConfig(argv: string[]): Promise<RuntimeConfig> {
     process.env.DEEPSEEK_API_KEY ??
     expand(provider.apiKey) ??
     "";
+  const compactAtTokens = int(
+    args.compactAtTokens ??
+      process.env.BUDDY_COMPACT_AT_TOKENS ??
+      runtime.compactAtTokens,
+    96_000,
+  );
+  const keepRecentMessages = int(
+    args.keepRecentMessages ??
+      process.env.BUDDY_KEEP_RECENT_MESSAGES ??
+      runtime.keepRecentMessages,
+    8,
+  );
+  const maxToolResultChars = int(
+    args.maxToolResultChars ??
+      process.env.BUDDY_MAX_TOOL_RESULT_CHARS ??
+      runtime.maxToolResultChars,
+    4_000,
+  );
 
   parseEndpoint(endpoint);
 
@@ -103,6 +127,9 @@ export async function loadConfig(argv: string[]): Promise<RuntimeConfig> {
     model,
     baseURL,
     apiKey,
+    compactAtTokens,
+    keepRecentMessages,
+    maxToolResultChars,
     fakeBody:
       args.fakeBody || truthy(process.env.BUDDY_FAKE_BODY),
     fakeProvider:
@@ -130,6 +157,9 @@ interface Args {
   bodyId?: string;
   model?: string;
   baseURL?: string;
+  compactAtTokens?: number;
+  keepRecentMessages?: number;
+  maxToolResultChars?: number;
   fakeBody: boolean;
   fakeProvider: boolean;
 }
@@ -167,6 +197,15 @@ function parseArgs(argv: string[]): Args {
         break;
       case "--base-url":
         out.baseURL = value();
+        break;
+      case "--compact-at-tokens":
+        out.compactAtTokens = int(value(), 96_000);
+        break;
+      case "--keep-recent":
+        out.keepRecentMessages = int(value(), 8);
+        break;
+      case "--max-tool-result-chars":
+        out.maxToolResultChars = int(value(), 4_000);
         break;
       case "--fake-body":
         out.fakeBody = true;

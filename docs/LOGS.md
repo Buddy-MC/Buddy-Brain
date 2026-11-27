@@ -78,6 +78,65 @@ pnpm usage
 - **看 late result**：长任务的 late result 会触发新一轮；如果结果太大，先摘要再
   写回 transcript。
 
+## 压缩阈值与缓存账
+
+DeepSeek 的前缀缓存是自动的：只要前缀（system + 历史）不变，后续请求大部分
+按 **cache hit** 计价。压缩会重写前缀，代价是：
+
+1. 摘要请求本身用不同 system，基本是 cache miss；
+2. 压缩后的第一轮也是新的前缀，第一次 miss；
+3. 之后才重新预热缓存。
+
+所以**不要按固定轮数/小阈值频繁压缩**。用以下记号：
+
+- `P`：压缩前 prompt tokens；
+- `P'`：压缩后 prompt tokens（通常约 `0.15–0.3 P`）；
+- `h` / `m`：cache-hit / cache-miss 单价；DeepSeek V4-Flash 官方价约为
+  `m ≈ 5h`，输出约 `o ≈ 10h`；
+- `S`：摘要输出 tokens。
+
+一次压缩的额外成本约：
+
+```
+C = P*m + S*o + P'*(m-h)
+```
+
+压缩后每轮节省：
+
+```
+save = (P - P')*h
+```
+
+回本轮数：
+
+```
+N ≈ C / save ≈ (5 + 1 + 0.8) / 0.8 ≈ 8 轮   // P'≈0.2P, S≈0.01P
+```
+
+即：**如果压缩后还会聊 8 轮以上，压缩才划算；否则是负收益。** 当前日志里
+11,801 input tokens 的一轮，cache-read 11,648，实际成本约 `$0.00037`；同规模
+压缩一次约 `$0.0023`，要 ~7 轮才回本。
+
+推荐：
+
+| 设置 | 默认 | 说明 |
+|---|---|---|
+| `compactAtTokens` | `96000` | 128k 上下文的 ~75%；1M 上下文可设 `700000` |
+| `keepRecentMessages` | `8` | 压缩后保留最近 8 条原文 |
+| `maxToolResultChars` | `4000` | 单个工具结果超过就截断，避免单条撑爆 |
+
+用户自定义优先级：CLI flag > 环境变量 > `~/.buddy/config.json`：
+
+```bash
+BUDDY_COMPACT_AT_TOKENS=96000
+node apps/runtime/src/main.ts --compact-at-tokens 96000
+```
+
+> 如果只想要“省钱”而不是“防爆上下文”，可以把阈值设到接近模型上限
+> （128k 模型用 100k–110k；1M 模型用 800k–900k）；压缩越少，缓存前缀越稳定。
+> 如果经常长任务 + 长工具输出，优先调小 `maxToolResultChars`，不要调小
+> `compactAtTokens`。
+
 ## 日志生命周期
 
 - runtime 每次启动都会追加，不自动轮转；长期运行需按大小切分/归档。

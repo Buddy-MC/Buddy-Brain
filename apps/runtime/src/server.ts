@@ -168,6 +168,7 @@ export class Runtime {
       reason_id: evt.source,
       trace_id: p.trace_id ?? evt.traceId ?? null,
       model: p.model ?? null,
+      phase: p.phase ?? "round",
       input_tokens: numberOr(p.input_tokens, 0),
       output_tokens: numberOr(p.output_tokens, 0),
       total_tokens:
@@ -534,6 +535,9 @@ export class Runtime {
           model: this.opts.model,
           storeRoot: this.opts.config.storeRoot,
           toolTimeoutMs: 10 * 60 * 1000,
+          compactAtTokens: this.opts.config.compactAtTokens,
+          keepRecentMessages: this.opts.config.keepRecentMessages,
+          maxToolResultChars: this.opts.config.maxToolResultChars,
         },
         this.abort.signal,
       )

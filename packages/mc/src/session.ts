@@ -26,6 +26,14 @@ export interface BuddySessionOptions {
   storeRoot?: string;
   /** Watchdog for a tool that never answers; default 10 minutes. */
   toolTimeoutMs?: number;
+  /** Compact when previous prompt tokens reach this (default 96000). */
+  compactAtTokens?: number;
+  /** Hard character cap for tests/advanced use; 0 disables. */
+  maxPromptChars?: number;
+  /** Messages kept verbatim after compaction (default 8). */
+  keepRecentMessages?: number;
+  /** Cap each tool result written into the transcript (default 4000 chars). */
+  maxToolResultChars?: number;
 }
 
 export const BUDDY_SYSTEM_PROMPT = `You are Buddy, a Minecraft companion. You act through a real body.
@@ -193,6 +201,10 @@ export class BuddySession implements ManagedWorker {
       localTools: this.library.localTools(),
       preamble: () => this.library.memoryIndex(),
       toolTimeoutMs: opts.toolTimeoutMs ?? 10 * 60 * 1000,
+      compactAtTokens: opts.compactAtTokens,
+      maxPromptChars: opts.maxPromptChars,
+      keepRecentMessages: opts.keepRecentMessages,
+      maxToolResultChars: opts.maxToolResultChars,
       maxTokens: opts.maxTokens,
       store,
       sessionId: this.sessionId,

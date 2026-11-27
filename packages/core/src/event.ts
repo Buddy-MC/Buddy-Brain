@@ -21,6 +21,7 @@ export type KnownEventType =
   | "message"
   | "request"
   | "context.compress"
+  | "context.compressed"
   | "memory"
   | "skill"
   | "todo"

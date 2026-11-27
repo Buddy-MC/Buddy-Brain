@@ -17,12 +17,17 @@ Usage: node apps/runtime/src/main.ts [options]
   --body-id id           logical body id (default local)
   --model name           LLM model (default deepseek-chat)
   --base-url url         OpenAI-compatible base URL (default https://api.deepseek.com)
+  --compact-at-tokens n  compact context at this prompt size (default 96000)
+  --keep-recent n        messages kept verbatim after compaction (default 8)
+  --max-tool-result-chars n  cap tool results in transcript (default 4000)
   --fake-body            run a FakeBuddy instead of Minecraft (UI demo)
   --fake-provider        use the offline demo provider
   -h, --help             this help
 
 Environment: DEEPSEEK_API_KEY, BUDDY_ENDPOINT, BUDDY_PORT,
-BUDDY_NODES_DIR, BUDDY_STORE_ROOT, BUDDY_FAKE_BODY, BUDDY_FAKE_PROVIDER.
+BUDDY_NODES_DIR, BUDDY_STORE_ROOT, BUDDY_COMPACT_AT_TOKENS,
+BUDDY_KEEP_RECENT_MESSAGES, BUDDY_MAX_TOOL_RESULT_CHARS,
+BUDDY_FAKE_BODY, BUDDY_FAKE_PROVIDER.
 Config file: ~/.buddy/config.json (provider/runtime sections).
 `;
 

@@ -8,6 +8,7 @@ interface UsageRecord {
   companion_id?: string;
   reason_id?: string;
   model?: string;
+  phase?: string;
   input_tokens?: number;
   output_tokens?: number;
   total_tokens?: number;
@@ -87,6 +88,13 @@ process.stdout.write("BY SESSION\n");
 for (const [sid, g] of [...sessions.entries()].sort((a, b) => b[1].input - a[1].input)) {
   process.stdout.write(
     `  ${short(sid)}  rounds ${pad(g.rounds, 4)}  in ${pad(g.input, 8)}  out ${pad(g.output, 7)}  avg-in ${pad(avg(g.input, g.rounds), 7)}  max-in ${pad(g.maxInput, 8)}\n`,
+  );
+}
+
+process.stdout.write("\nBY PHASE\n");
+for (const [phase, g] of groupBy(filtered, (r) => String(r.phase ?? "round"))) {
+  process.stdout.write(
+    `  ${phase.padEnd(18)} rounds ${pad(g.rounds, 4)}  in ${pad(g.input, 8)}  out ${pad(g.output, 7)}\n`,
   );
 }
 

@@ -45,6 +45,14 @@ export interface ReasonWorkerOptions {
   preamble?: () => Promise<string> | string;
   /** Watchdog for a round whose tools never answer; 0 disables. */
   toolTimeoutMs?: number;
+  /** Compact when the previous prompt reached this many tokens; ~70% of context. */
+  compactAtTokens?: number;
+  /** Hard character cap (advanced/testing); 0 disables. */
+  maxPromptChars?: number;
+  /** Messages kept verbatim after compaction. */
+  keepRecentMessages?: number;
+  /** Cap each tool result written into the transcript; 0 disables. */
+  maxToolResultChars?: number;
   maxTokens?: number;
   effort?: string;
   store?: AgentStore;
@@ -83,6 +91,10 @@ export class ReasonWorker implements ManagedWorker {
   >;
   private readonly preamble?: () => Promise<string> | string;
   private readonly toolTimeoutMs: number;
+  private readonly compactAtTokens: number;
+  private readonly maxPromptChars: number;
+  private readonly keepRecentMessages: number;
+  private readonly maxToolResultChars: number;
   private readonly maxTokens: number;
   private readonly effort?: string;
   private readonly store?: AgentStore;
@@ -101,6 +113,7 @@ export class ReasonWorker implements ManagedWorker {
   private immediateReasoningCause: PreemptCause | "" = "";
   private currentTraceID = "";
   private lastPreamble = "";
+  private lastPromptTokens = 0;
   private toolCallSeq = 0;
   private stopped = false;
   private started = false;
@@ -117,6 +130,10 @@ export class ReasonWorker implements ManagedWorker {
     this.localTools = opts.localTools ?? {};
     this.preamble = opts.preamble;
     this.toolTimeoutMs = opts.toolTimeoutMs ?? 0;
+    this.compactAtTokens = opts.compactAtTokens ?? 96_000;
+    this.maxPromptChars = opts.maxPromptChars ?? 0;
+    this.keepRecentMessages = Math.max(2, opts.keepRecentMessages ?? 8);
+    this.maxToolResultChars = opts.maxToolResultChars ?? 4_000;
     this.maxTokens = opts.maxTokens ?? 8192;
     this.effort = opts.effort;
     this.store = opts.store;
@@ -258,7 +275,7 @@ export class ReasonWorker implements ManagedWorker {
 
     const late = this.tracker.resolveLate(evt);
     if (!late) return;
-    const text = resultText(evt);
+    const text = this.clipToolResult(resultText(evt));
     this.pushUser(
       `[Late result for tool call ${late.callId} (${late.name})]\n${text}`,
     );
@@ -307,6 +324,168 @@ export class ReasonWorker implements ManagedWorker {
     });
   }
 
+  /**
+   * Keep the prompt bounded. Old turns are replaced by a compact model-written
+   * summary; recent turns and any still-tracked tool calls stay verbatim.
+   */
+  private async compactIfNeeded(
+    signal: AbortSignal,
+    traceId: string,
+  ): Promise<void> {
+    if (this.compactAtTokens <= 0 && this.maxPromptChars <= 0) return;
+    const before = transcriptChars(this.transcript);
+    const estimatedTokens =
+      this.lastPromptTokens > 0
+        ? this.lastPromptTokens
+        : Math.ceil(before / 2.5);
+    const overTokens =
+      this.compactAtTokens > 0 && estimatedTokens >= this.compactAtTokens;
+    const overChars =
+      this.maxPromptChars > 0 && before > this.maxPromptChars;
+    if (!overTokens && !overChars) return;
+    if (this.transcript.length <= this.keepRecentMessages + 1) return;
+
+    let split = Math.max(0, this.transcript.length - this.keepRecentMessages);
+
+    // Never summarize a call that the tracker may still answer.
+    const active = new Set(this.tracker.state().map((r) => r.callId));
+    let protectedStart = this.transcript.length;
+    for (let i = 0; i < this.transcript.length; i += 1) {
+      const msg = this.transcript[i];
+      if (msg.toolCallId && active.has(msg.toolCallId)) {
+        protectedStart = Math.min(protectedStart, i);
+      }
+      for (const block of msg.content) {
+        if (
+          block.type === "tool_call" &&
+          active.has(block.id)
+        ) {
+          protectedStart = Math.min(protectedStart, i);
+        }
+      }
+    }
+    split = Math.min(split, protectedStart);
+
+    // Do not cut between an assistant tool_call and its tool result.
+    while (
+      split > 0 &&
+      (this.transcript[split]?.role === "tool" ||
+        (this.transcript[split - 1]?.role === "assistant" &&
+          this.transcript[split]?.role === "tool"))
+    ) {
+      split -= 1;
+    }
+    if (split <= 0) return;
+
+    const old = this.transcript.slice(0, split);
+    const recent = this.transcript.slice(split);
+    const summary = await this.summarize(old, signal, traceId);
+    if (!summary) return;
+
+    const summaryText = `<conversation_summary>\n${summary}\n</conversation_summary>`;
+    this.transcript = [
+      { role: "user", content: [{ type: "text", text: summaryText }] },
+      ...recent,
+    ];
+    this.lastPreamble = "";
+    this.lastPromptTokens = 0;
+    this.persist();
+
+    const after = transcriptChars(this.transcript);
+    this.broadcast(
+      "context.compressed",
+      {
+        before_tokens: estimatedTokens,
+        before_chars: before,
+        after_chars: after,
+        omitted_messages: old.length,
+        kept_messages: recent.length,
+        summary_chars: summary.length,
+        trace_id: traceId,
+      },
+      false,
+      traceId,
+    );
+  }
+
+  private async summarize(
+    messages: Message[],
+    signal: AbortSignal,
+    traceId: string,
+  ): Promise<string> {
+    const startedAt = Date.now();
+    const req: LlmRequest = {
+      model: this.model,
+      system: COMPACTION_SYSTEM,
+      messages: snapshotMessages(messages),
+      tools: [],
+      maxTokens: 900,
+    };
+    let text = "";
+    let usage:
+      | { input: number; output: number; cacheRead?: number; cacheWrite?: number }
+      | null = null;
+    try {
+      for await (const evt of this.provider.stream(req, signal)) {
+        switch (evt.type) {
+          case "text_delta":
+            text += evt.text;
+            break;
+          case "usage":
+            usage = {
+              input: evt.input,
+              output: evt.output,
+              ...(evt.cacheRead === undefined ? {} : { cacheRead: evt.cacheRead }),
+              ...(evt.cacheWrite === undefined
+                ? {}
+                : { cacheWrite: evt.cacheWrite }),
+            };
+            break;
+          case "error":
+            throw evt.error;
+          default:
+            break;
+        }
+      }
+    } catch (err) {
+      if (signal.aborted || isAbortError(err)) return "";
+      this.broadcast("system.error", {
+        error: `compaction failed: ${errorMessage(err)}`,
+      });
+      return "";
+    }
+
+    if (usage) {
+      this.broadcast(
+        "reason.usage",
+        {
+          model: this.model,
+          phase: "compaction",
+          input_tokens: usage.input,
+          output_tokens: usage.output,
+          total_tokens: usage.input + usage.output,
+          ...(usage.cacheRead === undefined
+            ? {}
+            : { cache_read_tokens: usage.cacheRead }),
+          ...(usage.cacheWrite === undefined
+            ? {}
+            : { cache_write_tokens: usage.cacheWrite }),
+          stop_reason: "stop",
+          duration_ms: Date.now() - startedAt,
+          transcript_messages: messages.length,
+          transcript_chars: transcriptChars(messages),
+          system_chars: COMPACTION_SYSTEM.length,
+          tool_count: 0,
+          tool_calls: [],
+          trace_id: traceId,
+        },
+        false,
+        traceId,
+      );
+    }
+    return text.trim();
+  }
+
   private async reason(signal: AbortSignal): Promise<void> {
     this.clearToolTimer();
     const cause = this.immediateReasoningCause || "superseded";
@@ -323,15 +502,21 @@ export class ReasonWorker implements ManagedWorker {
       );
     }
 
+    const traceId = this.currentTraceID || newId();
+    this.currentTraceID = traceId;
+
+    const controller = new AbortController();
+    this.cancelReason = controller;
+    const combined = AbortSignal.any([signal, controller.signal]);
+
+    await this.compactIfNeeded(combined, traceId);
+
     const preamble = await this.preamble?.();
     if (preamble && preamble !== this.lastPreamble) {
       this.pushUser(preamble);
       this.lastPreamble = preamble;
       this.persist();
     }
-
-    const traceId = this.currentTraceID || newId();
-    this.currentTraceID = traceId;
 
     const roundStartedAt = Date.now();
     const promptMessages = this.transcript.length;
@@ -351,13 +536,10 @@ export class ReasonWorker implements ManagedWorker {
       traceId,
     );
 
-    const controller = new AbortController();
-    this.cancelReason = controller;
-    const combined = AbortSignal.any([signal, controller.signal]);
     const req: LlmRequest = {
       model: this.model,
       system: this.systemPrompt,
-      messages: this.transcript,
+      messages: snapshotMessages(this.transcript),
       tools: this.tools,
       maxTokens: this.maxTokens,
       ...(this.effort ? { effort: this.effort } : {}),
@@ -401,6 +583,7 @@ export class ReasonWorker implements ManagedWorker {
           case "error":
             throw evt.error;
           case "usage":
+            this.lastPromptTokens = evt.input;
             usage = {
               input: evt.input,
               output: evt.output,
@@ -641,18 +824,25 @@ export class ReasonWorker implements ManagedWorker {
   }
 
   private setToolResult(callId: string, text: string, isError: boolean): void {
+    const clipped = this.clipToolResult(text);
     for (let i = this.transcript.length - 1; i >= 0; i--) {
       const msg = this.transcript[i];
       if (msg.role === "tool" && msg.toolCallId === callId) {
-        msg.content = [{ type: "text", text }];
+        msg.content = [{ type: "text", text: clipped }];
         msg.isError = isError;
         return;
       }
     }
     // A late result may arrive after compaction/restore without its placeholder.
-    this.appendToolPlaceholder(callId, "", text);
+    this.appendToolPlaceholder(callId, "", clipped);
     const added = this.transcript[this.transcript.length - 1];
     added.isError = isError;
+  }
+
+  private clipToolResult(text: string): string {
+    const max = this.maxToolResultChars;
+    if (max <= 0 || text.length <= max) return text;
+    return `${text.slice(0, max)}\n…[truncated ${text.length - max} chars]`;
   }
 
   private sendCancel(target: string, callId: string): void {
@@ -781,6 +971,7 @@ export class ReasonWorker implements ManagedWorker {
         { type: "worker.input", target: "*" },
         { type: "worker.ready", target: "*" },
         { type: "request.cancel", target: "*" },
+        { type: "context.*", target: "*" },
         ...toolGrants,
       ],
       subscribeAllow: [
@@ -794,6 +985,15 @@ export class ReasonWorker implements ManagedWorker {
     };
   }
 }
+
+const COMPACTION_SYSTEM = `You compress a Minecraft companion's chat history.
+Return only a compact summary, no preamble and no tool calls. Preserve:
+- the owner's identity, preferences, and explicit instructions;
+- the current goal, unfinished task, and any tool call still running;
+- world facts that matter (positions, inventory, blocks, stations, failures);
+- decisions already made and lessons learned.
+Drop raw tool logs, repeated chatter, and details that can be re-read with a
+tool. Use short bullets, at most ~500 words.`;
 
 function resultText(evt: Event): string {
   if (evt.type === "request.completed") return replyText(evt.payload);
@@ -815,6 +1015,13 @@ function localToolText(result: unknown): string {
     return result.message;
   }
   return replyText(result);
+}
+
+function snapshotMessages(messages: Message[]): Message[] {
+  return messages.map((msg) => ({
+    ...msg,
+    content: msg.content.map((block) => ({ ...block })),
+  }));
 }
 
 function transcriptChars(messages: Message[]): number {
