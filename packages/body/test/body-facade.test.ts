@@ -51,6 +51,8 @@ test("BodyFacade: lua task, progress, complete, cancel, owner check", async (t) 
     id: "reason.test",
     publishAllow: [
       { type: "lua", target: "body.test" },
+      { type: "state", target: "body.test" },
+      { type: "say", target: "body.test" },
       { type: "request.cancel", target: "body.test" },
     ],
     subscribeAllow: [],
@@ -84,6 +86,33 @@ test("BodyFacade: lua task, progress, complete, cancel, owner check", async (t) 
     bus.close();
     rmSync(dir, { recursive: true, force: true });
   });
+
+  // state goes through the control tool buddy_state, not buddy_call.
+  bus.send(
+    createEvent("state", "reason.test", {}, { requestId: "rs" }),
+    ["body.test"],
+  );
+  const state = await nextWhere(
+    reason,
+    (e) => e.type === "request.completed" && e.requestId === "rs",
+    "request.completed(state)",
+  );
+  assert.match(
+    String((replyValue(state.payload) as { text?: string }).text),
+    /runtime_state/,
+  );
+
+  // say goes through the control tool buddy_say.
+  bus.send(
+    createEvent("say", "reason.test", { text: "hi" }, { requestId: "ry" }),
+    ["body.test"],
+  );
+  const said = await nextWhere(
+    reason,
+    (e) => e.type === "request.completed" && e.requestId === "ry",
+    "request.completed(say)",
+  );
+  assert.equal((replyValue(said.payload) as { ok?: boolean }).ok, true);
 
   // Start a held lua task.
   bus.send(

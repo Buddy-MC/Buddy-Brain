@@ -151,6 +151,18 @@ export class BodyFacade implements ManagedWorker {
       this.timeoutMs,
     );
     this.claimed = true;
+    // Force the mod to read the current body generation. After a death or a
+    // world re-entry the seat generation advances; without this, the first
+    // lua call can be rejected as STALE_GENERATION (body gen 1 vs 0).
+    try {
+      await this.link.call(
+        "buddy_state",
+        { companion: this.companionId },
+        8_000,
+      );
+    } catch {
+      // A not-yet-ready body is retried by the first state/lua call.
+    }
   }
 
   private async reclaim(): Promise<boolean> {
@@ -269,19 +281,24 @@ export class BodyFacade implements ManagedWorker {
       return;
     }
 
-    const args =
-      evt.type === "say"
-        ? { text: typeof payload.text === "string" ? payload.text : "" }
-        : {};
     try {
+      if (evt.type === "say") {
+        const text = typeof payload.text === "string" ? payload.text : "";
+        const result = await this.link.call(
+          "buddy_say",
+          { companion: this.companionId, text },
+          this.timeoutMs,
+        );
+        this.replyCompleted(evt, result);
+        return;
+      }
+      // `state` is an MSP control tool (buddy_state), not a body tool.
+      // Reading it also refreshes the mod's body generation after a respawn /
+      // world re-entry.
       const result = await this.link.call(
-        "buddy_call",
-        {
-          companion: this.companionId,
-          tool: evt.type,
-          args,
-        },
-        this.timeoutMs,
+        "buddy_state",
+        { companion: this.companionId },
+        8_000,
       );
       this.replyCompleted(evt, result);
     } catch (err) {
