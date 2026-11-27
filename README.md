@@ -5,7 +5,7 @@ TypeScript brain for Buddy — an external agent runtime for Minecraft companion
 - Architecture: [`docs/architecture.svg`](docs/architecture.svg) · [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Plan: [`plan/M0-M1.md`](plan/M0-M1.md) · [`plan/M2.md`](plan/M2.md) · [`plan/M3.md`](plan/M3.md) · [`plan/M4.md`](plan/M4.md)
 - Work log: [`docs/journal/2026-11-27.md`](docs/journal/2026-11-27.md)
-- Screenshot gallery: [`docs/gallery/index.html`](docs/gallery/index.html)
+- Screenshot gallery: [`docs/gallery/index.html`](docs/gallery/index.html) · [PNG poster](docs/gallery/buddy-gallery.png)
 - Worker diagrams: [`docs/workers/`](docs/workers/)
 - UI style: [`design.md`](design.md)
 - UI preview: [`docs/ui-preview.png`](docs/ui-preview.png)

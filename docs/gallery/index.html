@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0b1110" />
+  <meta property="og:image" content="buddy-gallery.png" />
   <title>Buddy · Screen Gallery</title>
   <style>
     :root {
@@ -77,6 +78,16 @@
     .chip b { color: var(--moss); font-weight: 500; }
     .chip.copper b { color: var(--copper); }
     .chip.torch b { color: var(--torch); }
+
+    .poster-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 14px; }
+    .poster-cta a {
+      border: 2px solid var(--moss-dark); background: var(--bg-card); color: var(--moss);
+      padding: 6px 12px; text-decoration: none; font-size: 11px; letter-spacing: 1px;
+      box-shadow: 2px 2px 0 #000;
+    }
+    .poster-cta a:hover { background: var(--bg-elevated); }
+    .poster-cta a.alt { border-color: var(--border-strong); color: var(--text-muted); }
+    .poster-cta span { color: var(--text-dim); font-size: 11px; }
 
     .panel {
       background: var(--bg-panel); border: 2px solid var(--border);
@@ -172,6 +183,12 @@
         <span class="chip torch"><b>CACHE</b> 99.9%</span>
         <span class="chip"><b>Tauri</b> 2 + React 19</span>
         <span class="chip"><b>TESTS</b> 49 passing</span>
+      </div>
+
+      <div class="poster-cta">
+        <a href="buddy-gallery.png" target="_blank" rel="noopener">OPEN PNG POSTER</a>
+        <a class="alt" href="buddy-gallery.jpg" target="_blank" rel="noopener">JPG</a>
+        <span>单张图片版 · 1800 × 3050 · 可直接分享</span>
       </div>
     </header>
 
