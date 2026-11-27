@@ -1,0 +1,236 @@
+# Buddy UI Design — 像素化 / Minecraft 风格
+
+> 适用范围：`apps/desktop`（Tauri 2 + React 19）以及所有面向用户的 CLI/通知。
+> 核心：**像素化、方块感、像 MC，但不复制 Minecraft 的素材。**
+
+## 0. 一句话
+
+**像在一个方块世界的控制台里操作：深色、像素、硬边、分段条、物品栏；但所有图标、纹理、字体、Logo 都是原创或开放许可，不使用 Mojang 资产。**
+
+## 1. 原则
+
+1. **Pixel-first**：所有边框、图标、进度条、光标都按像素网格绘制；不用模糊阴影和大圆角。
+2. **Blocky**：面板像方块/石板；按钮像石/木按钮；分区像物品栏。
+3. **Readable first**：像素风不等于小字；正文至少 13px，数据用等宽字体。
+4. **Data dense**：这是控制台，不是游戏画面；信息密度高，但用网格和留白分区。
+5. **No Mojang assets**：不使用 Minecraft 纹理、字体、图标、Logo、音效；不把 UI 做成 MC 原版界面的复刻。
+6. **Original icons**：16×16/32×32 原创像素图标；可以用 CSS 方块/符号，不抄物品贴图。
+7. **Optional sound**：8-bit 点击/提示音默认关闭；开启后也只用自己的音效。
+
+## 2. 色板
+
+| Token | Hex | 用途 |
+|---|---|---|
+| `--bg-deep` | `#0B1110` | 窗口/画布背景 |
+| `--bg-panel` | `#0F1C17` | 面板/抽屉 |
+| `--bg-card` | `#12211B` | 卡片/输入框 |
+| `--bg-elevated` | `#162A23` | hover/选中 |
+| `--border` | `#2A4A3D` | 常规边框 |
+| `--border-strong` | `#315A49` | 分区/焦点 |
+| `--text` | `#DCEBE1` | 主文字 |
+| `--text-muted` | `#8FB3A3` | 次要文字 |
+| `--text-dim` | `#5F7A6D` | 禁用/占位 |
+| `--moss` | `#5FD08A` | 主强调/在线/成功 |
+| `--moss-dark` | `#3D8F68` | 主按钮 hover |
+| `--copper` | `#D6A35C` | 任务/工具/进行中 |
+| `--torch` | `#F2C14E` | 提醒/警告 |
+| `--redstone` | `#D9534F` | 错误/危险/停止 |
+| `--diamond` | `#5BC0DE` | 信息/链接 |
+| `--lapis` | `#4A6FA5` | 次要标签 |
+| `--bone` | `#E8E1D0` | 高亮文字/标题 |
+
+规则：
+
+- 背景永远深色；不要大面积纯白。
+- 绿色是主强调；琥珀是任务；红色只给错误/危险/停止。
+- 状态不能只靠颜色：配图标/文字/纹理。
+
+## 3. 字体
+
+| 用途 | 建议 | 许可 |
+|---|---|---|
+| 标题/品牌 | 像素字体（如 Silkscreen、Press Start 2P） | SIL OFL / CC0，自托管 |
+| 中文像素 | Fusion Pixel 12px 或同类开源中文像素字体 | 按其许可证自托管 |
+| 正文 | `IBM Plex Mono` / `Cascadia Code` / `Noto Sans SC` | OFL |
+| 数据/坐标/代码 | `Cascadia Code` / `JetBrains Mono` | OFL |
+
+规则：
+
+- 不用 Mojang 的 Minecraft 字体。
+- 像素字体只用于标题/短标签；正文用等宽/无衬线，保证中文可读。
+- 字号：正文 13–14px；小字 11–12px；标题 18–28px；行高 1.4–1.5。
+- 数字（HP/坐标/token/耗时）用等宽；不要用像素字体显示长数字。
+
+## 4. 网格与形状
+
+- 基础网格 **4px**；间距用 4/8/12/16/24。
+- 面板圆角 **0–2px**；不要 12px 大圆角。
+- 边框 **2px** 实线；内部再用 1px 深色描边制造“石块”层次。
+- 阴影用 **硬阴影**（`box-shadow: 4px 4px 0 #000`）或内阴影，不用高斯模糊。
+- 分割线用 2px 虚线/点线，像地图/终端。
+- 背景可用 8×8 或 16×16 的 CSS dither 图案；不要铺满高对比噪点。
+
+## 5. 组件
+
+### 按钮
+
+- 形状：矩形，2px 边框，硬阴影；按下时整体偏移 1px，阴影消失。
+- 变体：`primary`（moss）、`secondary`（panel+border）、`danger`（redstone）、`ghost`。
+- 禁用：降低对比度，不响应 hover。
+- 图标按钮：32×32，原创像素图标。
+
+### 标签页
+
+- 像物品栏的 tab：上缘凸起，选中 tab 与面板同色。
+- 用于：Chat / Plans / Tools / Body / Tasks / Events / Settings。
+
+### 分段条
+
+- HP/饥饿/氧气：10 段方块；每段 8×8，段间 1px 空隙。
+- 任务进度/XP：20 段或连续条，用 copper/moss。
+- 不要用平滑渐变的圆角进度条。
+
+### 物品栏
+
+- 9×3 或 9×4 槽位；每格 40×40，2px 边框。
+- 物品图标原创 16×16 像素；数量在右下角，等宽小字。
+- hover 显示 tooltip（方块卡片，无大圆角）。
+- 只读时降低饱和度；不要伪装成可拖拽。
+
+### 对话
+
+- 像聊天栏：主人行、同伴行、系统行用不同前缀色。
+- 流式文本：等宽光标 `▌` 闪烁；不做平滑淡入。
+- thinking 折叠：默认收起，展开后是暗色终端块。
+- 工具调用：一张“物品 tooltip”卡片，显示工具名、耗时、状态、stderr 摘要；展开看完整回执。
+
+### 任务/计划
+
+- `todo` 清单：像素复选框 `[ ] [>] [x] [-]`；进行中用 copper。
+- 任务卡：task_id、tool、state、elapsed；状态用文字+色块。
+- 取消按钮：红色，二次确认。
+
+### 事件/日志
+
+- 终端风：等宽、暗底、逐行；时间戳用 dim。
+- urgent 事件：红色左边条 + 图标，不用全屏闪烁。
+- 原始 MSP 日志放 Debug 抽屉，默认关闭。
+
+### 征询（consent）
+
+- 只通知，不提供“同意”按钮（MSP 无代答）。
+- 样式像游戏内对话框/羊皮纸：骨白文字、copper 边框；明确写“请在游戏内回答”。
+
+### 设置
+
+- 分区：Connection / Provider / Model / Safety / Storage / Logs。
+- 输入框：2px 边框，focus 用 moss 外描边；不要圆角胶囊。
+- API key：默认掩码；显示/隐藏按钮；永不写入日志。
+
+## 6. 布局
+
+```
+┌──────────────────────────────────────────────────────────────┐
+│ 顶栏：连接状态 · MSP endpoint · 模型 · token/$ · [停止]       │
+├──────────┬───────────────────────────────┬───────────────────┤
+│ 同伴名册  │ 对话 / 计划 / 工具             │ 身体 / 物品栏      │
+│ 32×32头像 │ 聊天流 + 工具卡片 + 计划清单   │ HP/饥饿/坐标/附近  │
+│ 状态/任务 │                               │ 背包网格           │
+├──────────┴───────────────────────────────┴───────────────────┤
+│ 底部抽屉：Tasks · Events · MSP log（可切换/折叠）              │
+└──────────────────────────────────────────────────────────────┘
+```
+
+- 左栏 260–300px；右栏 300–340px；中间自适应。
+- 窗口最小 1100×720；Tauri 默认 1440×900。
+- 底栏可折叠；Debug 只给开发者模式。
+- 窄屏（<1000px）：右栏变抽屉，左栏可折叠。
+
+## 7. 动效与声音
+
+- 动效用 `steps()` 或 80–120ms 的短切换；不要 300ms 平滑缓动。
+- 光标闪烁 1s；任务进度按真实事件更新，不假装平滑。
+- 加载：方块跳动/像素点，不用旋转 spinner。
+- 声音：默认关闭；开启后只有点击/警告/完成三种，原创 8-bit。
+- 尊重 `prefers-reduced-motion`：关闭闪烁/跳动，只保留状态文字。
+
+## 8. 可访问性
+
+- 正文对比度 ≥ 4.5:1；muted 文字只用于次要信息。
+- 焦点环：2px moss + 1px 黑，不能只靠颜色。
+- 所有图标按钮有 `aria-label`；任务状态有文字。
+- 键盘可达：Tab/Shift+Tab、Enter/Space、Esc 关闭抽屉。
+- 中英文切换；像素字体需要覆盖中文，否则回退到系统字体。
+- 不只靠颜色区分状态；色盲友好。
+
+## 9. CSS tokens（示例）
+
+```css
+:root {
+  --bg-deep: #0b1110;
+  --bg-panel: #0f1c17;
+  --bg-card: #12211b;
+  --border: #2a4a3d;
+  --border-strong: #315a49;
+  --text: #dcebe1;
+  --text-muted: #8fb3a3;
+  --moss: #5fd08a;
+  --copper: #d6a35c;
+  --torch: #f2c14e;
+  --redstone: #d9534f;
+  --diamond: #5bc0de;
+  --font-pixel: "Silkscreen", "Fusion Pixel 12px", monospace;
+  --font-body: "IBM Plex Mono", "Noto Sans SC", monospace;
+  --shadow-hard: 4px 4px 0 #000;
+  --radius: 2px;
+}
+
+.panel {
+  background: var(--bg-panel);
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-hard);
+}
+
+.btn {
+  border: 2px solid var(--border-strong);
+  background: var(--bg-card);
+  box-shadow: 2px 2px 0 #000;
+  padding: 6px 10px;
+  font-family: var(--font-body);
+}
+.btn:active { transform: translate(1px, 1px); box-shadow: none; }
+.btn-primary { border-color: var(--moss); color: var(--moss); }
+
+.pixel-bar {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 1px;
+  height: 10px;
+}
+.pixel-bar > i { background: var(--redstone); }
+.pixel-bar > i.on { background: var(--moss); }
+```
+
+## 10. 素材与许可
+
+- 不使用 Minecraft/Mojang 的纹理、字体、图标、Logo、音效。
+- 所有图标原创，或使用 MIT/CC0/OFL 的像素素材，并在 `ATTRIBUTION.md` 记录。
+- 不使用 “Minecraft” 作为产品名/Logo；可以说“Minecraft 同伴控制台”作为描述。
+- 字体自托管，不走第三方 CDN；打包时带许可证。
+- 游戏内截图/地图如出现，需确认服务器/玩家授权；UI 本身不需要游戏素材。
+
+## 11. 反模式
+
+- 大圆角、毛玻璃、霓虹渐变、发光阴影。
+- 用 Mojang 原版物品图标冒充自己的图标。
+- 满屏 8-bit 字体导致中文不可读。
+- 把像素风做成“复古游戏启动器”，信息密度过低。
+- 用动画掩盖真实任务进度。
+
+## 12. 与架构的对应
+
+- 顶栏/左侧/右侧/底部对应 `iface` worker 的 UI 事件：`reason.*`、`ui.task`、`ui.state`、`ui.plan`、`ui.memory`、`ui.consent`。
+- UI 只连 runtime 的 HTTP/SSE，不直连 MSP。
+- Debug 抽屉展示 `signals.md` 里的事件流，方便逐条核对。
+- 所有“用户在 UI 里创建”的动作（Add Body / Summon / Session / Worker）走 `worker-control-plane` 的 API，不在前端直接建 worker。

@@ -1,0 +1,10 @@
+flowchart LR
+  U["Tauri UI / CLI"] -->|"message / stop"| I["iface worker<br/>（M1: CLI backend）"]
+  I -->|"worker.input<br/>schedule / append / interrupt"| R["reason"]
+  I -->|"worker.abort"| R
+  R -->|"reason.text_delta / response / end"| I
+  R -->|"ui.task / ui.state / ui.plan / ui.consent"| I
+  I -->|"HTTP/SSE stream"| U
+  I -->|"notifications"| U
+  I -.->|"auto-say（policy）"| B["body / voice"]
+  I -.->|"never direct"| M["MSP"]

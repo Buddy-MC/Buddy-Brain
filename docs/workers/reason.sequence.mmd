@@ -1,0 +1,34 @@
+sequenceDiagram
+  autonumber
+  participant I as iface / inbox
+  participant R as reason
+  participant T as RequestTracker
+  participant L as LLM
+  participant B as body
+
+  I->>R: worker.input(append) "go mine"
+  R->>R: process → needReason
+  R->>R: tryReason → reason() #1
+  R->>T: prepareReasoning: park pending (none)
+  R->>L: stream #1
+  L-->>R: text "ok"
+  L-->>R: tool_call lua (r1)
+  R->>T: add(r1)
+  R->>B: lua (directed)
+  R-->>I: reason.response "ok"
+  Note over R,B: 本轮结束，不等 r1；body 继续
+
+  I->>R: worker.input(append) "also smelt"
+  R->>R: needReason → tryReason
+  R->>T: prepareReasoning: park r1（不是取消）
+  R->>L: stream #2
+  L-->>R: text "ok, after mining"
+
+  B-->>R: request.completed(r1)
+  R->>T: ResolveLate(r1) → user 消息
+  R->>R: wakeIfIdle → 下一轮
+
+  I->>R: worker.abort
+  R->>R: cancel LLM, park pending
+  R->>B: request.cancel(r1)
+  B-->>R: request.failed(r1, cancelled)

@@ -1,0 +1,37 @@
+flowchart TB
+  U["UI / CLI / HTTP API"]
+  BR["BodyRegistry"]
+  L["MspLink（per endpoint）"]
+  SR["SessionRegistry"]
+  TPL["SessionTemplate（data）"]
+  SUP["WorkerSupervisor"]
+  TR["WorkerTypeRegistry"]
+  W["worker instances<br/>reason · body · inbox · library"]
+  R["reason"]
+  B["body facade"]
+  T["task_id / request<br/>不是 worker"]
+  ACL["ACL + ClaimTable"]
+  ST["State store"]
+  SNAP["Snapshot store"]
+
+  U -->|"add body"| BR
+  U -->|"summon / claim"| SR
+  U -->|"advanced: add worker"| SUP
+
+  BR -->|"create"| L
+  L -->|"buddy_list / buddy.seat"| SR
+  SR -->|"ensure(companion)"| TPL
+  TPL -->|"WorkerSpec[]"| SUP
+  SUP -->|"type → factory"| TR
+  TR -->|"create"| W
+
+  W --> R
+  W --> B
+  R -->|"tool_call lua"| T
+  T --> B
+
+  SR -->|"ACL seed / claim"| ACL
+  SUP -->|"manifest"| ST
+  SUP -->|"snapshot"| SNAP
+  SR -->|"suspend / destroy"| SUP
+  L -->|"companion signals"| SR

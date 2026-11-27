@@ -1,0 +1,42 @@
+{
+  "name": "@buddy/msp",
+  "version": "0.0.0-vendored.0",
+  "private": true,
+  "description": "Vendored msp-ts — MSP (Model Sensing Protocol) TypeScript implementation",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.6"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "test": "node --test \"test/unit/*.test.ts\"",
+    "test:unit": "node --test \"test/unit/*.test.ts\"",
+    "test:interop": "node --test \"test/interop/*.test.ts\"",
+    "typecheck": "tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.build.json",
+    "demo": "node examples/hello.ts"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.0",
+    "@types/node": "^22.0.0"
+  },
+  "keywords": [
+    "msp",
+    "model-sensing-protocol",
+    "protocol",
+    "multi-agent",
+    "typescript",
+    "zero-dependency"
+  ]
+}

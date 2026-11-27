@@ -1,0 +1,33 @@
+flowchart LR
+  subgraph Reason["reason.A"]
+    R["reason worker<br/>tracker: pending / parked"]
+  end
+
+  subgraph Body["body.A facade"]
+    F["BodyFacade<br/>owner = reason.A"]
+    T["TaskMap<br/>task_id → caller/RequestId"]
+    O["Orphan buffer<br/>早到 result/progress"]
+  end
+
+  subgraph Link["MspLink（per endpoint）"]
+    L["MSPNode<br/>connect / claim / tools"]
+    RT["signal router<br/>by companion"]
+    C["ClaimTable<br/>companion → owner"]
+  end
+
+  S["Buddy MSP<br/>127.0.0.1:8766"]
+  U["inbox / iface"]
+
+  R -->|"lua / say / state（定向）"| F
+  R -->|"request.cancel"| F
+  F --> T
+  F --> O
+  F -->|"buddy_do / buddy_call / buddy_cancel"| L
+  L -->|"TCP"| S
+  S -->|"buddy.task / result / progress（广播）"| RT
+  RT -->|"companion A"| F
+  F -->|"request.completed / failed / progressed"| R
+  F -->|"request.rejected（非 owner）"| R
+  RT -->|"seat / node / consent / event"| U
+  F -->|"ui.task"| U
+  C --- F

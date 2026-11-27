@@ -1,0 +1,43 @@
+flowchart TB
+  subgraph Input["事件"]
+    I1["worker.input<br/>schedule / append / interrupt"]
+    I2["request.completed / failed / rejected"]
+    I3["worker.abort"]
+    I4["timer.timeout"]
+    I5["extension<br/>message / request / memory / skill / todo / compress"]
+  end
+
+  W["watch 事件循环<br/>process(evt)"]
+  M["input modes<br/>schedule / append / interrupt"]
+  T["RequestTracker<br/>pending / parked"]
+  N["needReason"]
+  G["tryReason<br/>needReason && !isReasoning"]
+  R["reason()<br/>一次 LLM 调用"]
+  P["prepareReasoning<br/>park pending · build request"]
+  S["provider.stream<br/>text / thinking / tool_call"]
+  F["finishReasoning<br/>assistant + placeholders"]
+  D["tracker.add + dispatch<br/>不 await"]
+  O["body / library / timer / peer"]
+  TR["Transcript<br/>+ compaction"]
+  SN["Snapshot<br/>transcript + tracker + toolCallSeq"]
+  L["late result → ResolveLate<br/>user 消息 → wakeIfIdle"]
+  A["abort: cancel LLM<br/>park + request.cancel"]
+
+  I1 --> W
+  I2 --> W
+  I3 --> W
+  I4 --> W
+  I5 --> W
+
+  W --> M
+  M --> N
+  I2 --> T
+  T -->|"all resolved"| N
+  T -->|"parked late"| L --> N
+  N --> G
+  G -->|"yes"| R
+  R --> P --> S --> F --> D --> O
+  O -->|"request.*"| T
+  F --> TR
+  R --> SN
+  I3 --> A --> R

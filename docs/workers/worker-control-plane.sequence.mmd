@@ -1,0 +1,34 @@
+sequenceDiagram
+  autonumber
+  participant U as UI/CLI/API
+  participant BR as BodyRegistry
+  participant L as MspLink
+  participant SR as SessionRegistry
+  participant SUP as WorkerSupervisor
+  participant TR as WorkerTypeRegistry
+  participant W as Worker instances
+
+  U->>BR: add body(endpoint)
+  BR->>L: create MspLink
+  L->>L: connect + buddy_list
+  L->>SR: roster / buddy.seat
+  SR->>SR: ensure(companion) [idempotent]
+  SR->>SR: load SessionTemplate
+  SR->>SUP: create(spec[])
+  SUP->>TR: factory(type)
+  TR-->>SUP: builder
+  SUP->>W: start workers
+  SR->>SR: seed ACL + claim
+
+  U->>SR: summon companion
+  SR->>L: buddy_create(name)
+  L-->>SR: seat online
+  SR->>SR: ensure(...) / no-op if exists
+
+  U->>SUP: add worker(advanced)
+  SUP->>TR: factory(type)
+  SUP->>W: start
+
+  U->>SR: session stop/archive
+  SR->>SUP: suspend / destroy
+  SUP->>W: stop + snapshot

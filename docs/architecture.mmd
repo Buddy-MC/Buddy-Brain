@@ -1,0 +1,45 @@
+flowchart LR
+  subgraph Desktop["Tauri Desktop（同机）"]
+    direction TB
+    UI["React 19 控制台<br/>同伴名册 · 对话 · 计划 · 工具回执<br/>身体/背包 · 任务 · 事件 · 设置"]
+    Shell["Tauri Shell<br/>sidecar · 托盘 · 通知 · token"]
+    UI --- Shell
+  end
+
+  subgraph Brain["Buddy Brain（Node 22.6+ / TypeScript · worker/event runtime）"]
+    Iface["Iface worker<br/>Tauri / 游戏聊天<br/>worker.input · abort"]
+    Inbox["Inbox / Perception<br/>buddy.event/inbox<br/>去重 · 合并 · append/interrupt"]
+    Timer["Timer / Scheduler<br/>round timeout · 提醒<br/>worker.input(append) · v1.5"]
+    Bus["EventBus<br/>worker.input · request.* · worker.abort · timer.timeout"]
+    Reason["Reason worker（每只 Buddy 一个 actor）<br/>watch 事件循环 · tryReason<br/>reason() 一次 LLM<br/>RequestTracker: pending / parked / late<br/>input modes: schedule / append / interrupt<br/>transcript / compaction"]
+    Body["Body facade（每只 Buddy 一个，共享 MspLink）<br/>claim / tool catalog<br/>lua → buddy_do → task_id<br/>task_id ↔ caller/RequestId<br/>task.result → request.completed<br/>task.progress → request.progressed<br/>request.cancel → buddy_cancel"]
+    Library["Library worker<br/>memory · skills · todo"]
+    Store["Store<br/>SQLite + files"]
+    Provider["LLM Provider<br/>DeepSeek（默认） · Anthropic · OpenAI-compatible"]
+    Iface <--> Bus
+    Inbox <--> Bus
+    Timer -.-> Bus
+    Bus <--> Reason
+    Bus <--> Body
+    Reason <--> Provider
+    Reason <--> Store
+    Reason <--> Library
+  end
+
+  subgraph MC["Minecraft 客户端（持续在线 · NeoForge 1.21.1）"]
+    Mod["Buddy 模组<br/>body-only · 无内置 LLM/Agent"]
+    MSP["MSP Node 127.0.0.1:8766<br/>list/claim/tools/guide/state/say/call/do/task"]
+    Lua["Lua Runtime<br/>148 个 buddy.* API"]
+    Perm["Permission / Consent<br/>游戏内征询"]
+    BodyMC["服务端假玩家（身体）<br/>寻路 · 挖 · 放 · 战斗"]
+    Signals["MSP 信号<br/>buddy.event/inbox/task/result/progress/consent/seat/node/error"]
+    Mod --- MSP
+    MSP --- Lua
+    Lua --- Perm
+    Perm --- BodyMC
+    MSP --- Signals
+  end
+
+  UI <-->|"HTTP + SSE · Bearer"| Iface
+  Body <-->|"MSP/TCP · claim · call/do · signals"| MSP
+  Provider <-->|"HTTPS / SSE"| DeepSeek["DeepSeek API（默认）"]

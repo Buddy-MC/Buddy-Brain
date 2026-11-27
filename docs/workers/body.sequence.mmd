@@ -1,0 +1,30 @@
+sequenceDiagram
+  autonumber
+  participant R as reason.A
+  participant F as body.A
+  participant L as MspLink
+  participant M as Buddy MSP
+
+  R->>F: lua {code}
+  F->>F: validate evt.source == owner
+  F->>L: buddy_do(A, lua)
+  L->>M: tool_call buddy_do
+  M-->>L: {task_id:"t-42", state:"queued"}
+  L-->>F: task_id
+  F->>F: TaskMap[t-42] = {caller:R, requestId:r1}
+
+  M-->>L: buddy.task.progress (broadcast)
+  L->>F: progress(A, t-42)
+  F-->>R: request.progressed(r1)
+
+  M-->>L: buddy.task.result(t-42, done)
+  L->>F: result(t-42)
+  F->>F: TaskMap delete
+  F-->>R: request.completed(r1, result)
+
+  R->>F: request.cancel(r1) [abort]
+  F->>L: buddy_cancel(t-42)
+  L->>M: tool_call buddy_cancel
+  M-->>L: {state:"cancelled"}
+  L-->>F: result(t-42, cancelled)
+  F-->>R: request.failed(r1, cancelled)

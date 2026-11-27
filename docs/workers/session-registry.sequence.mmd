@@ -1,0 +1,25 @@
+sequenceDiagram
+  autonumber
+  participant M as MspLink
+  participant SR as SessionRegistry
+  participant R as reason.s
+  participant B as body.s
+  participant I as inbox.s
+
+  M->>SR: buddy.seat(online, A)
+  SR->>SR: create Session A if absent
+  M->>SR: buddy_claim(A)
+  SR-->>M: claim(A)
+  M-->>SR: claimed
+
+  SR->>B: create body.A(owner=R)
+  SR->>I: create inbox.A
+  SR->>R: create/restore reason.A
+  SR->>SR: seed ACL (reason ↔ body ↔ inbox)
+  Note over SR: UI agentId only maps to session A
+
+  M->>SR: buddy.seat(offline, A)
+  SR->>R: stop + snapshot
+  SR->>B: release claim / cancel tasks
+  SR->>I: stop
+  SR->>SR: revoke identities / keep snapshot

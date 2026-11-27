@@ -1,0 +1,17 @@
+{
+  "name": "@buddy/cli",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "doctor": "node src/main.ts doctor",
+    "test": "node --test \"test/*.test.ts\"",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@buddy/msp": "workspace:*"
+  },
+  "devDependencies": {
+    "@buddy/testing": "workspace:*"
+  }
+}

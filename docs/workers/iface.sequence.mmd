@@ -1,0 +1,23 @@
+sequenceDiagram
+  autonumber
+  participant U as User
+  participant I as iface
+  participant R as reason
+  participant B as body
+
+  U->>I: "go mine"
+  I->>R: worker.input(append)
+  R-->>I: reason.text_delta / reason.response
+  I-->>U: stream text
+  R->>B: lua
+  B-->>R: request.completed
+  R-->>I: reason.response final
+  I-->>U: display final
+
+  opt auto-say (final, no explicit say)
+    I->>B: say(final text)
+  end
+
+  U->>I: stop
+  I->>R: worker.abort
+  R->>B: request.cancel

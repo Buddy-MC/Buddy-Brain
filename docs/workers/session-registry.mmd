@@ -1,0 +1,12 @@
+flowchart LR
+  M["MspLink<br/>buddy_list / buddy.seat"] -->|"roster / seat"| SR["SessionRegistry<br/>companionUuid → Session"]
+  SR --> S["Session<br/>bodyId · companionId · claimOwner"]
+  S --> R["reason.s"]
+  S --> B["body.s"]
+  S --> I["inbox.s"]
+  S --> L["library.s（M2 / self-ext）"]
+  SR --> A["ACL seed<br/>PublishAllow / SubscribeAllow"]
+  SR --> C["ClaimTable<br/>companion → reason"]
+  UI["iface / UI"] -->|"agentId"| SR
+  SR -->|"agentId → reason.s"| UI
+  B -->|"buddy_do / claim"| M
