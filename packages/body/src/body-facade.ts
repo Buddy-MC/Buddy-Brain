@@ -13,6 +13,8 @@ import type { MspLink } from "./msp-link.ts";
 export interface BodyFacadeOptions {
   id: string;
   companionId: string;
+  /** UI routing key; bodyId:companionId. */
+  sessionId?: string;
   /** The reason worker that owns this companion. */
   ownerWorkerId: string;
   link: MspLink;
@@ -39,6 +41,7 @@ interface OrphanSignal {
 export class BodyFacade implements ManagedWorker {
   readonly id: string;
   readonly companionId: string;
+  readonly sessionId?: string;
   readonly ownerWorkerId: string;
   private readonly link: MspLink;
   private readonly bus: EventBus;
@@ -57,6 +60,7 @@ export class BodyFacade implements ManagedWorker {
   constructor(opts: BodyFacadeOptions) {
     this.id = opts.id;
     this.companionId = opts.companionId;
+    this.sessionId = opts.sessionId;
     this.ownerWorkerId = opts.ownerWorkerId;
     this.link = opts.link;
     this.bus = opts.bus;
@@ -334,7 +338,17 @@ export class BodyFacade implements ManagedWorker {
 
   private broadcastUi(path: string, payload: Record<string, unknown>): void {
     this.bus.broadcast(
-      createEvent("ui.task", this.id, { path, ...payload }, { transient: true }),
+      createEvent(
+        "ui.task",
+        this.id,
+        {
+          ...(this.sessionId ? { session_id: this.sessionId } : {}),
+          companion_id: this.companionId,
+          path,
+          ...payload,
+        },
+        { transient: true },
+      ),
     );
   }
 

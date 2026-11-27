@@ -63,7 +63,7 @@ BodyFacade (per Buddy)
 | `body.seat` | 广播 | 广播 | `buddy.seat` |
 | `body.node` | 广播 | 广播 | `buddy.node` 心跳 |
 | `body.event` / `body.inbox` | inbox | 定向/广播 | `buddy.event` / `buddy.inbox` |
-| `ui.task` | iface | 定向/广播 | task started/progress/result |
+| `ui.task` | iface | 定向/广播 | task started/progress/result；payload 带 `session_id` / `companion_id` |
 | `worker.ready` | 广播 | 广播 | claim 成功后宣告 `lua`/`say`/`state` |
 
 ## MSP 调用

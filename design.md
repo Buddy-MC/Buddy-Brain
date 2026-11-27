@@ -242,7 +242,7 @@
   - `reason.thinking_delta` / `reason.text_delta` → 追加到该 session 的缓冲；
   - `reason.response` → finalize 该 session 的 assistant 消息；
   - `reason.end` → 该 session 回到 idle；
-  - `ui.task` / `ui.state` → 该 session 的任务/身体面板；
+  - `ui.task` / `ui.state` → 该 session 的任务/身体面板（`ui.task` payload 同样带 `session_id` / `companion_id`）；
   - 不能用一个全局 `printed` 标志（CLI 单 Bot 才这么写）。
 - 多 Bot 时不要为每个 session 开一条独立 SSE；一条流带 ID，UI 自己路由。若 session 很多，再考虑服务端按 active session 过滤。
 - 切换时保留滚动位置/草稿/未读；不把其他 session 的流式文本混进当前聊天页。

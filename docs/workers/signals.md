@@ -50,7 +50,7 @@
 | `body.node` | MspLink | 广播 | 广播 | transient | peers/claims/running_tasks/main_thread_ms |
 | `body.event` | MspLink | inbox | 定向/广播 | durable | `buddy.event` 归一化后的原始事件 |
 | `body.inbox` | MspLink | inbox | 定向/广播 | durable | `buddy.inbox` 批次 |
-| `ui.task` | body / inbox | iface | 定向/广播 | transient | 任务开始/进度/终态给 UI |
+| `ui.task` | body / inbox | iface | 定向/广播 | transient | 任务开始/进度/终态给 UI；payload 带 `session_id` / `companion_id` |
 | `ui.state` | body / inbox | iface | 定向/广播 | transient | body state 给 UI |
 | `ui.plan` | library | iface | 定向/广播 | transient | `todo` 计划给 UI |
 | `ui.memory` | library | iface | 定向/广播 | transient | 记忆索引变化给 UI |

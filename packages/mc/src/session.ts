@@ -100,6 +100,7 @@ export class BuddySession implements ManagedWorker {
     this.body = new BodyFacade({
       id: this.bodyFacadeId,
       companionId: opts.companionId,
+      sessionId: this.sessionId,
       ownerWorkerId: this.reasonId,
       link: opts.link,
       bus: opts.bus,
