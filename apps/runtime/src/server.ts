@@ -498,6 +498,8 @@ export class Runtime {
       companion_id: session.companionId,
       reason_id: session.reasonId,
       name: this.names.get(session.companionId) ?? "",
+      plan: session.library.plan(),
+      memory_index: session.library.memoryIndex(),
       usage:
         this.usage.get(session.sessionId) ??
         {
@@ -629,6 +631,8 @@ export class Runtime {
       companion_id: session.companionId,
       reason_id: session.reasonId,
       name: this.names.get(session.companionId) ?? "",
+      plan: session.library.plan(),
+      memory_index: session.library.memoryIndex(),
       usage:
         this.usage.get(session.sessionId) ??
         {

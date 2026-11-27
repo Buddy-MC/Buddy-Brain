@@ -44,6 +44,8 @@ export interface SessionInfo {
   reason_id: string;
   name: string;
   usage: Usage;
+  plan?: string[];
+  memory_index?: string;
 }
 
 export type SessionStatus = "idle" | "thinking" | "tool" | "offline";

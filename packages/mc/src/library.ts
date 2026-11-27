@@ -66,6 +66,10 @@ export class Library {
     mkdirSync(this.skillsRoot, { recursive: true });
     mkdirSync(this.agentSkillsRoot, { recursive: true });
     this.load();
+    // Push the initial snapshot so a reconnecting UI sees persisted state even
+    // before the first memory/todo tool call.
+    this.onPlan?.(this.plan());
+    this.onMemory?.(this.memoryIndex());
   }
 
   // ── tools ──────────────────────────────────────────────────────────────

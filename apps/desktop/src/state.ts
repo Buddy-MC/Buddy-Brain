@@ -125,12 +125,19 @@ function mergeSessions(state: AppState, infos: SessionInfo[]): AppState {
           // The runtime map is authoritative: a new session legitimately
           // starts at zero, so do not max() against stale local counters.
           usage: info.usage,
+          plan: info.plan ? parsePlan(info.plan) : prev.plan,
+          memory:
+            info.memory_index !== undefined
+              ? parseMemory(info.memory_index)
+              : prev.memory,
         }
       : newChat(
           info.session_id,
           info.companion_id,
           info.name || shortId(info.companion_id),
           info.usage,
+          info.plan ?? [],
+          info.memory_index ?? "",
         );
     sessions[info.session_id] = chat;
     order.push(info.session_id);
@@ -298,10 +305,9 @@ function applyEvent(state: AppState, evt: WireEvent): AppState {
       });
     }
     case "ui.memory": {
-      const index = str(payload.index);
       return putChat(next, {
         ...chat,
-        memory: index ? index.split(/\r?\n/).filter(Boolean).slice(0, 60) : [],
+        memory: parseMemory(str(payload.index)),
       });
     }
     case "ui.event": {
@@ -386,7 +392,7 @@ function ensureChat(
   const buddy = state.buddies.find((b) => b.companion === companionId);
   const name =
     str(payload.name) || buddy?.name || shortId(companionId) || "Buddy";
-  const chat = newChat(sessionId, companionId, name, zeroUsage());
+  const chat = newChat(sessionId, companionId, name, zeroUsage(), [], "");
   return {
     ...state,
     sessions: { ...state.sessions, [sessionId]: chat },
@@ -426,6 +432,8 @@ function newChat(
   companionId: string,
   name: string,
   usage: Usage,
+  plan: string[],
+  memoryIndex: string,
 ): ChatState {
   return {
     sessionId,
@@ -437,8 +445,8 @@ function newChat(
     thinking: "",
     responseSeen: false,
     tasks: [],
-    plan: [],
-    memory: [],
+    plan: parsePlan(plan),
+    memory: parseMemory(memoryIndex),
     events: [],
     usage: { ...usage },
     bodyText: "",
@@ -514,6 +522,21 @@ function parsePlan(items: unknown): PlanItem[] {
               : "todo",
     };
   });
+}
+
+function parseMemory(index: string): string[] {
+  if (!index.trim()) return [];
+  return index
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(
+      (line) =>
+        Boolean(line) &&
+        line !== "<memory>" &&
+        line !== "</memory>" &&
+        line !== "<memory/>",
+    )
+    .slice(0, 60);
 }
 
 function contentText(value: unknown): string {
