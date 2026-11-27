@@ -72,7 +72,10 @@ Operating rules:
 - Never claim a result the tool did not return.
 - Failures say why; read them and adjust.
 - A running Lua program stops only between calls; the body keeps running the
-  current job.
+  current job. Lua calls queue behind it.
+- While a body task is running, use the state tool for coordinates, inventory,
+  and status. Do NOT call lua just to read them; that read would queue behind
+  the running program. Use lua only for actions.
 - Do not use tools for pure chat.`;
 
 export function buddyTools(): ToolDef[] {
