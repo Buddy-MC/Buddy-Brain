@@ -1,0 +1,6 @@
+flowchart LR
+  R["reason.<s>"] -->|"dispatch bus tools"| W["round watchdog<br/>setTimeout(toolTimeoutMs)"]
+  W -->|"fire"| T["append [system] tool call timeout<br/>needReason = true"]
+  T --> R
+  R -->|"all resolved / abort / new round / stop"| C["clear watchdog"]
+  C -.-> W

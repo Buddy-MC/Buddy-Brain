@@ -36,6 +36,7 @@ export type KnownEventType =
   | "ui.plan"
   | "ui.memory"
   | "ui.consent"
+  | "ui.event"
   | "system.error";
 
 /** Known types plus extension event types (worker-owned domains). */

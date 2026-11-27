@@ -1,0 +1,16 @@
+flowchart LR
+  subgraph MSP["Buddy MSP"]
+    S["buddy.event / inbox / task.progress<br/>consent / seat / node / error"]
+  end
+  L["MspLink<br/>route by companion"]
+  I["inbox.<s>"]
+  R["reason.<s>"]
+  U["iface / UI"]
+  B["body.<s>"]
+
+  S --> L --> I
+  I -->|"worker.input(append / interrupt)"| R
+  I -->|"worker.abort（owner stop）"| R
+  I -->|"ui.event / ui.consent / body.*"| U
+  R -->|"request.cancel"| B
+  I -.->|"stalled / blocked → append"| R

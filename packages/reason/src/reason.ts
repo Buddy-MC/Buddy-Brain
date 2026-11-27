@@ -36,6 +36,15 @@ export interface ReasonWorkerOptions {
   systemPrompt: string;
   tools: ToolDef[];
   toolTargets: Record<string, ToolTarget>;
+  /** Self-extensions: memory/skill/todo, context ops, etc. */
+  localTools?: Record<
+    string,
+    (args: Record<string, unknown>) => Promise<unknown> | unknown
+  >;
+  /** Injected into the transcript when it changes (e.g. <memory> index). */
+  preamble?: () => Promise<string> | string;
+  /** Watchdog for a round whose tools never answer; 0 disables. */
+  toolTimeoutMs?: number;
   maxTokens?: number;
   effort?: string;
   store?: AgentStore;
@@ -68,6 +77,12 @@ export class ReasonWorker implements ManagedWorker {
   private readonly systemPrompt: string;
   private readonly tools: ToolDef[];
   private readonly toolTargets: Record<string, ToolTarget>;
+  private readonly localTools: Record<
+    string,
+    (args: Record<string, unknown>) => Promise<unknown> | unknown
+  >;
+  private readonly preamble?: () => Promise<string> | string;
+  private readonly toolTimeoutMs: number;
   private readonly maxTokens: number;
   private readonly effort?: string;
   private readonly store?: AgentStore;
@@ -81,9 +96,11 @@ export class ReasonWorker implements ManagedWorker {
   private needReason = false;
   private isReasoning = false;
   private cancelReason: AbortController | null = null;
+  private toolTimer: NodeJS.Timeout | null = null;
   private interruptReason: PreemptCause | "" = "";
   private immediateReasoningCause: PreemptCause | "" = "";
   private currentTraceID = "";
+  private lastPreamble = "";
   private toolCallSeq = 0;
   private stopped = false;
   private started = false;
@@ -97,6 +114,9 @@ export class ReasonWorker implements ManagedWorker {
     this.systemPrompt = opts.systemPrompt;
     this.tools = opts.tools;
     this.toolTargets = opts.toolTargets;
+    this.localTools = opts.localTools ?? {};
+    this.preamble = opts.preamble;
+    this.toolTimeoutMs = opts.toolTimeoutMs ?? 0;
     this.maxTokens = opts.maxTokens ?? 8192;
     this.effort = opts.effort;
     this.store = opts.store;
@@ -116,6 +136,7 @@ export class ReasonWorker implements ManagedWorker {
   async stop(): Promise<void> {
     if (this.stopped) return;
     this.stopped = true;
+    this.clearToolTimer();
     this.cancelReason?.abort();
     this.mailbox?.close();
     this.mailbox = undefined;
@@ -146,10 +167,17 @@ export class ReasonWorker implements ManagedWorker {
     for (const req of parked) {
       this.setToolResult(req.callId, `[tool call parked: restart]`, true);
     }
+    this.lastPreamble = "";
     this.persist();
   }
 
   // ── event loop ─────────────────────────────────────────────────────────
+
+  private clearToolTimer(): void {
+    if (!this.toolTimer) return;
+    clearTimeout(this.toolTimer);
+    this.toolTimer = null;
+  }
 
   private async watch(signal: AbortSignal): Promise<void> {
     while (!this.stopped && !signal.aborted) {
@@ -220,7 +248,10 @@ export class ReasonWorker implements ManagedWorker {
         resultText(evt),
         evt.type !== "request.completed",
       );
-      if (this.tracker.resolved()) this.needReason = true;
+      if (this.tracker.resolved()) {
+        this.clearToolTimer();
+        this.needReason = true;
+      }
       this.persist();
       return;
     }
@@ -240,6 +271,7 @@ export class ReasonWorker implements ManagedWorker {
 
   private handleAbort(): void {
     this.interruptReason = "abort";
+    this.clearToolTimer();
     this.cancelReason?.abort();
     const parked = this.tracker.parkAll("abort");
     for (const req of parked) {
@@ -273,11 +305,19 @@ export class ReasonWorker implements ManagedWorker {
   }
 
   private async reason(signal: AbortSignal): Promise<void> {
+    this.clearToolTimer();
     const cause = this.immediateReasoningCause || "superseded";
     this.immediateReasoningCause = "";
     const parked = this.tracker.parkAll(cause);
     for (const req of parked) {
       this.setToolResult(req.callId, `[tool call parked: ${cause}]`, true);
+    }
+
+    const preamble = await this.preamble?.();
+    if (preamble && preamble !== this.lastPreamble) {
+      this.pushUser(preamble);
+      this.lastPreamble = preamble;
+      this.persist();
     }
 
     const traceId = this.currentTraceID || newId();
@@ -434,6 +474,7 @@ export class ReasonWorker implements ManagedWorker {
     );
 
     let dispatched = 0;
+    let localDispatched = 0;
     for (const call of calls) {
       const target = this.toolTargets[call.name];
       let args: Record<string, unknown> = {};
@@ -444,6 +485,24 @@ export class ReasonWorker implements ManagedWorker {
         }
       } catch {
         // leave args empty; the target will reject if it needs something
+      }
+
+      const local = this.localTools[call.name];
+      if (local) {
+        this.appendToolPlaceholder(call.id, call.name, "[pending]");
+        try {
+          const result = await local(args);
+          const text = localToolText(result);
+          this.setToolResult(
+            call.id,
+            text,
+            isObject(result) && result.success === false,
+          );
+        } catch (err) {
+          this.setToolResult(call.id, errorMessage(err), true);
+        }
+        localDispatched += 1;
+        continue;
       }
 
       if (!target) {
@@ -470,7 +529,20 @@ export class ReasonWorker implements ManagedWorker {
     }
     this.persist();
 
-    if (calls.length > 0 && dispatched === 0) this.needReason = true;
+    if (calls.length > 0 && dispatched === 0) {
+      // Local tools resolved immediately; give the model a round to read them.
+      if (localDispatched > 0) this.needReason = true;
+    }
+    if (dispatched > 0 && this.toolTimeoutMs > 0) {
+      this.toolTimer = setTimeout(() => {
+        this.toolTimer = null;
+        if (this.stopped) return;
+        this.appendUser("[system] tool call timeout");
+        this.needReason = true;
+        this.tryReason(signal);
+      }, this.toolTimeoutMs);
+      this.toolTimer.unref();
+    }
     this.isReasoning = false;
     this.cancelReason = null;
     this.tryReason(signal);
@@ -631,6 +703,17 @@ function asObject(v: unknown): Record<string, unknown> {
   return v && typeof v === "object" && !Array.isArray(v)
     ? (v as Record<string, unknown>)
     : {};
+}
+
+function isObject(v: unknown): v is Record<string, unknown> {
+  return v !== null && typeof v === "object" && !Array.isArray(v);
+}
+
+function localToolText(result: unknown): string {
+  if (isObject(result) && typeof result.message === "string") {
+    return result.message;
+  }
+  return replyText(result);
 }
 
 function isMessage(v: unknown): v is Message {

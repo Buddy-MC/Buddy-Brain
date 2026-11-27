@@ -55,6 +55,7 @@
 | `ui.plan` | library | iface | 定向/广播 | transient | `todo` 计划给 UI |
 | `ui.memory` | library | iface | 定向/广播 | transient | 记忆索引变化给 UI |
 | `ui.consent` | inbox / MspLink | iface | 定向/广播 | durable | 征询通知/撤销给 UI（不能代答） |
+| `ui.event` | inbox | iface | 广播 | transient | 游戏事件/owner query 给 UI；带 `session_id` / `companion_id` |
 | `system.error` | runtime | 广播 | 广播 | durable | runtime 自身错误 |
 
 ## 2. MSP 信号 → runtime

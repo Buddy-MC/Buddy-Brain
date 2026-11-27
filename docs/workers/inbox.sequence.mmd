@@ -1,0 +1,24 @@
+sequenceDiagram
+  autonumber
+  participant M as Buddy MSP
+  participant L as MspLink
+  participant I as inbox
+  participant R as reason
+  participant B as body
+  participant U as UI
+
+  M-->>L: buddy.event <query> "go mine"
+  L->>I: event(companion)
+  I->>R: worker.input(append)
+  R->>B: lua
+
+  M-->>L: buddy.event urgent hurt
+  L->>I: event(companion)
+  I->>R: worker.input(interrupt)
+
+  M-->>L: buddy.event owner "stop"
+  L->>I: event(companion)
+  I->>R: worker.abort
+  R->>B: request.cancel
+
+  I-->>U: ui.event / ui.consent / body.*

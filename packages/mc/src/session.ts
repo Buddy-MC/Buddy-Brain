@@ -3,6 +3,7 @@ import { join } from "node:path";
 import {
   AgentStore,
   Supervisor,
+  createEvent,
   workerId,
   type EventBus,
   type ManagedWorker,
@@ -10,6 +11,8 @@ import {
 import type { LlmProvider, ToolDef } from "@buddy/llm";
 import { BodyFacade, MspLink } from "@buddy/body";
 import { ReasonWorker } from "@buddy/reason";
+import { InboxWorker } from "./inbox.ts";
+import { Library } from "./library.ts";
 
 export interface BuddySessionOptions {
   bodyId: string;
@@ -21,6 +24,8 @@ export interface BuddySessionOptions {
   systemPrompt?: string;
   maxTokens?: number;
   storeRoot?: string;
+  /** Watchdog for a tool that never answers; default 10 minutes. */
+  toolTimeoutMs?: number;
 }
 
 export const BUDDY_SYSTEM_PROMPT = `You are Buddy, a Minecraft companion. You act through a real body.
@@ -29,6 +34,9 @@ Tools:
 - lua: run a Lua program through the body. This is how you do anything physical.
 - say: speak in game. Keep it short.
 - state: read the body's current <runtime_state> when you need fresh facts.
+- memory: keep notes that outlive this session (bases, stations, lessons).
+- skill: read a skill when a task fits one.
+- todo: write a plan for multi-phase work; each call replaces the plan.
 
 Operating rules:
 - A physical request means run a Lua program, not describe one.
@@ -85,8 +93,11 @@ export class BuddySession implements ManagedWorker {
   readonly sessionId: string;
   readonly reasonId: string;
   readonly bodyFacadeId: string;
+  readonly inboxId: string;
   readonly body: BodyFacade;
+  readonly inbox: InboxWorker;
   readonly reason: ReasonWorker;
+  readonly library: Library;
   private readonly supervisor = new Supervisor();
 
   constructor(opts: BuddySessionOptions) {
@@ -95,6 +106,7 @@ export class BuddySession implements ManagedWorker {
     this.sessionId = `${opts.bodyId}:${opts.companionId}`;
     this.reasonId = workerId("reason", opts.bodyId, opts.companionId);
     this.bodyFacadeId = workerId("body", opts.bodyId, opts.companionId);
+    this.inboxId = workerId("inbox", opts.bodyId, opts.companionId);
     this.id = this.reasonId;
 
     this.body = new BodyFacade({
@@ -106,30 +118,79 @@ export class BuddySession implements ManagedWorker {
       bus: opts.bus,
     });
 
-    const store = new AgentStore(
-      opts.storeRoot ?? join(homedir(), ".buddy"),
-      this.reasonId,
-    );
+    const storeRoot = opts.storeRoot ?? join(homedir(), ".buddy");
+    const store = new AgentStore(storeRoot, this.reasonId);
+    this.library = new Library({
+      root: storeRoot,
+      agentId: this.reasonId,
+      onPlan: (items) =>
+        opts.bus.broadcast(
+          createEvent(
+            "ui.plan",
+            this.reasonId,
+            {
+              session_id: this.sessionId,
+              companion_id: this.companionId,
+              items,
+            },
+            { transient: true },
+          ),
+        ),
+      onMemory: (index) =>
+        opts.bus.broadcast(
+          createEvent(
+            "ui.memory",
+            this.reasonId,
+            {
+              session_id: this.sessionId,
+              companion_id: this.companionId,
+              index,
+            },
+            { transient: true },
+          ),
+        ),
+    });
+
+    const skills = this.library.skillsIndex();
+    const systemPrompt =
+      `${opts.systemPrompt ?? BUDDY_SYSTEM_PROMPT}` +
+      (skills ? `\n\n${skills}` : "");
+
     this.reason = new ReasonWorker({
       id: this.reasonId,
       bus: opts.bus,
       provider: opts.provider,
       model: opts.model,
-      systemPrompt: opts.systemPrompt ?? BUDDY_SYSTEM_PROMPT,
-      tools: buddyTools(),
+      systemPrompt,
+      tools: [...buddyTools(), ...this.library.tools()],
       toolTargets: {
         lua: { target: this.bodyFacadeId, event: "lua" },
         say: { target: this.bodyFacadeId, event: "say" },
         state: { target: this.bodyFacadeId, event: "state" },
       },
+      localTools: this.library.localTools(),
+      preamble: () => this.library.memoryIndex(),
+      toolTimeoutMs: opts.toolTimeoutMs ?? 10 * 60 * 1000,
       maxTokens: opts.maxTokens,
       store,
       sessionId: this.sessionId,
       companionId: this.companionId,
     });
 
-    // Body first: the reason may dispatch immediately after start.
+    this.inbox = new InboxWorker({
+      id: this.inboxId,
+      sessionId: this.sessionId,
+      companionId: this.companionId,
+      reasonId: this.reasonId,
+      link: opts.link,
+      bus: opts.bus,
+    });
+
+    // Body first: the reason may dispatch immediately after start. Inbox is
+    // attached before the reason so a game event that arrives during startup
+    // is queued on the bus instead of dropped.
     this.supervisor.add(this.body);
+    this.supervisor.add(this.inbox);
     this.supervisor.add(this.reason);
   }
 

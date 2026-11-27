@@ -1,0 +1,9 @@
+flowchart LR
+  R["reason.<s>"] -->|"memory / skill / todo"| L["Library<br/>self-extension"]
+  L -->|"tool result"| R
+  L --> MEM["memory.json"]
+  L --> SK["skills/*.md"]
+  L --> TODO["todo.json"]
+  L -->|"ui.plan / ui.memory"| UI["iface / UI"]
+  L -.->|"memoryIndex()"| P["transcript 注入<br/>仅变化时"]
+  P -.-> R

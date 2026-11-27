@@ -258,6 +258,7 @@ export class FakeBuddy {
     text: string,
     type = "owner_chat",
     urgent = false,
+    id?: string,
   ): void {
     const c = this.resolve(companion);
     this.node.publish("buddy.event", {
@@ -267,7 +268,7 @@ export class FakeBuddy {
       text,
       urgent,
       ts: Date.now(),
-      id: randomUUID(),
+      id: id ?? randomUUID(),
     });
   }
 
