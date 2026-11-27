@@ -249,6 +249,7 @@ export class BodyFacade implements ManagedWorker {
   private async process(evt: Event): Promise<void> {
     switch (evt.type) {
       case "lua":
+      case "guide":
       case "say":
       case "state":
         await this.handleTool(evt);
@@ -288,6 +289,15 @@ export class BodyFacade implements ManagedWorker {
           "buddy_say",
           { companion: this.companionId, text },
           this.timeoutMs,
+        );
+        this.replyCompleted(evt, result);
+        return;
+      }
+      if (evt.type === "guide") {
+        const result = await this.link.call(
+          "buddy_guide",
+          { companion: this.companionId },
+          15_000,
         );
         this.replyCompleted(evt, result);
         return;

@@ -60,6 +60,8 @@ turn, before or together with any tool call.
 
 Tools:
 - lua: run a Lua program through the body. This is how you do anything physical.
+- guide: read the body's Lua API guide/index. Use it before writing unfamiliar
+  Lua; inside a program you can also call buddy.api.help("function").
 - say: speak in game. Keep it short.
 - state: read the body's current <runtime_state> when you need fresh facts.
 - memory: keep notes that outlive this session (bases, stations, lessons).
@@ -76,6 +78,8 @@ Operating rules:
 - While a body task is running, use the state tool for coordinates, inventory,
   and status. Do NOT call lua just to read them; that read would queue behind
   the running program. Use lua only for actions.
+- Before writing Lua that uses an unfamiliar function, call guide (or
+  buddy.api.help inside the program) instead of guessing the API.
 - Do not use tools for pure chat.`;
 
 export function buddyTools(): ToolDef[] {
@@ -90,6 +94,16 @@ export function buddyTools(): ToolDef[] {
           code: { type: "string", description: "The Lua program." },
         },
         required: ["code"],
+        additionalProperties: false,
+      },
+    },
+    {
+      name: "guide",
+      description:
+        "Read the body's Lua API guide/index. Call it before using unfamiliar Lua APIs.",
+      parameters: {
+        type: "object",
+        properties: {},
         additionalProperties: false,
       },
     },
@@ -198,6 +212,7 @@ export class BuddySession implements ManagedWorker {
       tools: [...buddyTools(), ...this.library.tools()],
       toolTargets: {
         lua: { target: this.bodyFacadeId, event: "lua" },
+        guide: { target: this.bodyFacadeId, event: "guide" },
         say: { target: this.bodyFacadeId, event: "say" },
         state: { target: this.bodyFacadeId, event: "state" },
       },

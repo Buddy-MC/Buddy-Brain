@@ -52,6 +52,7 @@ test("BodyFacade: lua task, progress, complete, cancel, owner check", async (t) 
     publishAllow: [
       { type: "lua", target: "body.test" },
       { type: "state", target: "body.test" },
+      { type: "guide", target: "body.test" },
       { type: "say", target: "body.test" },
       { type: "request.cancel", target: "body.test" },
     ],
@@ -100,6 +101,21 @@ test("BodyFacade: lua task, progress, complete, cancel, owner check", async (t) 
   assert.match(
     String((replyValue(state.payload) as { text?: string }).text),
     /runtime_state/,
+  );
+
+  // guide goes through the control tool buddy_guide.
+  bus.send(
+    createEvent("guide", "reason.test", {}, { requestId: "rg" }),
+    ["body.test"],
+  );
+  const guide = await nextWhere(
+    reason,
+    (e) => e.type === "request.completed" && e.requestId === "rg",
+    "request.completed(guide)",
+  );
+  assert.match(
+    String((replyValue(guide.payload) as { text?: string }).text),
+    /<api>|buddy\./,
   );
 
   // say goes through the control tool buddy_say.
