@@ -230,10 +230,11 @@
 
 ## 12. 预览
 
-当前实现（demo runtime + two sessions）：
+当前实现（真实 New World3 + DeepSeek V4.1-Flash）：
 
 ![Buddy UI preview](docs/ui-preview.png)
 
+- 更多截图：[`docs/gallery/index.html`](docs/gallery/index.html)
 - 代码：`apps/desktop`（React 19 + Tauri 2）、`apps/runtime`（HTTP + SSE）。
 - 图标：`apps/desktop/src-tauri/icons/`，原创像素图，无 Mojang 资产。
 

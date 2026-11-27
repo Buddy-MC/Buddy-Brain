@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0b1110" />
+  <title>Buddy · Screen Gallery</title>
+  <style>
+    :root {
+      --bg-deep: #0b1110;
+      --bg-panel: #0f1c17;
+      --bg-card: #12211b;
+      --bg-elevated: #162a23;
+      --border: #2a4a3d;
+      --border-strong: #315a49;
+      --text: #dcebe1;
+      --text-muted: #8fb3a3;
+      --text-dim: #5f7a6d;
+      --moss: #5fd08a;
+      --moss-dark: #3d8f68;
+      --copper: #d6a35c;
+      --torch: #f2c14e;
+      --diamond: #5bc0de;
+      --redstone: #d9534f;
+      --font-pixel: "Silkscreen", "Fusion Pixel 12px", "Cascadia Code", monospace;
+      --font-body: "IBM Plex Mono", "Cascadia Code", "Noto Sans SC", monospace;
+      --shadow-hard: 6px 6px 0 #000;
+      --shadow-soft: 3px 3px 0 #000;
+      --radius: 2px;
+      color-scheme: dark;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      font-family: var(--font-body);
+      font-size: 14px;
+      line-height: 1.55;
+      background:
+        repeating-linear-gradient(0deg, rgba(95,208,138,.028) 0, rgba(95,208,138,.028) 1px, transparent 1px, transparent 8px),
+        repeating-linear-gradient(90deg, rgba(95,208,138,.02) 0, rgba(95,208,138,.02) 1px, transparent 1px, transparent 8px),
+        var(--bg-deep);
+    }
+    a { color: var(--diamond); }
+    .wrap { width: min(1320px, 100% - 32px); margin: 0 auto; padding: 28px 0 56px; }
+
+    .brand { display: flex; align-items: center; gap: 14px; }
+    .brand-mark {
+      width: 54px; height: 54px; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr;
+      gap: 3px; padding: 3px; border: 3px solid var(--moss); background: #08110d;
+      box-shadow: var(--shadow-soft);
+    }
+    .brand-mark i { display: block; background: var(--moss); }
+    .brand-mark i:nth-child(2), .brand-mark i:nth-child(3) { background: var(--moss-dark); }
+    .brand-mark i:nth-child(4) { background: var(--copper); }
+    .brand-name { font-family: var(--font-pixel); letter-spacing: 4px; font-size: 22px; color: #e8e1d0; }
+    .brand-sub { color: var(--text-dim); font-size: 11px; letter-spacing: 3px; }
+
+    header.hero { padding: 26px 0 20px; }
+    .eyebrow {
+      margin-top: 22px; color: var(--moss); font-family: var(--font-pixel);
+      font-size: 11px; letter-spacing: 3px;
+    }
+    h1 {
+      margin: 8px 0 8px; font-family: var(--font-pixel); font-weight: 400;
+      font-size: clamp(26px, 4.2vw, 48px); letter-spacing: 2px; color: #e8e1d0;
+      text-shadow: 3px 3px 0 #000;
+    }
+    .lede { max-width: 880px; margin: 0; color: var(--text-muted); }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+    .chip {
+      border: 2px solid var(--border); background: var(--bg-card); color: var(--text-muted);
+      padding: 4px 9px; font-size: 11px; letter-spacing: .5px; box-shadow: 2px 2px 0 #000;
+    }
+    .chip b { color: var(--moss); font-weight: 500; }
+    .chip.copper b { color: var(--copper); }
+    .chip.torch b { color: var(--torch); }
+
+    .panel {
+      background: var(--bg-panel); border: 2px solid var(--border);
+      box-shadow: var(--shadow-hard); border-radius: var(--radius);
+    }
+
+    .hero-shot { margin: 26px 0 30px; }
+    .shot {
+      position: relative; display: block; width: 100%; padding: 0; border: 0; background: transparent;
+      cursor: zoom-in; color: inherit; text-align: left;
+    }
+    .shot img {
+      display: block; width: 100%; height: auto; image-rendering: auto;
+      border: 2px solid var(--border-strong); box-shadow: var(--shadow-hard); background: #08110d;
+    }
+    .shot:hover img { border-color: var(--moss); }
+    .shot .hint {
+      position: absolute; right: 12px; bottom: 12px; padding: 4px 8px;
+      background: rgba(8,17,13,.9); border: 1px solid var(--border-strong);
+      color: var(--text-muted); font-size: 10px; letter-spacing: 1px;
+    }
+    .caption { margin: 12px 2px 0; display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
+    .caption .index { color: var(--copper); font-family: var(--font-pixel); font-size: 11px; letter-spacing: 2px; }
+    .caption .title { color: var(--text); font-family: var(--font-pixel); font-size: 14px; letter-spacing: 1px; }
+    .caption .desc { color: var(--text-dim); font-size: 12px; }
+
+    .grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 18px; margin-top: 8px; }
+    .card { grid-column: span 12; }
+    @media (min-width: 860px) {
+      .card.third { grid-column: span 4; }
+      .card.fourth { grid-column: span 3; }
+      .card.wide { grid-column: span 12; }
+    }
+    .card .shot img { box-shadow: var(--shadow-soft); }
+    .card .caption { margin-top: 9px; }
+    .card .caption .title { font-size: 12px; }
+    .card .caption .desc { display: block; margin-top: 3px; font-size: 11px; line-height: 1.5; }
+
+    .section-head {
+      display: flex; align-items: center; gap: 12px; margin: 40px 0 16px;
+      color: var(--text-muted); font-family: var(--font-pixel); font-size: 12px; letter-spacing: 3px;
+    }
+    .section-head:after { content: ""; flex: 1; height: 2px; background: repeating-linear-gradient(90deg, var(--border) 0 4px, transparent 4px 8px); }
+
+    .notes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 30px; }
+    @media (max-width: 800px) { .notes { grid-template-columns: 1fr; } }
+    .note { padding: 14px; background: var(--bg-card); border: 2px solid var(--border); box-shadow: var(--shadow-soft); }
+    .note h3 { margin: 0 0 6px; color: var(--moss); font-size: 11px; letter-spacing: 2px; font-family: var(--font-pixel); }
+    .note p { margin: 0; color: var(--text-muted); font-size: 12px; }
+
+    footer { margin-top: 38px; color: var(--text-dim); font-size: 11px; display: flex; flex-wrap: wrap; gap: 10px 20px; }
+    footer b { color: var(--text-muted); font-weight: 400; }
+
+    .lightbox {
+      position: fixed; inset: 0; display: none; place-items: center; padding: 24px;
+      background: rgba(3,8,6,.94); z-index: 50;
+    }
+    .lightbox.open { display: grid; }
+    .lightbox-inner { width: min(1500px, 100%); }
+    .lightbox img { display: block; width: 100%; max-height: 82vh; object-fit: contain; border: 2px solid var(--moss-dark); box-shadow: 12px 12px 0 #000; background: #08110d; }
+    .lightbox-bar { display: flex; justify-content: space-between; gap: 16px; align-items: center; margin-top: 12px; color: var(--text-muted); }
+    .lightbox-title { color: var(--text); }
+    .lightbox-close {
+      border: 2px solid var(--redstone); background: transparent; color: var(--redstone);
+      padding: 4px 10px; font: inherit; cursor: pointer; box-shadow: 2px 2px 0 #000;
+    }
+    .lightbox-close:active { transform: translate(1px,1px); box-shadow: none; }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="hero">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <div>
+          <div class="brand-name">BUDDY</div>
+          <div class="brand-sub">同伴控制台 · SCREEN GALLERY</div>
+        </div>
+      </div>
+
+      <div class="eyebrow">2026-11-27 · NEW WORLD3 · REAL DEEPSEEK FLASH</div>
+      <h1>一块方块世界里的<br />同伴控制台</h1>
+      <p class="lede">
+        像素化、深色、数据密集。左边是 session 名册，中间是和 Buddy 的对话与工具回执，
+        右边是身体状态、token、计划和记忆；这些截图来自正在运行的 Tauri 桌面端，
+        连接真实的 Minecraft 客户端与 DeepSeek。
+      </p>
+      <div class="chips">
+        <span class="chip"><b>Minecraft</b> 1.21.1</span>
+        <span class="chip"><b>NeoForge</b> 21.1.248</span>
+        <span class="chip copper"><b>DeepSeek</b> V4.1-Flash</span>
+        <span class="chip torch"><b>CACHE</b> 99.9%</span>
+        <span class="chip"><b>Tauri</b> 2 + React 19</span>
+        <span class="chip"><b>TESTS</b> 49 passing</span>
+      </div>
+    </header>
+
+    <section class="hero-shot">
+      <button class="shot" data-full="00-workspace.png" data-title="Workspace" data-caption="名册 / 对话 / 身体 / 计划 / 记忆，一屏工作。">
+        <img src="00-workspace.png" alt="Buddy 控制台主界面：左侧名册、中间对话、右侧身体和计划记忆" />
+        <span class="hint">CLICK TO ENLARGE</span>
+      </button>
+      <div class="caption">
+        <span class="index">00</span>
+        <span class="title">WORKSPACE</span>
+        <span class="desc">一个窗口里：名册 / 对话 / 身体 / 计划 / 记忆 / 底栏。</span>
+      </div>
+    </section>
+
+    <div class="section-head">DETAILS</div>
+    <div class="grid">
+      <div class="card wide">
+        <button class="shot" data-full="02-chat.png" data-title="Chat" data-caption="流式对话、工具结果、验收数据；任务运行时的插话也会落在这里。">
+          <img src="02-chat.png" alt="Buddy 聊天页，显示工具任务结果、坐标和验收数据" />
+        </button>
+        <div class="caption">
+          <span class="index">01</span>
+          <span class="title">CHAT &amp; TOOL RECEIPTS</span>
+          <span class="desc">流式对话、工具回执、验收数据；任务运行时的插话也会落在这里。</span>
+        </div>
+      </div>
+
+      <div class="card third">
+        <button class="shot" data-full="03-plan-memory.png" data-title="Body & Tokens" data-caption="runtime_state、token 账本和 99.9% 缓存命中率。">
+          <img src="03-plan-memory.png" alt="右侧身体状态与 token 面板" />
+        </button>
+        <div class="caption">
+          <span class="index">02</span>
+          <span class="title">BODY &amp; TOKENS</span>
+          <span class="desc">runtime_state、token 账本和缓存命中率。</span>
+        </div>
+      </div>
+
+      <div class="card third">
+        <button class="shot" data-full="05-plan-memory.png" data-title="Plan & Memory" data-caption="todo 的 [ ] [>] [x] [-] 与长期记忆索引；事实和方法分开。">
+          <img src="05-plan-memory.png" alt="计划清单与记忆索引面板" />
+        </button>
+        <div class="caption">
+          <span class="index">03</span>
+          <span class="title">PLAN &amp; MEMORY</span>
+          <span class="desc">计划状态与记忆索引；事实和方法分开。</span>
+        </div>
+      </div>
+
+      <div class="card wide">
+        <button class="shot" data-full="04-header.png" data-title="Control Plane" data-caption="MSP endpoint、模型、累计 token、cache hit 和全局停止。">
+          <img src="04-header.png" alt="控制台顶栏：MSP、模型、token、缓存命中率" />
+        </button>
+        <div class="caption">
+          <span class="index">04</span>
+          <span class="title">CONTROL PLANE</span>
+          <span class="desc">MSP endpoint、模型、累计 token、cache hit 和全局停止。</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-head">DESIGN NOTES</div>
+    <div class="notes">
+      <div class="note">
+        <h3>PIXEL / BLOCKY</h3>
+        <p>4px 网格、2px 边、硬阴影、物品栏式分区。没有 Mojang 纹理、字体、图标或 Logo。</p>
+      </div>
+      <div class="note">
+        <h3>EVENT-DRIVEN</h3>
+        <p>一条 SSE 流带所有 session；切换聊天页不重建连接。thinking / response / task 按 session_id 路由。</p>
+      </div>
+      <div class="note">
+        <h3>HONEST UI</h3>
+        <p>进行中是铜色，错误是红石红；缓存命中和 token 都是实际 usage，不用动画假装进度。</p>
+      </div>
+    </div>
+
+    <footer>
+      <span><b>SHOT</b> 2026-11-27 · New World3</span>
+      <span><b>UI</b> apps/desktop</span>
+      <span><b>RUNTIME</b> apps/runtime</span>
+      <span><b>DESIGN</b> design.md</span>
+    </footer>
+  </div>
+
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Screenshot preview">
+    <div class="lightbox-inner">
+      <img id="lightbox-img" alt="" />
+      <div class="lightbox-bar">
+        <div>
+          <span class="lightbox-title" id="lightbox-title"></span>
+          <span id="lightbox-caption"></span>
+        </div>
+        <button class="lightbox-close" id="lightbox-close">ESC · CLOSE</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const shots = [...document.querySelectorAll(".shot")];
+    const box = document.getElementById("lightbox");
+    const img = document.getElementById("lightbox-img");
+    const title = document.getElementById("lightbox-title");
+    const caption = document.getElementById("lightbox-caption");
+    const close = document.getElementById("lightbox-close");
+    let current = 0;
+
+    function openAt(index) {
+      current = (index + shots.length) % shots.length;
+      const shot = shots[current];
+      const file = shot.dataset.full;
+      img.src = file;
+      img.alt = shot.querySelector("img")?.alt || shot.dataset.title || "";
+      title.textContent = shot.dataset.title || "";
+      caption.textContent = shot.dataset.caption ? ` · ${shot.dataset.caption}` : "";
+      box.classList.add("open");
+      document.body.style.overflow = "hidden";
+    }
+    function closeBox() {
+      box.classList.remove("open");
+      document.body.style.overflow = "";
+    }
+    shots.forEach((shot, index) => {
+      shot.addEventListener("click", () => openAt(index));
+    });
+    close.addEventListener("click", closeBox);
+    box.addEventListener("click", (event) => {
+      if (event.target === box) closeBox();
+    });
+    window.addEventListener("keydown", (event) => {
+      if (!box.classList.contains("open")) return;
+      if (event.key === "Escape") closeBox();
+      if (event.key === "ArrowRight") openAt(current + 1);
+      if (event.key === "ArrowLeft") openAt(current - 1);
+    });
+  </script>
+</body>
+</html>
