@@ -32,6 +32,34 @@ async function takeWhere(
   throw new Error(`timeout waiting for: ${what}`);
 }
 
+async function waitFor(
+  pred: () => boolean,
+  what: string,
+  timeoutMs = 3000,
+): Promise<void> {
+  const end = Date.now() + timeoutMs;
+  while (Date.now() < end) {
+    if (pred()) return;
+    await delay(10);
+  }
+  throw new Error(`timeout waiting for: ${what}`);
+}
+
+async function waitForEvent(
+  seen: Event[],
+  pred: (evt: Event) => boolean,
+  what: string,
+  timeoutMs = 3000,
+): Promise<Event> {
+  const end = Date.now() + timeoutMs;
+  while (Date.now() < end) {
+    const found = seen.find(pred);
+    if (found) return found;
+    await delay(10);
+  }
+  throw new Error(`timeout waiting for: ${what}`);
+}
+
 test("InboxWorker: owner query, urgent, stop, dedupe, UI events", async (t) => {
   const dir = mkdtempSync(join(tmpdir(), "buddy-inbox-"));
   const fake = new FakeBuddy({
@@ -131,6 +159,91 @@ test("InboxWorker: owner query, urgent, stop, dedupe, UI events", async (t) => {
   fake.emitInbox(companion, "same text");
   await delay(80);
   assert.equal(reason.take(), undefined, "duplicate inbox text should be skipped");
+});
+
+test("BuddySession: a game event during a running task opens a reply round", async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "buddy-inbox-busy-"));
+  const fake = new FakeBuddy({
+    nodesDir: dir,
+    autoCompleteMs: null,
+    heartbeatMs: 50,
+  });
+  await fake.start();
+  const link = new MspLink({ nodesDir: dir });
+  await link.start();
+  await link.waitForBuddy(5000);
+
+  const companion = fake.listCompanions()[0].companion;
+  const bus = new EventBus();
+  const provider = new FakeProvider([
+    { text: "working", toolCalls: [{ id: "r1", name: "lua", arguments: { code: "x" } }] },
+    { text: "heard you" },
+    { text: "done" },
+  ]);
+  const session = new BuddySession({
+    bodyId: "local",
+    companionId: companion,
+    link,
+    bus,
+    provider,
+    model: "fake",
+    storeRoot: dir,
+  });
+  const ui = bus.attach("ui.busy", {
+    id: "ui.busy",
+    publishAllow: [],
+    subscribeAllow: [{ type: "ui.*" }, { type: "reason.*" }],
+  });
+  const seen: Event[] = [];
+  void (async () => {
+    while (true) {
+      const evt = await ui.next();
+      if (!evt) return;
+      seen.push(evt);
+    }
+  })();
+
+  const ac = new AbortController();
+  await session.start(ac.signal);
+  t.after(async () => {
+    ac.abort();
+    await session.stop();
+    link.stop();
+    fake.stop();
+    bus.close();
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  fake.emitEvent(companion, "<query>go mine</query>", "owner_chat");
+  const started = await waitForEvent(
+    seen,
+    (e) =>
+      e.type === "ui.task" &&
+      (e.payload as { path?: string }).path === "buddy.task" &&
+      (e.payload as { state?: string }).state === "started",
+    "task started",
+  );
+  const taskId = String((started.payload as { task_id: string }).task_id);
+  await waitFor(() => fake.getTask(taskId).state === "running", "task running");
+  assert.equal(provider.requests.length, 1);
+
+  fake.emitEvent(companion, "<query>hello</query>", "owner_chat");
+  await waitFor(() => provider.requests.length >= 2, "reply round");
+  await waitForEvent(
+    seen,
+    (e) =>
+      e.type === "reason.response" &&
+      (e.payload as { content?: string[] }).content?.includes("heard you") === true,
+    "reply while tool runs",
+  );
+  assert.equal(
+    fake.getTask(taskId).state,
+    "running",
+    "the body task must keep running while the owner gets a reply",
+  );
+
+  fake.completeTask(taskId, { success: true, message: "done" });
+  await waitFor(() => provider.requests.length >= 3, "late-result round");
 });
 
 test("BuddySession: game inbox drives the reason worker", async (t) => {

@@ -1,6 +1,15 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
-import { EventBus, createEvent, newId, type Event, type Mailbox } from "@buddy/core";
+import { join } from "node:path";
+import {
+  AgentStore,
+  EventBus,
+  JsonlFile,
+  createEvent,
+  newId,
+  type Event,
+  type Mailbox,
+} from "@buddy/core";
 import type { LlmProvider } from "@buddy/llm";
 import type { MspLink } from "@buddy/body";
 import type { BuddySession, SessionRegistry } from "@buddy/mc";
@@ -47,12 +56,21 @@ export class Runtime {
   private readonly history = new Map<string, HistoryMessage[]>();
   private readonly names = new Map<string, string>();
   private readonly creating = new Map<string, Promise<BuddySession>>();
+  private readonly usageLog: JsonlFile<unknown>;
+  private readonly eventLog: JsonlFile<unknown>;
   private readonly abort = new AbortController();
+  private logChain: Promise<void> = Promise.resolve();
   private iface?: Mailbox<Event>;
   private stopped = false;
 
   constructor(opts: RuntimeOptions) {
     this.opts = opts;
+    this.usageLog = new JsonlFile(
+      join(opts.config.storeRoot, "logs", "usage.jsonl"),
+    );
+    this.eventLog = new JsonlFile(
+      join(opts.config.storeRoot, "logs", "events.jsonl"),
+    );
     this.server = createServer((req, res) => void this.handle(req, res));
   }
 
@@ -88,6 +106,11 @@ export class Runtime {
     });
 
     const addr = this.server.address() as AddressInfo;
+    this.logIface("runtime.start", {
+      endpoint: this.opts.config.endpoint,
+      model: this.opts.model,
+      provider: this.opts.providerKind,
+    });
     return { url: `http://127.0.0.1:${addr.port}` };
   }
 
@@ -95,6 +118,7 @@ export class Runtime {
     if (this.stopped) return;
     this.stopped = true;
     this.abort.abort();
+    this.logIface("runtime.stop", {});
     this.iface?.close();
     this.iface = undefined;
     for (const client of this.clients) {
@@ -102,6 +126,7 @@ export class Runtime {
     }
     this.clients.clear();
     await this.opts.registry.stopAll().catch(() => undefined);
+    await this.logChain.catch(() => undefined);
     await new Promise<void>((resolve) => {
       this.server.close(() => resolve());
       // close() waits for keep-alive sockets; force them on shutdown.
@@ -116,6 +141,7 @@ export class Runtime {
       const evt = await this.iface?.next();
       if (!evt) return;
       this.trackUsage(evt);
+      this.trackEvent(evt);
       this.trackChat(evt);
       this.push(evt);
     }
@@ -123,12 +149,7 @@ export class Runtime {
 
   private trackUsage(evt: Event): void {
     if (evt.type !== "reason.usage") return;
-    const p = evt.payload as {
-      session_id?: unknown;
-      input_tokens?: unknown;
-      output_tokens?: unknown;
-      total_tokens?: unknown;
-    };
+    const p = evt.payload as Record<string, unknown>;
     if (typeof p.session_id !== "string") return;
     const cur =
       this.usage.get(p.session_id) ??
@@ -139,6 +160,71 @@ export class Runtime {
       numberOr(p.total_tokens, 0) ||
       numberOr(p.input_tokens, 0) + numberOr(p.output_tokens, 0);
     this.usage.set(p.session_id, cur);
+
+    this.appendLog(this.usageLog, {
+      ts: evt.timestamp,
+      session_id: p.session_id,
+      companion_id: p.companion_id ?? null,
+      reason_id: evt.source,
+      trace_id: p.trace_id ?? evt.traceId ?? null,
+      model: p.model ?? null,
+      input_tokens: numberOr(p.input_tokens, 0),
+      output_tokens: numberOr(p.output_tokens, 0),
+      total_tokens:
+        numberOr(p.total_tokens, 0) ||
+        numberOr(p.input_tokens, 0) + numberOr(p.output_tokens, 0),
+      cache_read_tokens: numberOr(p.cache_read_tokens, 0),
+      cache_write_tokens: numberOr(p.cache_write_tokens, 0),
+      stop_reason: p.stop_reason ?? null,
+      duration_ms: numberOr(p.duration_ms, 0),
+      transcript_messages: numberOr(p.transcript_messages, 0),
+      transcript_chars: numberOr(p.transcript_chars, 0),
+      system_chars: numberOr(p.system_chars, 0),
+      tool_count: numberOr(p.tool_count, 0),
+      tool_calls: Array.isArray(p.tool_calls)
+        ? p.tool_calls.map((v) => String(v))
+        : [],
+    });
+  }
+
+  private trackEvent(evt: Event): void {
+    if (
+      evt.type === "reason.text_delta" ||
+      evt.type === "reason.thinking_delta"
+    ) {
+      return;
+    }
+    const p = (evt.payload ?? {}) as Record<string, unknown>;
+    if (evt.type === "ui.task" && p.heartbeat === true) return;
+    this.appendLog(this.eventLog, {
+      ts: evt.timestamp,
+      type: evt.type,
+      source: evt.source,
+      target: evt.target ?? null,
+      request_id: evt.requestId ?? null,
+      trace_id: evt.traceId ?? null,
+      session_id: p.session_id ?? null,
+      companion_id: p.companion_id ?? null,
+      payload: p,
+    });
+  }
+
+  private appendLog(file: JsonlFile<unknown>, record: unknown): void {
+    this.logChain = this.logChain
+      .then(() => file.append(record))
+      .catch(() => undefined);
+  }
+
+  private logIface(
+    type: string,
+    fields: Record<string, unknown>,
+  ): void {
+    this.appendLog(this.eventLog, {
+      ts: Date.now(),
+      type,
+      source: "runtime-ui",
+      ...fields,
+    });
   }
 
   private trackChat(evt: Event): void {
@@ -234,6 +320,8 @@ export class Runtime {
       if (req.method === "POST" && path === "/api/kill") {
         await this.opts.registry.stopAll();
         this.history.clear();
+        this.usage.clear();
+        this.logIface("iface.kill", {});
         return json(res, 200, { ok: true });
       }
 
@@ -248,6 +336,11 @@ export class Runtime {
         if (!session) throw new HttpError(404, "no such session");
         await this.opts.registry.stop(session.bodyId, session.companionId);
         this.history.delete(sessionId);
+        this.usage.delete(sessionId);
+        this.logIface("iface.session.close", {
+          session_id: session.sessionId,
+          companion_id: session.companionId,
+        });
         return json(res, 200, { ok: true });
       }
 
@@ -283,11 +376,21 @@ export class Runtime {
           session.reasonId,
         );
         this.appendHistory(session.sessionId, "owner", text);
+        this.logIface("iface.input", {
+          session_id: session.sessionId,
+          companion_id: session.companionId,
+          text: text.slice(0, 4_000),
+          mode,
+        });
         return json(res, 200, { ok: true });
       }
 
       if (req.method === "POST" && match[2] === "abort") {
         this.send("worker.abort", {}, session.reasonId);
+        this.logIface("iface.abort", {
+          session_id: session.sessionId,
+          companion_id: session.companionId,
+        });
         return json(res, 200, { ok: true });
       }
 
@@ -415,6 +518,11 @@ export class Runtime {
     const inflight = this.creating.get(key);
     if (inflight) return this.sessionJson(await inflight);
 
+    // A new session starts with fresh runtime-side counters/history. The
+    // transcript on disk is the reason worker's own persistent memory.
+    this.usage.delete(key);
+    this.history.delete(key);
+
     const p = this.opts.registry
       .ensure(
         {
@@ -441,7 +549,56 @@ export class Runtime {
       throw new HttpError(502, message);
     }
     this.names.set(found.companion, found.name);
+    await this.seedHistory(session);
+    this.logIface("iface.session.open", {
+      session_id: session.sessionId,
+      companion_id: session.companionId,
+      name: found.name,
+    });
     return this.sessionJson(session);
+  }
+
+  /** Rebuild the UI chat from the reason transcript after a runtime restart. */
+  private async seedHistory(session: BuddySession): Promise<void> {
+    if (this.history.has(session.sessionId)) return;
+    const store = new AgentStore(
+      this.opts.config.storeRoot,
+      session.reasonId,
+    );
+    let rows: unknown[];
+    try {
+      rows = await store.transcript.readAll();
+    } catch {
+      return;
+    }
+    const messages: HistoryMessage[] = [];
+    for (const row of rows) {
+      if (!row || typeof row !== "object") continue;
+      const msg = row as {
+        role?: unknown;
+        content?: unknown;
+        at?: unknown;
+        timestamp?: unknown;
+      };
+      if (msg.role !== "user" && msg.role !== "assistant") continue;
+      const text = messageText(msg.content);
+      if (!text) continue;
+      if (msg.role === "user" && isInternalUserText(text)) continue;
+      messages.push({
+        id: newId(),
+        role: msg.role === "user" ? "owner" : "buddy",
+        text,
+        at:
+          typeof msg.at === "number"
+            ? msg.at
+            : typeof msg.timestamp === "number"
+              ? msg.timestamp
+              : Date.now(),
+      });
+    }
+    if (messages.length > 0) {
+      this.history.set(session.sessionId, messages.slice(-200));
+    }
   }
 
   private sessionJson(session: BuddySession): Record<string, unknown> {
@@ -535,4 +692,27 @@ function json(res: ServerResponse, status: number, value: unknown): void {
 
 function numberOr(value: unknown, fallback: number): number {
   return typeof value === "number" && Number.isFinite(value) ? value : fallback;
+}
+
+function messageText(content: unknown): string {
+  if (typeof content === "string") return content;
+  if (!Array.isArray(content)) return "";
+  const out: string[] = [];
+  for (const block of content) {
+    if (!block || typeof block !== "object") continue;
+    const b = block as { type?: unknown; text?: unknown };
+    if ((b.type === "text" || b.type === "thinking") && typeof b.text === "string") {
+      out.push(b.text);
+    }
+  }
+  return out.join("");
+}
+
+function isInternalUserText(text: string): boolean {
+  return (
+    text.startsWith("[system]") ||
+    text.startsWith("<memory>") ||
+    text.startsWith("[Late result") ||
+    text.startsWith("[tool call")
+  );
 }

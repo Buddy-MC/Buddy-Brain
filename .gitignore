@@ -12,3 +12,5 @@ apps/desktop/src-tauri/target/
 .edge-profile/
 .ui-*.png
 apps/desktop/src-tauri/gen/schemas/
+.edge-profile*/
+.tauri-live*.png

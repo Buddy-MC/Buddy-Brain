@@ -12,7 +12,8 @@
     "test": "pnpm -r test",
     "dev:demo": "pnpm --filter @buddy/runtime dev:demo",
     "dev:ui": "pnpm --filter @buddy/desktop dev",
-    "dev:desktop": "pnpm --filter @buddy/desktop tauri dev"
+    "dev:desktop": "pnpm --filter @buddy/desktop tauri dev",
+    "usage": "pnpm --filter @buddy/runtime usage"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",

@@ -16,6 +16,7 @@
   - 断线时未决 task → `request.failed` + UI `lost`；reason 重启后 pending → parked(restart)。
 - ✅ **M3 骨架**：`apps/runtime`（HTTP+SSE、多 session、history、kill）与 `apps/desktop`（React 19 + Tauri 2、多 Bot 路由、像素 UI）。
   - 预览：[`docs/ui-preview.png`](../docs/ui-preview.png)。
+- ✅ **日志/token 分析**：`~/.buddy/logs/usage.jsonl` + `events.jsonl`，`usage-report.ts` 汇总；见 [`docs/LOGS.md`](../docs/LOGS.md)。
 - ✅ 测试：45 个通过（core 8、llm 3、msp 19、reason 4、body 2、mc 5、testing 1、cli 2、runtime 1），`pnpm -r typecheck` 全绿；Tauri shell `cargo check` 通过。
 - ⏳ **M2 尾巴**：context compaction、跨 session kill 的全部策略、独立 timer worker。
 - ⏳ **M3 尾巴**：Tauri sidecar、history 重启恢复、设置页、身体/背包面板、打包签名。

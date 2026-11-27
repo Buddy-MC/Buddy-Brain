@@ -23,8 +23,9 @@ export function App() {
   const [state, dispatch] = useReducer(reducer, initialState);
   const [busy, setBusy] = useState<Set<string>>(new Set());
   const [reading, setReading] = useState(false);
+  const [sseNonce, setSseNonce] = useState(0);
 
-  const refresh = useCallback(async (quiet = false) => {
+  const refresh = useCallback(async (quiet = false): Promise<string[] | undefined> => {
     try {
       const [health, buddies, sessions] = await Promise.all([
         getHealth(),
@@ -35,6 +36,7 @@ export function App() {
       dispatch({ type: "buddies", buddies });
       dispatch({ type: "sessions", sessions });
       dispatch({ type: "connection", value: "open" });
+      return sessions.map((s) => s.session_id);
     } catch (err) {
       dispatch({ type: "connection", value: "closed" });
       if (!quiet) {
@@ -44,29 +46,55 @@ export function App() {
           kind: "error",
         });
       }
+      return undefined;
     }
   }, []);
 
+  const syncHistory = useCallback(async (sessionIds: string[]) => {
+    await Promise.all(
+      sessionIds.map(async (sid) => {
+        try {
+          const messages = await getHistory(sid);
+          if (messages.length > 0) {
+            dispatch({ type: "history", sessionId: sid, messages, force: true });
+          }
+        } catch {
+          // A session may have been stopped between refresh and history.
+        }
+      }),
+    );
+  }, []);
+
+  const refreshAll = useCallback(async () => {
+    const ids = await refresh();
+    if (ids && ids.length > 0) await syncHistory(ids);
+  }, [refresh, syncHistory]);
+
   useEffect(() => {
-    void refresh();
+    void refreshAll();
     const timer = setInterval(() => void refresh(true), 5000);
     return () => clearInterval(timer);
-  }, [refresh]);
+  }, [refresh, refreshAll]);
 
   useEffect(() => {
     const es = new EventSource(eventsUrl);
-    es.onopen = () => dispatch({ type: "connection", value: "open" });
+    es.onopen = () => {
+      dispatch({ type: "connection", value: "open" });
+      // Catch up after a runtime restart / SSE reconnect.
+      void refreshAll();
+    };
     es.onerror = () => dispatch({ type: "connection", value: "closed" });
     es.onmessage = (e) => {
       try {
         const evt = JSON.parse(e.data) as WireEvent;
         dispatch({ type: "event", evt });
+        if (evt.type === "runtime.ready") void refreshAll();
       } catch {
         // A malformed frame must not kill the stream.
       }
     };
     return () => es.close();
-  }, []);
+  }, [sseNonce, refreshAll]);
 
   useEffect(() => {
     if (!state.toast) return;
@@ -77,6 +105,14 @@ export function App() {
     );
     return () => clearTimeout(timer);
   }, [state.toast]);
+
+  // EventSource normally reconnects itself, but WebView2 can get stuck after
+  // the runtime process is replaced. Recreate it while the stream is closed.
+  useEffect(() => {
+    if (state.connection !== "closed") return;
+    const timer = setTimeout(() => setSseNonce((n) => n + 1), 3000);
+    return () => clearTimeout(timer);
+  }, [state.connection, sseNonce]);
 
   const active = state.active ? state.sessions[state.active] : undefined;
 
@@ -187,7 +223,10 @@ export function App() {
         state={state}
         active={active}
         busy={busy.size > 0}
-        onRefresh={() => void refresh()}
+        onRefresh={() => {
+          setSseNonce((n) => n + 1);
+          void refreshAll();
+        }}
         onKill={() => void kill()}
       />
 

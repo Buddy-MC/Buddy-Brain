@@ -61,6 +61,20 @@ pnpm --filter @buddy/runtime start
 `sid = bodyId:companionId`。SSE 一条流带所有 session；UI 按 payload 的
 `session_id` 路由，`source` 仍是 reason worker id。
 
+## 日志
+
+runtime 追加写：
+
+- `~/.buddy/logs/usage.jsonl`：每轮 LLM 的 token / transcript 规模 / 工具 / 耗时。
+- `~/.buddy/logs/events.jsonl`：事件时序（不含流式 delta 和 task heartbeat）。
+
+```bash
+node apps/runtime/src/usage-report.ts
+node apps/runtime/src/usage-report.ts --json
+```
+
+字段与分析方法见 [`docs/LOGS.md`](../../docs/LOGS.md)。
+
 ## 安全边界
 
 - HTTP 只绑 `127.0.0.1`，没有远程监听。

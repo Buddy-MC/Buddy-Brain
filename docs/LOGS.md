@@ -1,0 +1,85 @@
+# 日志与 token 分析
+
+runtime 落盘两类 JSONL，默认在 `~/.buddy/logs/`：
+
+| 文件 | 内容 | 用途 |
+|---|---|---|
+| `usage.jsonl` | 每轮 LLM 一行：token、transcript 规模、工具、耗时、stop_reason | 找 token 花在哪 |
+| `events.jsonl` | runtime/worker 事件（不含流式 delta） | 看工具执行与用户输入的时序 |
+
+日志是本机文件，不写 API key。事件里的 `text` 可能包含聊天内容；分享日志前自行脱敏。
+
+## usage.jsonl 字段
+
+| 字段 | 说明 |
+|---|---|
+| `ts` / `session_id` / `companion_id` / `reason_id` | 时间与路由 |
+| `trace_id` | 对应一轮 `reason.start/end` |
+| `model` | provider model |
+| `input_tokens` / `output_tokens` / `total_tokens` | 本轮的 token |
+| `cache_read_tokens` / `cache_write_tokens` | DeepSeek 缓存命中/写入（若有） |
+| `stop_reason` | `stop` / `tool_calls` / … |
+| `duration_ms` | LLM 调用耗时 |
+| `transcript_messages` / `transcript_chars` | 发送前的 transcript 规模 |
+| `system_chars` | system prompt 字符数 |
+| `tool_count` | 暴露给模型的工具数 |
+| `tool_calls` | 本轮模型调用的工具名数组 |
+
+`events.jsonl` 一行至少包含 `ts`、`type`、`source`、`session_id`、`payload`。
+`iface.input` / `iface.abort` / `iface.session.open|close` / `iface.kill`
+是 UI 侧动作；`ui.task` 的 heartbeat 不落盘。
+
+## 命令
+
+```bash
+# 汇总：总 token、按 session、按工具、按 stop_reason、Top input rounds
+node apps/runtime/src/usage-report.ts
+
+# 只看一个 session
+node apps/runtime/src/usage-report.ts --session 21f5d461
+
+# 机器可读
+node apps/runtime/src/usage-report.ts --json
+
+# 指定文件
+node apps/runtime/src/usage-report.ts ~/.buddy/logs/usage.jsonl
+
+# 或
+pnpm usage
+```
+
+## 从日志看“工具执行时插话”
+
+真实日志示例（`events.jsonl`）：
+
+```
+08:06:16.991  iface.input   用 lua 运行 buddy.time.wait(20)...
+08:06:17.498  reason.end    stop=tool_calls
+08:06:17.499  ui.task       buddy.task started
+08:06:17.558  iface.input   你在干嘛？...
+08:06:17.558  reason.start
+08:06:18.670  reason.response
+08:06:19.187  ui.task       buddy.task.progress
+```
+
+工具 task 在 17.499 开始，用户在 17.558 插话，18.670 就回复；19.187 的 progress
+说明身体任务仍在跑。**reason 不 await 工具**，新输入直接开新一轮；旧 call 被 park，
+结果晚到后作为 late result 写回 transcript 并唤醒下一轮。
+
+## 优化 token 的入手点
+
+- **看 `input_tokens` 与 `transcript_chars` 的相关性**：Top input rounds 往往是
+  transcript 太长或工具结果太大。
+- **看 `tool_calls` 分布**：`state`/`inventory` 类重复查询可改成一次读取 +
+  让 body 在任务结果里带状态。
+- **看每轮 `input_tokens` 中 cache-read 的比例**：system prompt / 前缀稳定才有缓存。
+- **看一次用户请求产生几轮**：模型为了“确认任务是否完成”反复调工具，可以用
+  prompt 约束（当前 system prompt 已要求任务运行时先文本回答）。
+- **看 late result**：长任务的 late result 会触发新一轮；如果结果太大，先摘要再
+  写回 transcript。
+
+## 日志生命周期
+
+- runtime 每次启动都会追加，不自动轮转；长期运行需按大小切分/归档。
+- `POST /api/kill` 只清 session 内存状态，不删日志。
+- 归档 transcript 不会删日志；两者独立。

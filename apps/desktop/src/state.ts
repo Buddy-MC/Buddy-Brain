@@ -20,7 +20,12 @@ export type Action =
   | { type: "select"; sessionId: string }
   | { type: "event"; evt: WireEvent }
   | { type: "input"; sessionId: string; text: string }
-  | { type: "history"; sessionId: string; messages: ChatMessage[] }
+  | {
+      type: "history";
+      sessionId: string;
+      messages: ChatMessage[];
+      force?: boolean;
+    }
   | { type: "body"; sessionId: string; text: string }
   | { type: "toast"; text: string; kind?: "info" | "error" }
   | { type: "clear-toast"; id: string }
@@ -69,10 +74,13 @@ export function reducer(state: AppState, action: Action): AppState {
     }
     case "history": {
       const chat = state.sessions[action.sessionId];
-      if (!chat || chat.messages.length > 0 || action.messages.length === 0) {
-        return state;
-      }
-      return putChat(state, { ...chat, messages: action.messages });
+      if (!chat || action.messages.length === 0) return state;
+      if (!action.force && chat.messages.length > 0) return state;
+      return putChat(state, {
+        ...chat,
+        messages: action.messages,
+        unread: action.force ? 0 : chat.unread,
+      });
     }
     case "body": {
       const chat = state.sessions[action.sessionId];
@@ -114,7 +122,9 @@ function mergeSessions(state: AppState, infos: SessionInfo[]): AppState {
           ...prev,
           name: info.name || prev.name,
           companionId: info.companion_id,
-          usage: maxUsage(prev.usage, info.usage),
+          // The runtime map is authoritative: a new session legitimately
+          // starts at zero, so do not max() against stale local counters.
+          usage: info.usage,
         }
       : newChat(
           info.session_id,
@@ -247,17 +257,29 @@ function applyEvent(state: AppState, evt: WireEvent): AppState {
     case "ui.task": {
       const task = taskFrom(payload);
       if (!task) return next;
+      const existed = chat.tasks.some((t) => t.task_id === task.task_id);
       const tasks = upsertTask(chat.tasks, task);
       const terminal =
         task.state === "done" ||
         task.state === "failed" ||
         task.state === "cancelled" ||
         task.state === "lost";
+      const started =
+        !existed &&
+        task.path === "buddy.task" &&
+        (task.state === "started" || task.state === "running");
       const status: ChatState["status"] =
         terminal && chat.status === "tool" ? "idle" : "tool";
+      const messages = started
+        ? [
+            ...chat.messages,
+            message("tool", `${task.tool ?? "tool"} · ${task.task_id} 开始执行`),
+          ]
+        : chat.messages;
       return putChat(next, {
         ...chat,
         tasks,
+        messages,
         status,
         unread: unread(terminal ? 1 : 0),
         events: log(
@@ -507,14 +529,6 @@ function addUsage(usage: Usage, payload: Record<string, unknown>): Usage {
       usage.total_tokens +
       (numberOr(payload.total_tokens) ||
         numberOr(payload.input_tokens) + numberOr(payload.output_tokens)),
-  };
-}
-
-function maxUsage(a: Usage, b: Usage): Usage {
-  return {
-    input_tokens: Math.max(a.input_tokens, b?.input_tokens ?? 0),
-    output_tokens: Math.max(a.output_tokens, b?.output_tokens ?? 0),
-    total_tokens: Math.max(a.total_tokens, b?.total_tokens ?? 0),
   };
 }
 

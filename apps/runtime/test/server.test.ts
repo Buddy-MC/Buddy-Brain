@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { mkdtempSync, rmSync } from "node:fs";
+import { readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { EventBus } from "@buddy/core";
@@ -102,7 +103,7 @@ test("runtime: health, buddy roster, session input, history, kill", async (t) =>
   const input = await fetch(`${url}/api/sessions/${sid}/input`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ text: "hello" }),
+    body: JSON.stringify({ text: "dig a block" }),
   });
   assert.equal(input.status, 200);
 
@@ -115,9 +116,42 @@ test("runtime: health, buddy roster, session input, history, kill", async (t) =>
     return res.messages.length >= 2 ? res.messages : undefined;
   }, "owner + buddy history");
   assert.equal(history[0].role, "owner");
-  assert.equal(history[0].text, "hello");
+  assert.equal(history[0].text, "dig a block");
   assert.equal(history[1].role, "buddy");
   assert.ok(history[1].text.length > 0);
+
+  const usageFile = join(config.storeRoot, "logs", "usage.jsonl");
+  const usageText = await waitFor(async () => {
+    try {
+      const text = await readFile(usageFile, "utf8");
+      return text.includes('"input_tokens"') ? text : undefined;
+    } catch {
+      return undefined;
+    }
+  }, "usage log");
+  assert.match(usageText, /"session_id"/);
+  assert.match(usageText, /"input_tokens"/);
+
+  const eventFile = join(config.storeRoot, "logs", "events.jsonl");
+  const eventText = await waitFor(async () => {
+    try {
+      const text = await readFile(eventFile, "utf8");
+      return text.includes('"iface.input"') && text.includes('"ui.task"')
+        ? text
+        : undefined;
+    } catch {
+      return undefined;
+    }
+  }, "event log");
+  assert.match(eventText, /"iface\.input"/);
+  assert.match(eventText, /"ui\.task"/);
+
+  const before = (await (
+    await fetch(`${url}/api/sessions`)
+  ).json()) as {
+    sessions: Array<{ usage: { total_tokens: number } }>;
+  };
+  assert.ok(before.sessions[0].usage.total_tokens > 0);
 
   const killed = await fetch(`${url}/api/kill`, { method: "POST" });
   assert.equal(killed.status, 200);
@@ -125,4 +159,15 @@ test("runtime: health, buddy roster, session input, history, kill", async (t) =>
     await fetch(`${url}/api/sessions`)
   ).json()) as { sessions: unknown[] };
   assert.equal(sessions.sessions.length, 0);
+
+  // Re-opening the same Buddy must not inherit the previous runtime counters.
+  const again = (await (
+    await fetch(`${url}/api/sessions`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ companion: "Alex" }),
+    })
+  ).json()) as { session_id: string; usage: { total_tokens: number } };
+  assert.equal(again.session_id, created.session_id);
+  assert.equal(again.usage.total_tokens, 0);
 });

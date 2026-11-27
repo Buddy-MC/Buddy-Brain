@@ -8,6 +8,7 @@
     "dev": "node --watch src/main.ts",
     "dev:demo": "node --watch src/main.ts --fake-body --fake-provider",
     "start": "node src/main.ts",
+    "usage": "node src/usage-report.ts",
     "typecheck": "tsc -p tsconfig.json",
     "test": "node --test \"test/*.test.ts\""
   },

@@ -101,7 +101,10 @@ finishReasoning()
 ## park ≠ cancel
 
 - **park**：reason 侧“不再等”；tracker 标 parked；body 的 MSP task **继续跑**。
-- **late result**：parked 工具的真实结果晚到 → `ResolveLate` → 写一条 **user 消息**（不是第二个 tool_result）→ `wakeIfIdle`。
+- **late result**：parked 工具的真实结果晚到 → `ResolveLate` → 写一条 **user 消息**（不是第二个 tool_result）→ 唤醒下一轮（即使当前轮还在推理，也在本轮结束后唤醒）。
+- **工具运行中插话**：新 `worker.input` 立即开新一轮；旧 call 占位改成
+  `[still running; result will arrive later]`。system prompt 要求先文本回答，不要为了
+  “看任务完成没”反复调工具。
 - **abort/stop**：`worker.abort` 才 park + 发 `request.cancel`；body 映射到 `buddy_cancel`。
 - `interrupt` 不取消工具；只取消 LLM stream。
 

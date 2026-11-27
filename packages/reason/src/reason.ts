@@ -263,7 +263,10 @@ export class ReasonWorker implements ManagedWorker {
       `[Late result for tool call ${late.callId} (${late.name})]\n${text}`,
     );
     const quiet = late.parkCause === "abort" || late.parkCause === "restart";
-    if (!quiet && !this.isReasoning && this.tracker.resolved()) {
+    if (!quiet && this.tracker.resolved()) {
+      // Even if a round is streaming right now, process the late result as
+      // soon as this round ends; otherwise it can sit unread until the next
+      // unrelated event.
       this.needReason = true;
     }
     this.persist();
@@ -309,8 +312,15 @@ export class ReasonWorker implements ManagedWorker {
     const cause = this.immediateReasoningCause || "superseded";
     this.immediateReasoningCause = "";
     const parked = this.tracker.parkAll(cause);
+    const stopped = cause === "abort" || cause === "restart";
     for (const req of parked) {
-      this.setToolResult(req.callId, `[tool call parked: ${cause}]`, true);
+      this.setToolResult(
+        req.callId,
+        stopped
+          ? `[tool call parked: ${cause}]`
+          : "[still running; result will arrive later]",
+        stopped,
+      );
     }
 
     const preamble = await this.preamble?.();
@@ -322,7 +332,24 @@ export class ReasonWorker implements ManagedWorker {
 
     const traceId = this.currentTraceID || newId();
     this.currentTraceID = traceId;
-    this.broadcast("reason.start", { worker_id: this.id }, false, traceId);
+
+    const roundStartedAt = Date.now();
+    const promptMessages = this.transcript.length;
+    const promptChars = transcriptChars(this.transcript);
+    const systemChars = this.systemPrompt.length;
+
+    this.broadcast(
+      "reason.start",
+      {
+        worker_id: this.id,
+        transcript_messages: promptMessages,
+        transcript_chars: promptChars,
+        system_chars: systemChars,
+        tool_count: this.tools.length,
+      },
+      false,
+      traceId,
+    );
 
     const controller = new AbortController();
     this.cancelReason = controller;
@@ -492,6 +519,13 @@ export class ReasonWorker implements ManagedWorker {
             ? {}
             : { cache_write_tokens: usage.cacheWrite }),
           stop_reason: stopReason,
+          duration_ms: Date.now() - roundStartedAt,
+          transcript_messages: promptMessages,
+          transcript_chars: promptChars,
+          system_chars: systemChars,
+          tool_count: this.tools.length,
+          tool_calls: calls.map((c) => c.name),
+          trace_id: traceId,
         },
         false,
         traceId,
@@ -781,6 +815,20 @@ function localToolText(result: unknown): string {
     return result.message;
   }
   return replyText(result);
+}
+
+function transcriptChars(messages: Message[]): number {
+  let chars = 0;
+  for (const msg of messages) {
+    for (const block of msg.content) {
+      if (block.type === "text" || block.type === "thinking") {
+        chars += block.text.length;
+      } else if (block.type === "tool_call") {
+        chars += block.name.length + block.arguments.length;
+      }
+    }
+  }
+  return chars;
 }
 
 function isMessage(v: unknown): v is Message {
