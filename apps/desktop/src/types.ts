@@ -1,0 +1,108 @@
+export interface WireEvent {
+  id: string;
+  type: string;
+  source: string;
+  target?: string;
+  payload: Record<string, unknown>;
+  requestId?: string;
+  traceId?: string;
+  timestamp: number;
+  transient?: boolean;
+}
+
+export interface Health {
+  ok: boolean;
+  connected: boolean;
+  endpoint: string;
+  body_id: string;
+  provider: string;
+  model: string;
+  provider_ready: boolean;
+  fake_body: boolean;
+  sessions: number;
+}
+
+export interface BuddyInfo {
+  companion: string;
+  name: string;
+  claimed_by?: string;
+  session_id?: string;
+}
+
+export interface Usage {
+  input_tokens: number;
+  output_tokens: number;
+  total_tokens: number;
+}
+
+export interface SessionInfo {
+  session_id: string;
+  body_id: string;
+  companion_id: string;
+  reason_id: string;
+  name: string;
+  usage: Usage;
+}
+
+export type SessionStatus = "idle" | "thinking" | "tool" | "offline";
+
+export interface ChatMessage {
+  id: string;
+  role: "owner" | "buddy" | "system" | "tool";
+  text: string;
+  at: number;
+  error?: boolean;
+}
+
+export interface TaskView {
+  task_id: string;
+  tool?: string;
+  state: string;
+  path?: string;
+  elapsed_ms?: number;
+  error?: string;
+  state_text?: string;
+  updatedAt: number;
+}
+
+export interface PlanItem {
+  text: string;
+  status: "todo" | "doing" | "done" | "skipped";
+}
+
+export interface LogLine {
+  id: string;
+  at: number;
+  kind: string;
+  text: string;
+}
+
+export interface ChatState {
+  sessionId: string;
+  companionId: string;
+  name: string;
+  status: SessionStatus;
+  messages: ChatMessage[];
+  streaming: string;
+  thinking: string;
+  responseSeen: boolean;
+  tasks: TaskView[];
+  plan: PlanItem[];
+  memory: string[];
+  events: LogLine[];
+  usage: Usage;
+  bodyText: string;
+  unread: number;
+}
+
+export interface AppState {
+  health?: Health;
+  buddies: BuddyInfo[];
+  sessions: Record<string, ChatState>;
+  order: string[];
+  active?: string;
+  connection: "connecting" | "open" | "closed";
+  reasonToSession: Record<string, string>;
+  globalEvents: LogLine[];
+  toast?: { id: string; text: string; kind: "info" | "error" };
+}

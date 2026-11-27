@@ -1,0 +1,227 @@
+import { useCallback, useEffect, useReducer, useState } from "react";
+import {
+  abortSession,
+  eventsUrl,
+  getBuddies,
+  getHealth,
+  getHistory,
+  getSessions,
+  killAll,
+  openSession,
+  readBody,
+  sendInput,
+} from "./api.ts";
+import { initialState, reducer } from "./state.ts";
+import type { WireEvent } from "./types.ts";
+import { TopBar } from "./components/TopBar.tsx";
+import { Roster } from "./components/Roster.tsx";
+import { ChatPage } from "./components/ChatPage.tsx";
+import { SidePanel } from "./components/SidePanel.tsx";
+import { Dock } from "./components/Dock.tsx";
+
+export function App() {
+  const [state, dispatch] = useReducer(reducer, initialState);
+  const [busy, setBusy] = useState<Set<string>>(new Set());
+  const [reading, setReading] = useState(false);
+
+  const refresh = useCallback(async (quiet = false) => {
+    try {
+      const [health, buddies, sessions] = await Promise.all([
+        getHealth(),
+        getBuddies(),
+        getSessions(),
+      ]);
+      dispatch({ type: "health", health });
+      dispatch({ type: "buddies", buddies });
+      dispatch({ type: "sessions", sessions });
+      dispatch({ type: "connection", value: "open" });
+    } catch (err) {
+      dispatch({ type: "connection", value: "closed" });
+      if (!quiet) {
+        dispatch({
+          type: "toast",
+          text: `runtime 未连接：${errorMessage(err)}`,
+          kind: "error",
+        });
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    void refresh();
+    const timer = setInterval(() => void refresh(true), 5000);
+    return () => clearInterval(timer);
+  }, [refresh]);
+
+  useEffect(() => {
+    const es = new EventSource(eventsUrl);
+    es.onopen = () => dispatch({ type: "connection", value: "open" });
+    es.onerror = () => dispatch({ type: "connection", value: "closed" });
+    es.onmessage = (e) => {
+      try {
+        const evt = JSON.parse(e.data) as WireEvent;
+        dispatch({ type: "event", evt });
+      } catch {
+        // A malformed frame must not kill the stream.
+      }
+    };
+    return () => es.close();
+  }, []);
+
+  useEffect(() => {
+    if (!state.toast) return;
+    const id = state.toast.id;
+    const timer = setTimeout(
+      () => dispatch({ type: "clear-toast", id }),
+      4500,
+    );
+    return () => clearTimeout(timer);
+  }, [state.toast]);
+
+  const active = state.active ? state.sessions[state.active] : undefined;
+
+  useEffect(() => {
+    const sid = state.active;
+    const chat = sid ? state.sessions[sid] : undefined;
+    if (!sid || !chat || chat.messages.length > 0) return;
+    let cancelled = false;
+    void getHistory(sid)
+      .then((messages) => {
+        if (!cancelled) {
+          dispatch({ type: "history", sessionId: sid, messages });
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [state.active, active?.messages.length]);
+
+  async function connect(companion: string) {
+    setBusy((prev) => new Set(prev).add(companion));
+    try {
+      const session = await openSession(companion);
+      await refresh(true);
+      dispatch({ type: "select", sessionId: session.session_id });
+    } catch (err) {
+      dispatch({
+        type: "toast",
+        text: `连接失败：${errorMessage(err)}`,
+        kind: "error",
+      });
+    } finally {
+      setBusy((prev) => {
+        const next = new Set(prev);
+        next.delete(companion);
+        return next;
+      });
+    }
+  }
+
+  async function send(
+    text: string,
+    mode: "append" | "interrupt" | "schedule",
+  ) {
+    if (!active) return;
+    try {
+      await sendInput(active.sessionId, text, mode);
+      dispatch({ type: "input", sessionId: active.sessionId, text });
+    } catch (err) {
+      dispatch({
+        type: "toast",
+        text: `发送失败：${errorMessage(err)}`,
+        kind: "error",
+      });
+    }
+  }
+
+  async function abort() {
+    if (!active) return;
+    try {
+      await abortSession(active.sessionId);
+    } catch (err) {
+      dispatch({
+        type: "toast",
+        text: `停止失败：${errorMessage(err)}`,
+        kind: "error",
+      });
+    }
+  }
+
+  async function readState() {
+    if (!active) return;
+    setReading(true);
+    try {
+      const text = await readBody(active.sessionId);
+      dispatch({ type: "body", sessionId: active.sessionId, text });
+    } catch (err) {
+      dispatch({
+        type: "toast",
+        text: `读取身体失败：${errorMessage(err)}`,
+        kind: "error",
+      });
+    } finally {
+      setReading(false);
+    }
+  }
+
+  async function kill() {
+    if (!window.confirm("停止全部 session，并取消所有身体任务？")) return;
+    try {
+      await killAll();
+      dispatch({ type: "reset-sessions" });
+      await refresh(true);
+      dispatch({ type: "toast", text: "已停止全部 session" });
+    } catch (err) {
+      dispatch({
+        type: "toast",
+        text: `停止失败：${errorMessage(err)}`,
+        kind: "error",
+      });
+    }
+  }
+
+  return (
+    <div className="app-shell">
+      <TopBar
+        state={state}
+        active={active}
+        busy={busy.size > 0}
+        onRefresh={() => void refresh()}
+        onKill={() => void kill()}
+      />
+
+      <div className="workspace">
+        <Roster
+          state={state}
+          busy={busy}
+          onSelect={(sessionId) => dispatch({ type: "select", sessionId })}
+          onConnect={(companion) => void connect(companion)}
+        />
+        <ChatPage
+          chat={active}
+          onSend={(text, mode) => void send(text, mode)}
+          onAbort={() => void abort()}
+        />
+        <SidePanel
+          chat={active}
+          health={state.health}
+          reading={reading}
+          onReadBody={() => void readState()}
+        />
+      </div>
+
+      <Dock chat={active} globalEvents={state.globalEvents} />
+
+      {state.toast ? (
+        <div className={`toast toast-${state.toast.kind}`} role="status">
+          {state.toast.text}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function errorMessage(err: unknown): string {
+  return err instanceof Error ? err.message : String(err);
+}

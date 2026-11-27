@@ -9,7 +9,10 @@
   "scripts": {
     "build": "pnpm -r build",
     "typecheck": "pnpm -r typecheck",
-    "test": "pnpm -r test"
+    "test": "pnpm -r test",
+    "dev:demo": "pnpm --filter @buddy/runtime dev:demo",
+    "dev:ui": "pnpm --filter @buddy/desktop dev",
+    "dev:desktop": "pnpm --filter @buddy/desktop tauri dev"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",

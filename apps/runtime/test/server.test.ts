@@ -1,0 +1,128 @@
+import { test } from "node:test";
+import { strict as assert } from "node:assert";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { EventBus } from "@buddy/core";
+import { MspLink } from "@buddy/body";
+import { SessionRegistry } from "@buddy/mc";
+import { FakeBuddy } from "../../../packages/testing/src/index.ts";
+import type { RuntimeConfig } from "../src/config.ts";
+import { createProvider } from "../src/provider.ts";
+import { Runtime } from "../src/server.ts";
+
+function delay(ms: number): Promise<void> {
+  return new Promise((r) => setTimeout(r, ms));
+}
+
+async function waitFor<T>(
+  fn: () => Promise<T | undefined>,
+  what: string,
+  timeoutMs = 5000,
+): Promise<T> {
+  const end = Date.now() + timeoutMs;
+  while (Date.now() < end) {
+    const v = await fn();
+    if (v !== undefined) return v;
+    await delay(30);
+  }
+  throw new Error(`timeout waiting for ${what}`);
+}
+
+test("runtime: health, buddy roster, session input, history, kill", async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "buddy-runtime-"));
+  const fake = new FakeBuddy({
+    nodesDir: dir,
+    autoCompleteMs: 20,
+    heartbeatMs: 50,
+  });
+  const ep = await fake.start();
+  const link = new MspLink({
+    nodesDir: dir,
+    endpoint: { host: ep.host, port: ep.port },
+  });
+  await link.start();
+  await link.waitForBuddy(5000);
+
+  const config: RuntimeConfig = {
+    endpoint: `${ep.host}:${ep.port}`,
+    nodesDir: dir,
+    storeRoot: join(dir, "store"),
+    bodyId: "test-body",
+    port: 0,
+    model: "demo",
+    baseURL: "",
+    apiKey: "",
+    fakeBody: true,
+    fakeProvider: true,
+    configPath: join(dir, "config.json"),
+  };
+  const setup = createProvider(config);
+  const bus = new EventBus();
+  const registry = new SessionRegistry();
+  const runtime = new Runtime({
+    config,
+    link,
+    bus,
+    registry,
+    provider: setup.provider,
+    providerKind: setup.kind,
+    model: setup.model,
+    fakeBody: true,
+  });
+  const { url } = await runtime.start();
+
+  t.after(async () => {
+    await runtime.stop();
+    link.stop();
+    fake.stop();
+    bus.close();
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  const health = await (await fetch(`${url}/api/health`)).json();
+  assert.equal(health.connected, true);
+  assert.equal(health.provider_ready, true);
+
+  const roster = (await (await fetch(`${url}/api/buddies`)).json()) as {
+    buddies: Array<{ companion: string; name: string }>;
+  };
+  assert.ok(roster.buddies.some((b) => b.name === "Alex"));
+
+  const created = (await (
+    await fetch(`${url}/api/sessions`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ companion: "Alex" }),
+    })
+  ).json()) as { session_id: string };
+  assert.match(created.session_id, /^test-body:/);
+
+  const sid = encodeURIComponent(created.session_id);
+  const input = await fetch(`${url}/api/sessions/${sid}/input`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text: "hello" }),
+  });
+  assert.equal(input.status, 200);
+
+  const history = await waitFor(async () => {
+    const res = (await (
+      await fetch(`${url}/api/sessions/${sid}/history`)
+    ).json()) as {
+      messages: Array<{ role: string; text: string }>;
+    };
+    return res.messages.length >= 2 ? res.messages : undefined;
+  }, "owner + buddy history");
+  assert.equal(history[0].role, "owner");
+  assert.equal(history[0].text, "hello");
+  assert.equal(history[1].role, "buddy");
+  assert.ok(history[1].text.length > 0);
+
+  const killed = await fetch(`${url}/api/kill`, { method: "POST" });
+  assert.equal(killed.status, 200);
+  const sessions = (await (
+    await fetch(`${url}/api/sessions`)
+  ).json()) as { sessions: unknown[] };
+  assert.equal(sessions.sessions.length, 0);
+});

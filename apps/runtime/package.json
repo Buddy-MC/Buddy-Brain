@@ -1,0 +1,23 @@
+{
+  "name": "@buddy/runtime",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/main.ts",
+  "scripts": {
+    "dev": "node --watch src/main.ts",
+    "dev:demo": "node --watch src/main.ts --fake-body --fake-provider",
+    "start": "node src/main.ts",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "node --test \"test/*.test.ts\""
+  },
+  "dependencies": {
+    "@buddy/body": "workspace:*",
+    "@buddy/core": "workspace:*",
+    "@buddy/llm": "workspace:*",
+    "@buddy/mc": "workspace:*"
+  },
+  "devDependencies": {
+    "@buddy/testing": "workspace:*"
+  }
+}

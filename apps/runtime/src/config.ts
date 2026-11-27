@@ -1,0 +1,210 @@
+import { readFile } from "node:fs/promises";
+import { homedir } from "node:os";
+import { join } from "node:path";
+
+export interface RuntimeConfig {
+  endpoint: string;
+  nodesDir: string;
+  storeRoot: string;
+  bodyId: string;
+  port: number;
+  model: string;
+  baseURL: string;
+  apiKey: string;
+  fakeBody: boolean;
+  fakeProvider: boolean;
+  configPath: string;
+}
+
+interface FileConfig {
+  runtime?: {
+    endpoint?: string;
+    nodesDir?: string;
+    storeRoot?: string;
+    bodyId?: string;
+    port?: number;
+  };
+  provider?: {
+    apiKey?: string;
+    baseURL?: string;
+    model?: string;
+  };
+}
+
+const DEFAULT_ENDPOINT = "127.0.0.1:8766";
+const DEFAULT_PORT = 8790;
+const DEFAULT_MODEL = "deepseek-chat";
+const DEFAULT_BASE_URL = "https://api.deepseek.com";
+
+export async function loadConfig(argv: string[]): Promise<RuntimeConfig> {
+  const configPath =
+    process.env.BUDDY_CONFIG ??
+    join(homedir(), ".buddy", "config.json");
+  let file: FileConfig = {};
+  try {
+    file = JSON.parse(await readFile(configPath, "utf8")) as FileConfig;
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code !== "ENOENT") {
+      throw new Error(`cannot read ${configPath}: ${messageOf(err)}`);
+    }
+  }
+
+  const args = parseArgs(argv);
+  const runtime = file.runtime ?? {};
+  const provider = file.provider ?? {};
+
+  const endpoint =
+    args.endpoint ??
+    process.env.BUDDY_ENDPOINT ??
+    expand(runtime.endpoint) ??
+    DEFAULT_ENDPOINT;
+  const port = int(
+    args.port ?? process.env.BUDDY_PORT ?? runtime.port,
+    DEFAULT_PORT,
+  );
+  const nodesDir =
+    args.nodesDir ??
+    process.env.BUDDY_NODES_DIR ??
+    expand(runtime.nodesDir) ??
+    join(homedir(), ".msp", "nodes");
+  const storeRoot =
+    args.storeRoot ??
+    process.env.BUDDY_STORE_ROOT ??
+    expand(runtime.storeRoot) ??
+    join(homedir(), ".buddy");
+  const bodyId =
+    args.bodyId ??
+    process.env.BUDDY_BODY_ID ??
+    expand(runtime.bodyId) ??
+    "local";
+  const model =
+    args.model ??
+    process.env.DEEPSEEK_MODEL ??
+    expand(provider.model) ??
+    DEFAULT_MODEL;
+  const baseURL =
+    args.baseURL ??
+    process.env.DEEPSEEK_BASE_URL ??
+    expand(provider.baseURL) ??
+    DEFAULT_BASE_URL;
+  const apiKey =
+    process.env.DEEPSEEK_API_KEY ??
+    expand(provider.apiKey) ??
+    "";
+
+  parseEndpoint(endpoint);
+
+  return {
+    endpoint,
+    nodesDir,
+    storeRoot,
+    bodyId,
+    port,
+    model,
+    baseURL,
+    apiKey,
+    fakeBody:
+      args.fakeBody || truthy(process.env.BUDDY_FAKE_BODY),
+    fakeProvider:
+      args.fakeProvider || truthy(process.env.BUDDY_FAKE_PROVIDER),
+    configPath,
+  };
+}
+
+export function parseEndpoint(value: string): { host: string; port: number } {
+  const idx = value.lastIndexOf(":");
+  if (idx <= 0) throw new Error(`endpoint must be host:port, got '${value}'`);
+  const host = value.slice(0, idx).replace(/^\[|\]$/g, "");
+  const port = Number(value.slice(idx + 1));
+  if (!host || !Number.isInteger(port) || port <= 0 || port > 65535) {
+    throw new Error(`endpoint must be host:port, got '${value}'`);
+  }
+  return { host, port };
+}
+
+interface Args {
+  endpoint?: string;
+  port?: number;
+  nodesDir?: string;
+  storeRoot?: string;
+  bodyId?: string;
+  model?: string;
+  baseURL?: string;
+  fakeBody: boolean;
+  fakeProvider: boolean;
+}
+
+function parseArgs(argv: string[]): Args {
+  const out: Args = { fakeBody: false, fakeProvider: false };
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i];
+    const value = () => {
+      const next = argv[i + 1];
+      if (!next || next.startsWith("--")) {
+        throw new Error(`${arg} needs a value`);
+      }
+      i += 1;
+      return next;
+    };
+    switch (arg) {
+      case "--endpoint":
+        out.endpoint = value();
+        break;
+      case "--port":
+        out.port = int(value(), DEFAULT_PORT);
+        break;
+      case "--nodes-dir":
+        out.nodesDir = value();
+        break;
+      case "--store-root":
+        out.storeRoot = value();
+        break;
+      case "--body-id":
+        out.bodyId = value();
+        break;
+      case "--model":
+        out.model = value();
+        break;
+      case "--base-url":
+        out.baseURL = value();
+        break;
+      case "--fake-body":
+        out.fakeBody = true;
+        break;
+      case "--fake-provider":
+        out.fakeProvider = true;
+        break;
+      case "--help":
+      case "-h":
+        break;
+      default:
+        throw new Error(`unknown argument: ${arg}`);
+    }
+  }
+  return out;
+}
+
+function expand(value: string | undefined): string | undefined {
+  if (value === undefined) return undefined;
+  return value.replace(/\$\{([A-Za-z0-9_]+)\}/g, (_, name: string) => {
+    return process.env[name] ?? "";
+  });
+}
+
+function int(value: unknown, fallback: number): number {
+  const n =
+    typeof value === "number"
+      ? value
+      : typeof value === "string" && value.trim()
+        ? Number(value)
+        : Number.NaN;
+  return Number.isInteger(n) ? n : fallback;
+}
+
+function truthy(value: string | undefined): boolean {
+  return value === "1" || value === "true" || value === "yes";
+}
+
+function messageOf(err: unknown): string {
+  return err instanceof Error ? err.message : String(err);
+}

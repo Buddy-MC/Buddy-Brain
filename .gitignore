@@ -8,3 +8,7 @@ coverage/
 .env
 .env.*
 !.env.example
+apps/desktop/src-tauri/target/
+.edge-profile/
+.ui-*.png
+apps/desktop/src-tauri/gen/schemas/

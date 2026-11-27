@@ -1,0 +1,102 @@
+import type { BuddyInfo, ChatMessage, Health, SessionInfo } from "./types.ts";
+
+const BASE = (
+  import.meta.env.VITE_API_BASE ?? "http://127.0.0.1:8790"
+).replace(/\/$/, "");
+
+export const eventsUrl = `${BASE}/api/events`;
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(`${BASE}${path}`, {
+    ...init,
+    headers: {
+      "Content-Type": "application/json",
+      ...(init?.headers ?? {}),
+    },
+  });
+  const text = await res.text();
+  let body: unknown = undefined;
+  try {
+    body = text ? JSON.parse(text) : undefined;
+  } catch {
+    body = text;
+  }
+  if (!res.ok) {
+    const msg =
+      body && typeof body === "object" && "error" in body
+        ? String((body as { error: unknown }).error)
+        : `${res.status} ${res.statusText}`;
+    throw new Error(msg);
+  }
+  return body as T;
+}
+
+export function getHealth(): Promise<Health> {
+  return request<Health>("/api/health");
+}
+
+export async function getBuddies(): Promise<BuddyInfo[]> {
+  const res = await request<{ buddies: BuddyInfo[] }>("/api/buddies");
+  return res.buddies ?? [];
+}
+
+export async function getSessions(): Promise<SessionInfo[]> {
+  const res = await request<{ sessions: SessionInfo[] }>("/api/sessions");
+  return res.sessions ?? [];
+}
+
+export function openSession(companion: string): Promise<SessionInfo> {
+  return request<SessionInfo>("/api/sessions", {
+    method: "POST",
+    body: JSON.stringify({ companion }),
+  });
+}
+
+export function closeSession(sessionId: string): Promise<{ ok: boolean }> {
+  return request<{ ok: boolean }>(
+    `/api/sessions/${encodeURIComponent(sessionId)}`,
+    { method: "DELETE" },
+  );
+}
+
+export function sendInput(
+  sessionId: string,
+  text: string,
+  mode: "append" | "interrupt" | "schedule" = "append",
+): Promise<{ ok: boolean }> {
+  return request<{ ok: boolean }>(
+    `/api/sessions/${encodeURIComponent(sessionId)}/input`,
+    {
+      method: "POST",
+      body: JSON.stringify({ text, mode }),
+    },
+  );
+}
+
+export function abortSession(sessionId: string): Promise<{ ok: boolean }> {
+  return request<{ ok: boolean }>(
+    `/api/sessions/${encodeURIComponent(sessionId)}/abort`,
+    { method: "POST", body: "{}" },
+  );
+}
+
+export async function getHistory(sessionId: string): Promise<ChatMessage[]> {
+  const res = await request<{ messages: ChatMessage[] }>(
+    `/api/sessions/${encodeURIComponent(sessionId)}/history`,
+  );
+  return res.messages ?? [];
+}
+
+export async function readBody(sessionId: string): Promise<string> {
+  const res = await request<{ text: string }>(
+    `/api/sessions/${encodeURIComponent(sessionId)}/state`,
+  );
+  return res.text ?? "";
+}
+
+export function killAll(): Promise<{ ok: boolean }> {
+  return request<{ ok: boolean }>("/api/kill", {
+    method: "POST",
+    body: "{}",
+  });
+}

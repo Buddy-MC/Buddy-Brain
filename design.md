@@ -228,7 +228,16 @@
 - 把像素风做成“复古游戏启动器”，信息密度过低。
 - 用动画掩盖真实任务进度。
 
-## 12. 多 Bot 切换与聊天页路由
+## 12. 预览
+
+当前实现（demo runtime + two sessions）：
+
+![Buddy UI preview](docs/ui-preview.png)
+
+- 代码：`apps/desktop`（React 19 + Tauri 2）、`apps/runtime`（HTTP + SSE）。
+- 图标：`apps/desktop/src-tauri/icons/`，原创像素图，无 Mojang 资产。
+
+## 13. 多 Bot 切换与聊天页路由
 
 - 左栏是 **session 名册**：每只 Buddy 一个 session（`sessionId = bodyId:companionId`），显示名字、状态、当前任务、未读。
 - 点谁切谁：切换只改「active session」，**不重建连接、不丢流**；后台 session 继续收 `thinking/response/task`，标记未读。
