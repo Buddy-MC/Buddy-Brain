@@ -908,6 +908,32 @@ leader ──(汇总/请示)──> owner
   已在外面的下一趟回程执行。已写入两名矿工的 persona/experience、`mining` 技能，并直接通知两人；
   Buddy 负责出发前检查和仓库/回运。
 
+### 1.12 Architect 蓝图库（2026-11-28，B：私有优先）
+
+**决策**：蓝图是 Architect 的个人品味，放
+`~/.buddy/agents/4249ec07/blueprints/`；共享库 `~/.buddy/blueprints/` 只做回退。
+查找顺序 agent-first、global fallback。
+
+**三阶段**：
+
+1. **初始**：想建好看的建筑就直接打印 prefab；没有合适蓝图就自由发挥。
+2. **组合**：手动把 prefab 拆成部件数据集；Architect 组合 + 渲染，主人提意见后改。
+3. **自由设计**：组合或不组合，自己设计造型和内饰。
+
+**已落地**：
+
+- 四个主人提供的 prefab 已转换到 Architect 私有库：
+  `small_house` 11×10×9（440 格）、`medium_house` 21×17×19（1950）、
+  `workshop` 20×12×32（1845）、`market` 9×5×8（139）。
+- 运行时格式 `buddy-blueprint/1`：palette + int `layers[y][z][x]`；
+  转换脚本 `scripts/blueprints/convert.py`，源文件与 JSON 都不进仓库。
+- `packages/mc/src/blueprints.ts`：私有优先/共享回退；`build` 按 chunk 生成
+  `buddy.shape.layer` Lua；每块 ≤2500 字符，避免 4k tool-result 裁剪。
+- `blueprint` 工具只给 role=designer / capability=building_design 的 agent；
+  Architect 的 persona 与 building_design 技能已写入口和四个 id。
+- 1.21.1 兼容：`pale_oak_wall_sign` 映射为 `oak_wall_sign`；`*_shelf` 丢弃并在
+  manifest/validation 里记录；后续 blockstate 校验仍以游戏内 `BuildResult` 为准。
+
 ---
 
 ## 2. 追加模板（以后的条目）

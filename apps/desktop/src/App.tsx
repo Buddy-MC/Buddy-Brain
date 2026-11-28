@@ -12,6 +12,13 @@ import {
   sendInput,
 } from "./api.ts";
 import { initialState, reducer } from "./state.ts";
+import {
+  applyTheme,
+  initialTheme,
+  persistTheme,
+  toggleTheme,
+  type Theme,
+} from "./theme.ts";
 import type { WireEvent } from "./types.ts";
 import { TopBar } from "./components/TopBar.tsx";
 import { Roster } from "./components/Roster.tsx";
@@ -24,6 +31,14 @@ export function App() {
   const [busy, setBusy] = useState<Set<string>>(new Set());
   const [reading, setReading] = useState(false);
   const [sseNonce, setSseNonce] = useState(0);
+  const [theme, setTheme] = useState<Theme>(initialTheme);
+
+  const switchTheme = useCallback(() => {
+    const next = toggleTheme(theme);
+    applyTheme(next);
+    persistTheme(next);
+    setTheme(next);
+  }, [theme]);
 
   const refresh = useCallback(async (quiet = false): Promise<string[] | undefined> => {
     try {
@@ -223,6 +238,8 @@ export function App() {
         state={state}
         active={active}
         busy={busy.size > 0}
+        theme={theme}
+        onToggleTheme={switchTheme}
         onRefresh={() => {
           setSseNonce((n) => n + 1);
           void refreshAll();

@@ -96,10 +96,14 @@ pnpm --filter @buddy/runtime start
 agent list | profile | team | send(to,text,intent,refs,reply_to,wake)
 work  list | get | post | assign | claim | start | update | block | complete | fail |
       release | claim_area | renew_area | release_area | claims
+blueprint list | info | build   # only for designer agents (Architect)
 ```
 
 `work update` 可以重写 `title`/`description`（leader 可改任意工单）；工单描述只写目标、范围、
 验收和汇报格式，不写矿道几何或身体级步骤——方法归 specialist。
+
+Architect 的 `blueprint` 私有库在 `~/.buddy/agents/<shortId>/blueprints/`，
+共享回退在 `~/.buddy/blueprints/`；`build` 按 chunk 返回 Lua，用 `lua` 执行。
 
 ## 日志
 

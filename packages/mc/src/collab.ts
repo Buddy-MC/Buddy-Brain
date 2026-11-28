@@ -14,6 +14,7 @@ import {
   type EventBus,
 } from "@buddy/core";
 import type { ToolDef } from "@buddy/llm";
+import { BlueprintLibrary, blueprintToolDef } from "./blueprints.ts";
 import {
   WorkBoard,
   type AreaClaim,
@@ -461,13 +462,67 @@ export class Collaboration {
     defs: ToolDef[];
     local: Record<string, (args: Record<string, unknown>) => unknown>;
   } {
-    return {
-      defs: [agentToolDef(), workToolDef()],
-      local: {
-        agent: (args) => this.agentTool(info.companionId, args),
-        work: (args) => this.workTool(info.companionId, args),
-      },
+    const cfg = this.loadConfig(info.companionId);
+    const designer =
+      cfg.role === "designer" ||
+      (cfg.capabilities ?? []).includes("building_design");
+    const defs = [agentToolDef(), workToolDef()];
+    const local: Record<string, (args: Record<string, unknown>) => unknown> = {
+      agent: (args) => this.agentTool(info.companionId, args),
+      work: (args) => this.workTool(info.companionId, args),
     };
+    if (designer) {
+      defs.push(blueprintToolDef());
+      local.blueprint = (args) => this.blueprintTool(info, args);
+    }
+    return { defs, local };
+  }
+
+  private blueprintTool(
+    info: AgentSessionInfo,
+    args: Record<string, unknown>,
+  ): unknown {
+    const lib = new BlueprintLibrary({
+      privateRoot: join(
+        this.storeRoot,
+        "agents",
+        shortId(info.companionId),
+        "blueprints",
+      ),
+      fallbackRoot: join(this.storeRoot, "blueprints"),
+    });
+    const command = String(args.command ?? "");
+    if (command === "list") {
+      return {
+        blueprints: lib.list().map((b) => ({
+          id: b.id,
+          name: b.name,
+          size: b.size,
+          solid: b.solid,
+          chunks: b.chunks,
+          suspect_count: b.suspects.length,
+        })),
+      };
+    }
+    const id = String(args.id ?? "");
+    if (command === "info") return lib.info(id);
+    if (command === "build") {
+      const built = lib.build(
+        id,
+        {
+          x: numberOr(args.x, 0),
+          y: numberOr(args.y, 0),
+          z: numberOr(args.z, 0),
+        },
+        numberOr(args.chunk, 1),
+      );
+      return {
+        ...built,
+        note:
+          "Run this Lua with the lua tool. If chunks > 1, call blueprint build again with the next chunk.",
+      };
+    }
+    throw new Error("blueprint command must be list, info or build");
   }
 
   private agentTool(actor: string, args: Record<string, unknown>): unknown {
