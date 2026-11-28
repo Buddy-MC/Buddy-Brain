@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+  <rect width="1920" height="1080" fill="#0b1020"/>
+  <style>
+    text { font-family: "Microsoft YaHei", "Noto Sans SC", sans-serif; fill: #eef4ff; }
+    .ts { font-size: 28px; fill: #9fb0d0; }
+    .cap { font-size: 34px; font-weight: 700; }
+    .small { font-size: 22px; fill: #a9b8d6; }
+    .mono { font-family: Consolas, monospace; }
+  </style>
+
+  <!-- Frame 1: hook -->
+  <g transform="translate(40,40)">
+    <rect width="900" height="480" rx="24" fill="#101a33" stroke="#1e3158"/>
+    <text x="28" y="48" class="ts">0–3s · HOOK</text>
+    <circle cx="450" cy="250" r="42" fill="#17325c" stroke="#4aa3ff" stroke-width="3"/>
+    <text x="450" y="260" text-anchor="middle" class="small">SERVER</text>
+    <g>
+      <circle cx="170" cy="180" r="34" fill="#ff9f43"/><text x="170" y="190" text-anchor="middle" class="mono">01</text>
+      <text x="170" y="235" text-anchor="middle" class="small">大肥鱼</text>
+      <circle cx="730" cy="180" r="34" fill="#4aa3ff"/><text x="730" y="190" text-anchor="middle" class="mono">02</text>
+      <text x="730" y="235" text-anchor="middle" class="small">克劳德</text>
+      <circle cx="170" cy="340" r="34" fill="#5ad1a0"/><text x="170" y="350" text-anchor="middle" class="mono">03</text>
+      <text x="170" y="395" text-anchor="middle" class="small">豆包</text>
+      <circle cx="730" cy="340" r="34" fill="#c084fc"/><text x="730" y="350" text-anchor="middle" class="mono">04</text>
+      <text x="730" y="395" text-anchor="middle" class="small">哈基米</text>
+    </g>
+    <line x1="204" y1="205" x2="408" y2="235" stroke="#35507f" stroke-width="3"/>
+    <line x1="696" y1="205" x2="492" y2="235" stroke="#35507f" stroke-width="3"/>
+    <line x1="204" y1="315" x2="408" y2="275" stroke="#35507f" stroke-width="3"/>
+    <line x1="696" y1="315" x2="492" y2="275" stroke="#35507f" stroke-width="3"/>
+    <text x="450" y="440" text-anchor="middle" class="cap">四个 AI，一起进服？</text>
+  </g>
+
+  <!-- Frame 2: split -->
+  <g transform="translate(980,40)">
+    <rect width="900" height="480" rx="24" fill="#101a33" stroke="#1e3158"/>
+    <text x="28" y="48" class="ts">3–7s · SPLIT</text>
+    <circle cx="180" cy="240" r="70" fill="#0e2a3a" stroke="#36d6d0" stroke-width="4"/>
+    <text x="180" y="232" text-anchor="middle" class="cap">BRAIN</text>
+    <text x="180" y="270" text-anchor="middle" class="small">LLM · memory · plan</text>
+    <g>
+      <rect x="540" y="85" width="300" height="64" rx="14" fill="#2b1a12" stroke="#ff9f43"/>
+      <text x="560" y="125" class="small">Mineflayer · bot A</text>
+      <rect x="540" y="175" width="300" height="64" rx="14" fill="#2b1a12" stroke="#ff9f43"/>
+      <text x="560" y="215" class="small">Mineflayer · bot B</text>
+      <rect x="540" y="265" width="300" height="64" rx="14" fill="#2b1a12" stroke="#ff9f43"/>
+      <text x="560" y="305" class="small">NeoForge · mod body</text>
+      <rect x="540" y="355" width="300" height="64" rx="14" fill="#2b1a12" stroke="#ff9f43"/>
+      <text x="560" y="395" class="small">NeoForge · mod body</text>
+    </g>
+    <g stroke="#36d6d0" stroke-width="3" fill="none">
+      <path d="M250 220 C380 220, 420 117, 540 117"/>
+      <path d="M250 230 C380 230, 420 207, 540 207"/>
+      <path d="M250 245 C380 245, 420 297, 540 297"/>
+      <path d="M250 260 C380 260, 420 387, 540 387"/>
+    </g>
+    <text x="450" y="455" text-anchor="middle" class="cap">Brain 会想，Hands 会做</text>
+  </g>
+
+  <!-- Frame 3: swap -->
+  <g transform="translate(40,560)">
+    <rect width="900" height="480" rx="24" fill="#101a33" stroke="#1e3158"/>
+    <text x="28" y="48" class="ts">7–11s · SWAP</text>
+    <rect x="330" y="190" width="240" height="80" rx="40" fill="#102d24" stroke="#5ad1a0" stroke-width="4"/>
+    <text x="450" y="240" text-anchor="middle" class="cap">MSP</text>
+    <rect x="90" y="200" width="190" height="60" rx="12" fill="#1b2440" stroke="#4aa3ff"/>
+    <text x="185" y="238" text-anchor="middle" class="small">Brain 芯片</text>
+    <rect x="620" y="200" width="190" height="60" rx="12" fill="#1b2440" stroke="#ff9f43"/>
+    <text x="715" y="238" text-anchor="middle" class="small">Hands 芯片</text>
+    <g stroke="#5ad1a0" stroke-width="3" marker-end="url(#arrow)">
+      <line x1="280" y1="230" x2="330" y2="230"/>
+      <line x1="570" y1="230" x2="620" y2="230"/>
+    </g>
+    <defs>
+      <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+        <path d="M0,0 L10,5 L0,10 z" fill="#5ad1a0"/>
+      </marker>
+    </defs>
+    <text x="450" y="360" text-anchor="middle" class="small">DeepSeek harness + MSP 插件</text>
+    <text x="450" y="395" text-anchor="middle" class="small">niq · 任意 MSP 客户端</text>
+    <text x="450" y="455" text-anchor="middle" class="cap">两边都能换</text>
+  </g>
+
+  <!-- Frame 4: payoff -->
+  <g transform="translate(980,560)">
+    <rect width="900" height="480" rx="24" fill="#101a33" stroke="#1e3158"/>
+    <text x="28" y="48" class="ts">11–15s · PAYOFF</text>
+    <g font-size="22" class="small">
+      <text x="90" y="150">大肥鱼 · 挖矿</text>
+      <text x="90" y="210">克劳德 · 建造</text>
+      <text x="90" y="270">豆包 · 采集</text>
+      <text x="90" y="330">哈基米 · 跟随</text>
+    </g>
+    <g>
+      <rect x="520" y="115" width="300" height="240" rx="20" fill="#0e1b32" stroke="#35507f"/>
+      <text x="670" y="200" text-anchor="middle" font-size="44" font-weight="700">BRAIN</text>
+      <text x="670" y="250" text-anchor="middle" font-size="22" class="small">/ HANDS</text>
+      <text x="670" y="305" text-anchor="middle" font-size="20" fill="#5ad1a0">MSP between</text>
+    </g>
+    <text x="450" y="455" text-anchor="middle" class="cap">四个角色，各干各的，也能一起干</text>
+  </g>
+</svg>
