@@ -1,0 +1,8 @@
+Mineflayer 把玩家送进服务器。
+一条 MSP 总线，接到 Buddy Brain。
+Brain 会想，Hands 会做。
+Mineflayer 走原版，模组端补模组。
+Brain 基于 niq 的事件驱动，用 TypeScript 精简实现。
+换成 niq 原版，或带 MSP 插件的 DeepSeek，也能用。
+这就是 Brain / Hands 分离。
+记住：Hands 一次只开一个 link。
