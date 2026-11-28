@@ -30,6 +30,47 @@
 - `blueprint` 工具：`list` / `info` / `build`；`build` 按 chunk 返回 Lua，用 `lua` 执行。
 - 分块数：小屋 6、集市 3、中屋 16、工坊 16（每块 <2500 字符，避免 tool-result 裁剪）。
 
+## 材料准备（当前能力 + 建议流程）
+
+**已有工具**：
+
+- `blueprint info <id>`：精确 BOM（`materials`，按最终方块计数）。
+- `buddy.inv.items()` / `buddy.inv.count(item)`：背包。
+- `buddy.scan.block(chest).details.storage.inventories[].items`：**不开箱**读仓库内容。
+- `buddy.container.take/put`：从仓库取/放。
+- `buddy.inv.craftable/craft`、`buddy.inv.smelt`、`buddy.stonecutter.cut`：合成/熔炼/切石。
+- `buddy.build.diff(cells)`：`materials`（还差的全部料）、`short_of`（背包不够的）、
+  `left/ready/dig/liquid`。这是开工前的权威预检。
+
+**建议流程**：
+
+1. **BOM**：Architect 选蓝图后先 `blueprint info`，拿到最终方块清单。
+2. **盘点**：`buddy.inv.items()` + 仓库箱子的 `scan.block`；Architect 记忆里的
+   `settlement-stock` 只能当线索，必须现场复核。
+3. **展开原料**：planks/log、stairs/slabs、glass/sand、stone bricks/stone、
+   bookshelf/books 等按配方展开；再算燃料（煤/木炭）。
+4. **缺口工单**：Buddy 建 `work`：
+   - `采集`（矿工）→ 原木/石头/砂/羊毛/矿；
+   - `合成`（Architect/Buddy）→ 木板/楼梯/半砖/玻璃/石砖；
+   - `运输`（矿工）→ 送到工地箱；
+   - 依赖：采集 → 合成 → 运输 → 建造。
+5. **预留**：工地箱/材料 claim，避免两个工程抢同一批料。
+6. **预检**：`buddy.build.diff` 的 `short_of` 为空再开第一块；否则先补料。
+7. **施工**：按 `blueprint build` 的 chunk 顺序；`place` 的 `short_of_material`
+   就是缺料回执，回到第 4 步。
+
+**实际 BOM 例子**（最终方块，未展开原料）：
+
+- `medium_house`：505 spruce_planks、215 spruce_stairs、285 stone_bricks、
+  179 spruce_log、112 spruce_trapdoor、73 fence_gate、63 slab、53 bookshelf。
+- `workshop`：345 spruce_planks、199 spruce_stairs、116 slab、102 stone_bricks、
+  95 stone_brick_stairs、62 glass_pane、416 grass_block（含地形）。
+- `small_house`：65 spruce_stairs、55 stripped_spruce_wood、19 planks、17 stone_bricks。
+- `market`：16 red_wool、12 fence_gate、12 mangrove_slab、10 banner、9 quartz_slab。
+
+**还没做**：自动 `blueprint materials/plan`（BOM→原料展开→工单）、库存聚合器、
+材料预留。现在需要 Architect 用 `lua` 自己对比 BOM 与背包/箱子；下一阶段再自动化。
+
 ## 原始调研（保留）
 
 > 先解决两个未知：**蓝图格式**和**现成蓝图来源**。以下是调研结论。
