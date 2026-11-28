@@ -64,6 +64,14 @@ test("BlueprintLibrary: agent-private first, shared fallback", (t) => {
   assert.match(built.lua, /buddy\.shape\.layer/);
   assert.match(built.lua, /x=10/);
   assert.match(built.lua, /minecraft:stone/);
+
+  const plan = lib.plan("small");
+  assert.equal(plan.id, "small");
+  assert.ok(Object.keys(plan.raw).length > 0);
+  const stock = lib.stockLua("small", [[1, 2, 3]]);
+  assert.match(stock.lua, /buddy\.inv\.items/);
+  assert.match(stock.lua, /buddy\.scan\.block/);
+  assert.match(stock.lua, /x=1,y=2,z=3/);
 });
 
 test("BlueprintLibrary: large blueprints are chunked under the tool-result cap", (t) => {

@@ -5,7 +5,7 @@
 
 ## 0. 一句话
 
-**像在一个方块世界的控制台里操作：深色、像素、硬边、分段条、物品栏；但所有图标、纹理、字体、Logo 都是原创或开放许可，不使用 Mojang 资产。**
+**像在一个方块世界的控制台里操作：默认深色，也可以切到日光的羊皮纸主题；像素、硬边、分段条、物品栏；但所有图标、纹理、字体、Logo 都是原创或开放许可，不使用 Mojang 资产。**
 
 ## 1. 原则
 
@@ -19,17 +19,26 @@
 
 ## 2. 色板
 
+两套主题共用同一组语义 token：默认「深井」深色，以及可切换的「日光」浅色。
+顶栏按钮在 `亮色 / 深色` 之间切换；选择写入 `localStorage["buddy.theme"]`，
+首次启动跟随系统 `prefers-color-scheme`。
+
+### 2.1 深色（默认）
+
 | Token | Hex | 用途 |
 |---|---|---|
 | `--bg-deep` | `#0B1110` | 窗口/画布背景 |
 | `--bg-panel` | `#0F1C17` | 面板/抽屉 |
 | `--bg-card` | `#12211B` | 卡片/输入框 |
 | `--bg-elevated` | `#162A23` | hover/选中 |
+| `--bg-head` | `#0C1813` | 面板标题/输入区 |
+| `--bg-sunken` | `#08110D` | 终端/日志/思考凹槽 |
 | `--border` | `#2A4A3D` | 常规边框 |
 | `--border-strong` | `#315A49` | 分区/焦点 |
 | `--text` | `#DCEBE1` | 主文字 |
 | `--text-muted` | `#8FB3A3` | 次要文字 |
 | `--text-dim` | `#5F7A6D` | 禁用/占位 |
+| `--text-error` | `#F0B6B4` | 错误文字 |
 | `--moss` | `#5FD08A` | 主强调/在线/成功 |
 | `--moss-dark` | `#3D8F68` | 主按钮 hover |
 | `--copper` | `#D6A35C` | 任务/工具/进行中 |
@@ -38,12 +47,43 @@
 | `--diamond` | `#5BC0DE` | 信息/链接 |
 | `--lapis` | `#4A6FA5` | 次要标签 |
 | `--bone` | `#E8E1D0` | 高亮文字/标题 |
+| `--bubble-owner` | `#10241A` | 主人消息气泡 |
+
+### 2.2 浅色（日光 / 羊皮纸）
+
+| Token | Hex | 用途 |
+|---|---|---|
+| `--bg-deep` | `#E9E2D0` | 窗口/画布背景（暖羊皮纸） |
+| `--bg-panel` | `#F6F1E3` | 面板/抽屉 |
+| `--bg-card` | `#FCF8EC` | 卡片/输入框 |
+| `--bg-elevated` | `#EDE4CE` | hover/选中 |
+| `--bg-head` | `#EFE7D3` | 面板标题/输入区 |
+| `--bg-sunken` | `#E0D6C0` | 终端/日志/思考凹槽 |
+| `--border` | `#C6B99C` | 常规边框 |
+| `--border-strong` | `#9A8A69` | 分区/焦点 |
+| `--text` | `#26261D` | 主文字（墨色） |
+| `--text-muted` | `#4C4938` | 次要文字 |
+| `--text-dim` | `#615B47` | 禁用/占位 |
+| `--text-error` | `#8F2B27` | 错误文字 |
+| `--moss` | `#256640` | 主强调/在线/成功 |
+| `--moss-dark` | `#1A4E30` | 主按钮 hover |
+| `--copper` | `#874D12` | 任务/工具/进行中 |
+| `--torch` | `#7A5600` | 提醒/警告 |
+| `--redstone` | `#A1332F` | 错误/危险/停止 |
+| `--diamond` | `#175B73` | 信息/链接 |
+| `--lapis` | `#3C5B99` | 次要标签 |
+| `--bone` | `#1E1E16` | 高亮文字/标题 |
+| `--bubble-owner` | `#E4F0DE` | 主人消息气泡 |
+| `--shadow-*` | `#B3A37F` | 浅色主题的硬阴影 |
 
 规则：
 
-- 背景永远深色；不要大面积纯白。
+- 深色是默认；浅色是「白天的控制台」，不是纯白极简 SaaS：画布是暖羊皮纸，字是墨色。
+- 两套主题共用 token 名；组件里不要写死 hex，新增颜色先加 token。
+- 浅色主题必须把强调色加深，保证在 `--bg-panel / --bg-card / --bg-sunken` 上对比度 ≥ 4.5:1。
 - 绿色是主强调；琥珀是任务；红色只给错误/危险/停止。
 - 状态不能只靠颜色：配图标/文字/纹理。
+- 扫描线/网格用 `--scan-a`、`--scan-b`、`--grid-line`；浅色下透明度略高，避免纹理消失。
 
 ## 3. 字体
 
@@ -66,7 +106,7 @@
 - 基础网格 **4px**；间距用 4/8/12/16/24。
 - 面板圆角 **0–2px**；不要 12px 大圆角。
 - 边框 **2px** 实线；内部再用 1px 深色描边制造“石块”层次。
-- 阴影用 **硬阴影**（`box-shadow: 4px 4px 0 #000`）或内阴影，不用高斯模糊。
+- 阴影用 **硬阴影**（深色 `4px 4px 0 #000` / 浅色 `4px 4px 0 #B3A37F`）或内阴影，不用高斯模糊。
 - 分割线用 2px 虚线/点线，像地图/终端。
 - 背景可用 8×8 或 16×16 的 CSS dither 图案；不要铺满高对比噪点。
 
@@ -83,6 +123,14 @@
 
 - 像物品栏的 tab：上缘凸起，选中 tab 与面板同色。
 - 用于：Chat / Plans / Tools / Body / Tasks / Events / Settings。
+
+### 主题切换
+
+- 顶栏右侧一个普通按钮：像素太阳/月亮图标 + 2 字标签。
+- 标签写「目标主题」：深色时显示 `亮色`，浅色时显示 `深色`；`aria-label` 写完整动作。
+- 立即切换，不做渐变；选择持久化，首次启动跟随系统。
+- 图标用 SVG 方块/圆弧 + `shape-rendering: crispEdges`，不引入 emoji 字体。
+- 切换时同步 `<meta name="theme-color">`，WebView/浏览器边框跟着变。
 
 ### 分段条
 
@@ -167,22 +215,63 @@
 
 ```css
 :root {
+  color-scheme: dark;
   --bg-deep: #0b1110;
   --bg-panel: #0f1c17;
   --bg-card: #12211b;
+  --bg-elevated: #162a23;
+  --bg-head: #0c1813;
+  --bg-sunken: #08110d;
   --border: #2a4a3d;
   --border-strong: #315a49;
   --text: #dcebe1;
   --text-muted: #8fb3a3;
+  --text-dim: #5f7a6d;
+  --text-error: #f0b6b4;
   --moss: #5fd08a;
+  --moss-dark: #3d8f68;
   --copper: #d6a35c;
   --torch: #f2c14e;
   --redstone: #d9534f;
   --diamond: #5bc0de;
+  --lapis: #4a6fa5;
+  --bone: #e8e1d0;
+  --bubble-owner: #10241a;
+  --ring-ink: #000;
   --font-pixel: "Silkscreen", "Fusion Pixel 12px", monospace;
   --font-body: "IBM Plex Mono", "Noto Sans SC", monospace;
   --shadow-hard: 4px 4px 0 #000;
+  --shadow-soft: 2px 2px 0 #000;
   --radius: 2px;
+}
+
+/* Light: same token names, warm paper, deepened accents. */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg-deep: #e9e2d0;
+  --bg-panel: #f6f1e3;
+  --bg-card: #fcf8ec;
+  --bg-elevated: #ede4ce;
+  --bg-head: #efe7d3;
+  --bg-sunken: #e0d6c0;
+  --border: #c6b99c;
+  --border-strong: #9a8a69;
+  --text: #26261d;
+  --text-muted: #4c4938;
+  --text-dim: #615b47;
+  --text-error: #8f2b27;
+  --moss: #256640;
+  --moss-dark: #1a4e30;
+  --copper: #874d12;
+  --torch: #7a5600;
+  --redstone: #a1332f;
+  --diamond: #175b73;
+  --lapis: #3c5b99;
+  --bone: #1e1e16;
+  --bubble-owner: #e4f0de;
+  --ring-ink: rgba(38, 38, 29, 0.35);
+  --shadow-hard: 4px 4px 0 #b3a37f;
+  --shadow-soft: 2px 2px 0 #b3a37f;
 }
 
 .panel {
@@ -195,7 +284,7 @@
 .btn {
   border: 2px solid var(--border-strong);
   background: var(--bg-card);
-  box-shadow: 2px 2px 0 #000;
+  box-shadow: var(--shadow-soft);
   padding: 6px 10px;
   font-family: var(--font-body);
 }
@@ -234,6 +323,11 @@
 
 ![Buddy UI preview](docs/ui-preview.png)
 
+浅色「日光」主题（demo runtime；顶栏切换后立即生效并持久化）：
+
+![Buddy UI light preview](docs/ui-preview-light.png)
+
+- 主题切换：顶栏右侧 `深色 / 亮色` 按钮；首次启动跟随系统，之后记住选择。
 - 更多截图：[`docs/gallery/index.html`](docs/gallery/index.html)
 - 代码：`apps/desktop`（React 19 + Tauri 2）、`apps/runtime`（HTTP + SSE）。
 - 图标：`apps/desktop/src-tauri/icons/`，原创像素图，无 Mojang 资产。

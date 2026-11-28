@@ -68,8 +68,13 @@
 - `small_house`：65 spruce_stairs、55 stripped_spruce_wood、19 planks、17 stone_bricks。
 - `market`：16 red_wool、12 fence_gate、12 mangrove_slab、10 banner、9 quartz_slab。
 
-**还没做**：自动 `blueprint materials/plan`（BOM→原料展开→工单）、库存聚合器、
-材料预留。现在需要 Architect 用 `lua` 自己对比 BOM 与背包/箱子；下一阶段再自动化。
+**已接上**：
+
+- `blueprint plan <id>`：`raw`（原料）、`craft`（中间件）、`suggested_work`
+  （gather/craft/haul/build 四条建议），BOM→原料展开已自动。
+- `blueprint stock <id> chests`：生成一段 Lua，盘点背包 + 指定箱子，
+  返回 `short`（还缺的最终方块）和 `have`；用 `lua` 执行。
+- 仍需手工：把 `suggested_work` 变成 `work` 工单、材料预留/claim；下一步再做。
 
 ## 原始调研（保留）
 

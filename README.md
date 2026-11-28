@@ -8,7 +8,7 @@ TypeScript brain for Buddy — an external agent runtime for Minecraft companion
 - Screenshot gallery: [`docs/gallery/index.html`](docs/gallery/index.html) · [PNG poster](docs/gallery/buddy-gallery.png)
 - Worker diagrams: [`docs/workers/`](docs/workers/)
 - UI style: [`design.md`](design.md)
-- UI preview: [`docs/ui-preview.png`](docs/ui-preview.png)
+- UI preview: [`docs/ui-preview.png`](docs/ui-preview.png) · light theme: [`docs/ui-preview-light.png`](docs/ui-preview-light.png)
 
 The Minecraft body stays in the Java/NeoForge `buddy-work` mod; this repo drives it over MSP.
 

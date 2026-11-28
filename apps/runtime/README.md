@@ -96,7 +96,7 @@ pnpm --filter @buddy/runtime start
 agent list | profile | team | send(to,text,intent,refs,reply_to,wake)
 work  list | get | post | assign | claim | start | update | block | complete | fail |
       release | claim_area | renew_area | release_area | claims
-blueprint list | info | build   # only for designer agents (Architect)
+blueprint list | info | plan | stock | build   # only for designer agents (Architect)
 ```
 
 `work update` 可以重写 `title`/`description`（leader 可改任意工单）；工单描述只写目标、范围、

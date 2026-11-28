@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { ToolDef } from "@buddy/llm";
+import { planMaterials } from "./materials.ts";
 
 export interface BlueprintInfo {
   id: string;
@@ -110,6 +111,94 @@ export class BlueprintLibrary {
       mc_version: doc.provenance?.mc_version,
       suspects: doc.validation?.suspect_blocks ?? [],
       dropped: doc.validation?.dropped ?? {},
+    };
+  }
+
+  plan(id: string): {
+    id: string;
+    name: string;
+    chunks: number;
+    raw: Record<string, number>;
+    craft: Record<string, number>;
+    suggested_work: string[];
+    notes: string[];
+  } {
+    const doc = this.load(id);
+    const chunks = this.planChunks(doc).length;
+    const plan = planMaterials(doc.materials);
+    const top = (items: Record<string, number>, n: number): string =>
+      Object.entries(items)
+        .slice(0, n)
+        .map(([item, count]) => `${item.replace(/^minecraft:/, "")} ${count}`)
+        .join(", ");
+    return {
+      id: doc.id,
+      name: doc.name,
+      chunks,
+      raw: plan.raw,
+      craft: plan.craft,
+      suggested_work: [
+        `gather: ${top(plan.raw, 8) || "nothing"}`,
+        `craft: ${top(plan.craft, 8) || "nothing"}`,
+        "haul: all final blocks to the site chest",
+        `build: ${doc.id} chunks 1..${chunks}`,
+      ],
+      notes: plan.notes,
+    };
+  }
+
+  /**
+   * A Lua stock audit: inventory + the chest cells you pass. It compares the
+   * final-block BOM and returns `short` (still missing) and `have`.
+   */
+  stockLua(
+    id: string,
+    chests: Array<[number, number, number]>,
+  ): { id: string; lua: string; materials: number; chests: number } {
+    const doc = this.load(id);
+    const need = Object.entries(doc.materials)
+      .map(([state, count]) => {
+        const base = state.split("[", 1)[0].replace(/^minecraft:/, "");
+        return `${base}=${count}`;
+      })
+      .join(";");
+    const chestCells = chests
+      .slice(0, 32)
+      .map(([x, y, z]) => `{x=${Math.trunc(x)},y=${Math.trunc(y)},z=${Math.trunc(z)}}`)
+      .join(",");
+    const lua = [
+      "do",
+      `  local need = {}`,
+      `  for item, n in string.gmatch(${JSON.stringify(need)}, "([^=;]+)=(%d+)") do`,
+      `    need["minecraft:" .. item] = tonumber(n)`,
+      `  end`,
+      `  local have = {}`,
+      `  local function add(item, count)`,
+      `    if item and count then have[item] = (have[item] or 0) + count end`,
+      `  end`,
+      `  for _, s in ipairs(buddy.inv.items()) do add(s.item, s.count) end`,
+      `  for _, p in ipairs({${chestCells}}) do`,
+      `    local ok, b = pcall(buddy.scan.block, p)`,
+      `    local storage = ok and b and b.details and b.details.storage`,
+      `    if storage and storage.inventories then`,
+      `      for _, inv in ipairs(storage.inventories) do`,
+      `        for _, it in ipairs(inv.items or {}) do add(it.item, it.count) end`,
+      `      end`,
+      `    end`,
+      `  end`,
+      `  local short = {}`,
+      `  for item, n in pairs(need) do`,
+      `    local gap = n - (have[item] or 0)`,
+      `    if gap > 0 then short[item] = gap end`,
+      `  end`,
+      `  return { short = short, have = have, need = need }`,
+      "end",
+    ].join("\n");
+    return {
+      id: doc.id,
+      lua,
+      materials: Object.keys(doc.materials).length,
+      chests: chests.length,
     };
   }
 
@@ -281,17 +370,32 @@ export function blueprintToolDef(): ToolDef {
     name: "blueprint",
     description:
       "Your prefab blueprint library. list -> ids/sizes; info(id) -> materials/chunks; " +
-      "build(id,x,y,z,chunk?) -> a Lua program for one layer range. Run that program with the lua tool; " +
-      "for chunks > 1, call build again with the next chunk. Origin is the min corner at ground level; front is +z.",
+      "plan(id) -> raw materials + crafting steps + work hints; stock(id,chests?) -> a Lua audit " +
+      "for inventory + chest cells; build(id,x,y,z,chunk?) -> a Lua program for one layer range. " +
+      "Run generated Lua with the lua tool; for chunks > 1, call build again with the next chunk. " +
+      "Origin is the min corner at ground level; front is +z.",
     parameters: {
       type: "object",
       properties: {
-        command: { type: "string", enum: ["list", "info", "build"] },
+        command: {
+          type: "string",
+          enum: ["list", "info", "plan", "stock", "build"],
+        },
         id: { type: "string" },
         x: { type: "integer" },
         y: { type: "integer" },
         z: { type: "integer" },
         chunk: { type: "integer", minimum: 1 },
+        chests: {
+          type: "array",
+          items: {
+            type: "array",
+            items: { type: "integer" },
+            minItems: 3,
+            maxItems: 3,
+          },
+          maxItems: 32,
+        },
       },
       required: ["command"],
       additionalProperties: false,

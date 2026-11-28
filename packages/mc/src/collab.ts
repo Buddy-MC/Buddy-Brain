@@ -506,6 +506,15 @@ export class Collaboration {
     }
     const id = String(args.id ?? "");
     if (command === "info") return lib.info(id);
+    if (command === "plan") return lib.plan(id);
+    if (command === "stock") {
+      const chests = Array.isArray(args.chests)
+        ? (args.chests as unknown[])
+            .filter((v): v is number[] => Array.isArray(v) && v.length === 3)
+            .map((v) => [Number(v[0]), Number(v[1]), Number(v[2])] as [number, number, number])
+        : [];
+      return lib.stockLua(id, chests);
+    }
     if (command === "build") {
       const built = lib.build(
         id,

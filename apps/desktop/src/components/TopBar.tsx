@@ -107,22 +107,22 @@ function ThemeIcon({ theme }: { theme: Theme }) {
   return (
     <svg
       className="theme-icon"
-      viewBox="0 0 16 16"
+      viewBox="0 0 24 24"
       aria-hidden="true"
       focusable="false"
       shapeRendering="crispEdges"
     >
       {theme === "dark" ? (
-        // Sun: eight rays around a square core — a daylight block.
+        // Sun: four chunky rays around a square core — a daylight block.
         <path
           fill="currentColor"
-          d="M6 1h4v2H6zM6 13h4v2H6zM1 6h2v4H1zM13 6h2v4h-2zM3 3h2v2H3zM11 3h2v2h-2zM3 11h2v2H3zM11 11h2v2h-2zM5 5h6v6H5z"
+          d="M9 1h6v3H9zM9 20h6v3H9zM1 9h3v6H1zM20 9h3v6h-3zM7 7h10v10H7z"
         />
       ) : (
-        // Moon: a blocky crescent for the night setting.
+        // Moon: a pixelated crescent for the night setting.
         <path
           fill="currentColor"
-          d="M9 1h4v2h2v3h1v4h-1v3h-2v2H9v-2h2v-1h1V9h1V7h-1V5h-1V3H9z"
+          d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"
         />
       )}
     </svg>

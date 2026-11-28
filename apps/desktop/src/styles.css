@@ -87,22 +87,22 @@
   --line-faint-2: #ddd3bd;
 
   --text: #26261d;
-  --text-muted: #55523f;
-  --text-dim: #69624c;
+  --text-muted: #4c4938;
+  --text-dim: #615b47;
   --text-error: #8f2b27;
   --bone: #1e1e16;
 
-  --moss: #276b43;
+  --moss: #256640;
   --moss-dark: #1a4e30;
-  --copper: #8f5316;
-  --torch: #866000;
-  --redstone: #b23a36;
-  --diamond: #1c6c86;
+  --copper: #874d12;
+  --torch: #7a5600;
+  --redstone: #a1332f;
+  --diamond: #175b73;
   --lapis: #3c5b99;
 
   --bubble-owner: #e4f0de;
   --unread-text: #fcf8ec;
-  --selection-bg: #276b43;
+  --selection-bg: #256640;
   --selection-text: #fcf8ec;
   --ring-ink: rgba(38, 38, 29, 0.35);
   --avatar-border-l: 42%;
@@ -467,9 +467,9 @@ button:disabled {
 }
 
 .theme-icon {
-  width: 14px;
-  height: 14px;
-  flex: 0 0 14px;
+  width: 15px;
+  height: 15px;
+  flex: 0 0 15px;
 }
 
 /* ── roster ────────────────────────────────────────────────────────── */
