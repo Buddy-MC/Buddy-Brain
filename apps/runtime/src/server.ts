@@ -362,10 +362,10 @@ export class Runtime {
       if (req.method === "POST" && path === "/api/buddies") {
         const body = await readJson(req);
         const name = typeof body.name === "string" ? body.name.trim() : "";
-        if (!/^[A-Za-z0-9_]{3,16}$/.test(name)) {
+        if (!/^[\p{L}\p{N}_]{1,16}$/u.test(name)) {
           throw new HttpError(
             400,
-            "name must be 3-16 letters, digits or underscore",
+            "name must be 1-16 letters, digits, Chinese characters or underscore",
           );
         }
         const result = await this.opts.link.call(
@@ -548,7 +548,7 @@ export class Runtime {
   // ── state ──────────────────────────────────────────────────────────────
 
   private health(): Record<string, unknown> {
-    const connected = this.opts.link.connections().includes("buddy");
+    const connected = this.opts.link.connections().length > 0;
     return {
       ok: true,
       connected,
