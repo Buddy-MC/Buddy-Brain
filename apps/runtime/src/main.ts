@@ -64,6 +64,8 @@ async function main(): Promise<void> {
   const link = new MspLink({
     nodesDir: config.nodesDir,
     endpoint,
+    nodeId: config.mspNodeId,
+    peerId: config.mspPeerId,
   });
   await link.start();
 

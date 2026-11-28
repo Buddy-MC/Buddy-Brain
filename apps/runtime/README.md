@@ -34,7 +34,9 @@ pnpm --filter @buddy/runtime start
     "compactAtTokens": 800000,
     "keepRecentMessages": 8,
     "maxToolResultChars": 4000,
-    "planAheadMs": 0
+    "planAheadMs": 0,
+    "mspNodeId": "buddy-brain",
+    "mspPeerId": "buddy"
   },
   "provider": {
     "apiKey": "${DEEPSEEK_API_KEY}",
@@ -49,6 +51,19 @@ pnpm --filter @buddy/runtime start
 `planAheadMs` 是“身体动作跑了多久后开一轮规划”的阈值（毫秒）：**0 = 关闭（默认）**；
 大于 0 时，每个超过阈值的 `lua` 动作会多一次 LLM 规划轮，建议只在确实需要提前想下一步时
 设成 `30000` 以上。环境变量 `BUDDY_PLAN_AHEAD_MS`、CLI `--plan-ahead-ms` 可覆盖。
+
+**多个 MSP 节点**：`mspNodeId` 是 runtime 自己的节点 id，必须在一台机器/共享
+`~/.msp/nodes` 内唯一（例如 `brain-a`、`brain-b`）。`mspPeerId` 是身体端 node id 的
+**前缀**（默认 `buddy`），匹配 `buddy` 或 `buddy-*`。
+
+模组端 `msp_node.json` 的 `auto_suffix` 默认 `true`：启动时把 `node_id`（默认 `buddy`）
+变成 `buddy-<8位随机>`，避免同时开两个模组时 presence/HELLO 串号；内部 companion UUID、
+任务、claim 不受影响。要固定 id 就设 `"auto_suffix": false` 并自己保证唯一。
+
+两个模组对应两个 direct endpoint 时，各自 runtime 用默认 `--msp-peer-id buddy` 即可；
+如果靠 discovery 同时看到两个 `buddy-*`，请给每个 runtime 独立的 `nodes_dir` 或显式
+endpoint，避免一个 link 选错 peer。**多个 agent 共用一个身体端点时不需要拆 node id**——
+MSP 用 companion UUID 区分角色；只有多个身体/客户端进程才需要。
 
 默认模型是 `deepseek-flash`（V4.1-Flash，1M context）。压缩阈值默认
 `800000` prompt tokens（1M 的 ~80%）。不要调太低：DeepSeek 前缀缓存命中

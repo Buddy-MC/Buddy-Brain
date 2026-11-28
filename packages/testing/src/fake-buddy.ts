@@ -44,6 +44,8 @@ export interface FakeTaskSnapshot {
 
 export interface FakeBuddyOptions {
   nodesDir: string;
+  /** MSP node id (default "buddy"); use buddy-a/buddy-b for multi-node tests. */
+  nodeId?: string;
   host?: string;
   port?: number;
   claimToken?: string;
@@ -189,7 +191,7 @@ export class FakeBuddy {
       this.companions.set(c.companion, { ...c });
     }
 
-    this.node = new MSPNode("buddy", {
+    this.node = new MSPNode(opts.nodeId ?? "buddy", {
       nodesDir: this.nodesDir,
       host: opts.host ?? "127.0.0.1",
       port: opts.port ?? 0,

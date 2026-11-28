@@ -9,6 +9,8 @@ export interface MspLinkOptions {
   host?: string;
   port?: number;
   nodeId?: string;
+  /** The MSP node id of the body/mod endpoint (default "buddy"). */
+  peerId?: string;
   connectPolicy?: "eager" | "lazy";
   /** Optional direct dial fallback; discovery still works. */
   endpoint?: { host: string; port: number };
@@ -35,6 +37,8 @@ type LinkHandler = () => void | Promise<void>;
 export class MspLink {
   private node: MSPNode;
   private readonly opts: MspLinkOptions;
+  private readonly peerId: string;
+  private connectedPeerId: string | null = null;
   private readonly globalHandlers = new Set<SignalHandler>();
   private readonly companionHandlers = new Map<string, Set<SignalHandler>>();
   private readonly reconnectHandlers = new Set<LinkHandler>();
@@ -49,6 +53,7 @@ export class MspLink {
 
   constructor(opts: MspLinkOptions) {
     this.opts = opts;
+    this.peerId = opts.peerId ?? "buddy";
     this.node = this.createNode();
   }
 
@@ -103,7 +108,7 @@ export class MspLink {
     args: Record<string, unknown> = {},
     timeoutMs = 10_000,
   ): Promise<unknown> {
-    const result = await this.node.call("buddy", tool, args, timeoutMs);
+    const result = await this.node.call(this.connectedPeerId ?? this.peerId, tool, args, timeoutMs);
     if (result.is_error) {
       throw new Error(`${tool}: ${result.error ?? "unknown error"}`);
     }
@@ -137,18 +142,20 @@ export class MspLink {
     });
     node.on("buddy.**", (sig) => this.route(sig));
     node.protocol.onPeerConnected = (peerId) => {
-      if (peerId !== "buddy" || node !== this.node) return;
+      if (!this.matchesPeer(peerId) || node !== this.node) return;
+      this.connectedPeerId = peerId;
       this.handleConnected();
     };
     node.protocol.onPeerDisconnected = (peerId) => {
-      if (peerId !== "buddy" || node !== this.node) return;
+      if (!this.matchesPeer(peerId) || node !== this.node) return;
+      if (this.connectedPeerId === peerId) this.connectedPeerId = null;
       this.handleDisconnect();
     };
     return node;
   }
 
   private async tryDial(): Promise<boolean> {
-    if (this.connected || this.node.connections().includes("buddy")) {
+    if (this.connected || this.hasPeer()) {
       return true;
     }
     if (!this.opts.endpoint) {
@@ -167,10 +174,18 @@ export class MspLink {
   private async waitForBuddyQuiet(timeoutMs: number): Promise<boolean> {
     const end = Date.now() + timeoutMs;
     while (Date.now() < end) {
-      if (this.node.connections().includes("buddy")) return true;
+      if (this.hasPeer()) return true;
       await sleep(25);
     }
-    return this.node.connections().includes("buddy");
+    return this.hasPeer();
+  }
+
+  private matchesPeer(id: string): boolean {
+    return id === this.peerId || id.startsWith(`${this.peerId}-`);
+  }
+
+  private hasPeer(): boolean {
+    return this.node.connections().some((id) => this.matchesPeer(id));
   }
 
   private handleConnected(): void {
@@ -222,6 +237,7 @@ export class MspLink {
     try {
       // Fresh node: the old transport/listener may be in an unknown state.
       this.node.stop();
+      this.connectedPeerId = null;
       this.node = this.createNode();
       await this.node.start();
       if (await this.tryDial()) return;

@@ -15,6 +15,10 @@ export interface RuntimeConfig {
   keepRecentMessages: number;
   maxToolResultChars: number;
   planAheadMs: number;
+  /** This runtime's MSP node id (unique per runtime on a shared nodes dir). */
+  mspNodeId: string;
+  /** The body endpoint's MSP node id (mod config `node_id`). */
+  mspPeerId: string;
   fakeBody: boolean;
   fakeProvider: boolean;
   configPath: string;
@@ -31,6 +35,8 @@ interface FileConfig {
     keepRecentMessages?: number;
     maxToolResultChars?: number;
     planAheadMs?: number;
+    mspNodeId?: string;
+    mspPeerId?: string;
   };
   provider?: {
     apiKey?: string;
@@ -124,6 +130,19 @@ export async function loadConfig(argv: string[]): Promise<RuntimeConfig> {
     0,
   );
 
+  const mspNodeId =
+    args.mspNodeId ??
+    process.env.BUDDY_MSP_NODE_ID ??
+    expand(runtime.mspNodeId) ??
+    "buddy-brain";
+  const mspPeerId =
+    args.mspPeerId ??
+    process.env.BUDDY_MSP_PEER_ID ??
+    expand(runtime.mspPeerId) ??
+    "buddy";
+  assertNodeId("mspNodeId", mspNodeId);
+  assertNodeId("mspPeerId", mspPeerId);
+
   parseEndpoint(endpoint);
 
   return {
@@ -139,12 +158,22 @@ export async function loadConfig(argv: string[]): Promise<RuntimeConfig> {
     keepRecentMessages,
     maxToolResultChars,
     planAheadMs,
+    mspNodeId,
+    mspPeerId,
     fakeBody:
       args.fakeBody || truthy(process.env.BUDDY_FAKE_BODY),
     fakeProvider:
       args.fakeProvider || truthy(process.env.BUDDY_FAKE_PROVIDER),
     configPath,
   };
+}
+
+function assertNodeId(name: string, value: string): void {
+  if (!/^[a-z0-9_-]+$/.test(value)) {
+    throw new Error(
+      `${name} must match [a-z0-9_-]+ (got '${value}'); use suffixes like buddy-a`,
+    );
+  }
 }
 
 export function parseEndpoint(value: string): { host: string; port: number } {
@@ -170,6 +199,8 @@ interface Args {
   keepRecentMessages?: number;
   maxToolResultChars?: number;
   planAheadMs?: number;
+  mspNodeId?: string;
+  mspPeerId?: string;
   fakeBody: boolean;
   fakeProvider: boolean;
 }
@@ -219,6 +250,12 @@ function parseArgs(argv: string[]): Args {
         break;
       case "--plan-ahead-ms":
         out.planAheadMs = int(value(), 0);
+        break;
+      case "--msp-node-id":
+        out.mspNodeId = value();
+        break;
+      case "--msp-peer-id":
+        out.mspPeerId = value();
         break;
       case "--fake-body":
         out.fakeBody = true;
