@@ -1,0 +1,3134 @@
+[
+  {
+    "sample": "01c6964bcbf4_townhall",
+    "format": "blueprint-json",
+    "palette": 35,
+    "air": ".",
+    "size": [
+      13,
+      13,
+      21
+    ],
+    "solid_cells": 860,
+    "y_range": [
+      0,
+      12
+    ],
+    "palette_size": 35,
+    "parts": {
+      "foundation": {
+        "bbox": [
+          0,
+          0,
+          0,
+          12,
+          1,
+          20
+        ],
+        "cells": 370,
+        "blocks": {
+          "grass_block": 177,
+          "polished_andesite": 59,
+          "dirt": 33,
+          "short_grass": 22,
+          "red_carpet": 15,
+          "oak_leaves": 14,
+          "polished_andesite_stairs": 11,
+          "stripped_oak_log": 11,
+          "gravel": 9,
+          "oak_planks": 7,
+          "stone_button": 4,
+          "dandelion": 2
+        }
+      },
+      "walls": {
+        "bbox": [
+          0,
+          0,
+          0,
+          12,
+          0,
+          20
+        ],
+        "cells": 273,
+        "top_course": 0,
+        "footprint": [
+          0,
+          0,
+          0,
+          12,
+          0,
+          20
+        ],
+        "blocks": {
+          "grass_block": 177,
+          "polished_andesite": 54,
+          "dirt": 33,
+          "gravel": 9
+        }
+      },
+      "roof": {
+        "bbox": [
+          1,
+          1,
+          3,
+          10,
+          10,
+          15
+        ],
+        "cells": 175,
+        "base_y": 1,
+        "layers": [
+          {
+            "y": 1,
+            "cells": 11,
+            "extent": [
+              3,
+              6,
+              9,
+              15
+            ],
+            "blocks": {
+              "polished_andesite_stairs": 11
+            }
+          },
+          {
+            "y": 2,
+            "cells": 1,
+            "extent": [
+              8,
+              5,
+              8,
+              5
+            ],
+            "blocks": {
+              "polished_andesite_stairs": 1
+            }
+          },
+          {
+            "y": 3,
+            "cells": 18,
+            "extent": [
+              2,
+              4,
+              10,
+              13
+            ],
+            "blocks": {
+              "polished_andesite_slab": 15,
+              "oak_slab": 2,
+              "polished_andesite_stairs": 1
+            }
+          },
+          {
+            "y": 4,
+            "cells": 8,
+            "extent": [
+              3,
+              3,
+              9,
+              14
+            ],
+            "blocks": {
+              "oak_slab": 4,
+              "polished_andesite_slab": 2,
+              "polished_andesite_stairs": 2
+            }
+          },
+          {
+            "y": 5,
+            "cells": 46,
+            "extent": [
+              2,
+              3,
+              10,
+              13
+            ],
+            "blocks": {
+              "oak_slab": 46
+            }
+          },
+          {
+            "y": 6,
+            "cells": 15,
+            "extent": [
+              4,
+              3,
+              8,
+              13
+            ],
+            "blocks": {
+              "oak_slab": 15
+            }
+          },
+          {
+            "y": 7,
+            "cells": 13,
+            "extent": [
+              2,
+              5,
+              8,
+              13
+            ],
+            "blocks": {
+              "stone_slab": 11,
+              "polished_andesite_slab": 1,
+              "oak_slab": 1
+            }
+          },
+          {
+            "y": 8,
+            "cells": 30,
+            "extent": [
+              3,
+              5,
+              9,
+              12
+            ],
+            "blocks": {
+              "polished_andesite_slab": 17,
+              "oak_stairs": 13
+            }
+          },
+          {
+            "y": 9,
+            "cells": 24,
+            "extent": [
+              1,
+              5,
+              8,
+              12
+            ],
+            "blocks": {
+              "oak_slab": 14,
+              "stone_slab": 10
+            }
+          },
+          {
+            "y": 10,
+            "cells": 9,
+            "extent": [
+              2,
+              6,
+              8,
+              9
+            ],
+            "blocks": {
+              "spruce_slab": 5,
+              "polished_andesite_stairs": 4
+            }
+          }
+        ],
+        "blocks": {
+          "oak_slab": 82,
+          "polished_andesite_slab": 35,
+          "stone_slab": 21,
+          "polished_andesite_stairs": 19,
+          "oak_stairs": 13,
+          "spruce_slab": 5
+        }
+      },
+      "eaves": {
+        "cells": 0,
+        "bbox": null,
+        "overhang_x": 0,
+        "blocks": {}
+      },
+      "windows": [],
+      "doors": [],
+      "interior": {
+        "cells": 71,
+        "bbox": [
+          1,
+          1,
+          2,
+          11,
+          12,
+          18
+        ],
+        "blocks": {
+          "oak_wall_sign": 26,
+          "stone_button": 18,
+          "oak_button": 10,
+          "lantern": 7,
+          "smoker": 2,
+          "blast_furnace": 2,
+          "chest": 2,
+          "red_bed": 2,
+          "crafting_table": 1,
+          "campfire": 1
+        }
+      }
+    }
+  },
+  {
+    "sample": "028b8522b74b_Smil3y%20House",
+    "error": "blueprint: Expecting value: line 1 column 1 (char 0)"
+  },
+  {
+    "sample": "0c2643921f6b_Two%20Storey%20Warped%20House",
+    "error": "blueprint: Expecting value: line 1 column 1 (char 0)"
+  },
+  {
+    "sample": "0c3c76dec07b_House",
+    "format": "blueprint-json",
+    "palette": 32,
+    "air": ".",
+    "size": [
+      11,
+      13,
+      10
+    ],
+    "solid_cells": 459,
+    "y_range": [
+      0,
+      11
+    ],
+    "palette_size": 32,
+    "parts": {
+      "foundation": {
+        "bbox": [
+          0,
+          0,
+          0,
+          10,
+          1,
+          9
+        ],
+        "cells": 170,
+        "blocks": {
+          "birch_planks": 54,
+          "dirt": 41,
+          "grass_block": 27,
+          "stripped_oak_log": 24,
+          "light_blue_concrete": 3,
+          "stone": 3,
+          "redstone_wire": 3,
+          "chest": 2,
+          "vine": 2,
+          "furnace": 2,
+          "gray_bed": 2,
+          "oxeye_daisy": 2
+        }
+      },
+      "walls": {
+        "bbox": [
+          0,
+          0,
+          0,
+          10,
+          6,
+          9
+        ],
+        "cells": 279,
+        "top_course": 6,
+        "footprint": [
+          3,
+          6,
+          0,
+          7,
+          6,
+          9
+        ],
+        "blocks": {
+          "stripped_oak_log": 88,
+          "birch_planks": 54,
+          "dirt": 48,
+          "cobblestone": 39,
+          "grass_block": 33,
+          "light_blue_concrete": 6,
+          "glass_pane": 3,
+          "stone": 3,
+          "oak_planks": 2,
+          "moss_carpet": 1,
+          "oak_log": 1,
+          "cobbled_deepslate": 1
+        }
+      },
+      "roof": {
+        "bbox": [
+          3,
+          7,
+          0,
+          7,
+          8,
+          9
+        ],
+        "cells": 45,
+        "base_y": 7,
+        "layers": [
+          {
+            "y": 7,
+            "cells": 23,
+            "extent": [
+              3,
+              0,
+              7,
+              9
+            ],
+            "blocks": {
+              "cobblestone_stairs": 23
+            }
+          },
+          {
+            "y": 8,
+            "cells": 22,
+            "extent": [
+              4,
+              0,
+              6,
+              9
+            ],
+            "blocks": {
+              "cobblestone_stairs": 22
+            }
+          }
+        ],
+        "blocks": {
+          "cobblestone_stairs": 45
+        }
+      },
+      "eaves": {
+        "cells": 0,
+        "bbox": null,
+        "overhang_x": 0,
+        "blocks": {}
+      },
+      "windows": [
+        {
+          "bbox": [
+            5,
+            4,
+            8,
+            5,
+            6,
+            8
+          ],
+          "cells": 3,
+          "blocks": {
+            "glass_pane": 3
+          }
+        }
+      ],
+      "doors": [
+        {
+          "bbox": [
+            2,
+            11,
+            1,
+            4,
+            11,
+            3
+          ],
+          "cells": 4,
+          "blocks": {
+            "oak_trapdoor": 4
+          }
+        }
+      ],
+      "interior": {
+        "cells": 24,
+        "bbox": [
+          2,
+          0,
+          1,
+          8,
+          11,
+          9
+        ],
+        "blocks": {
+          "oak_trapdoor": 4,
+          "redstone_wire": 3,
+          "furnace": 3,
+          "oak_wall_sign": 2,
+          "gray_bed": 2,
+          "chest": 2,
+          "light_blue_bed": 2,
+          "bell": 1,
+          "lantern": 1,
+          "crafting_table": 1,
+          "smoker": 1,
+          "campfire": 1
+        }
+      }
+    }
+  },
+  {
+    "sample": "0ISXocsoiY-Village_Wall_Gate_Single",
+    "format": "blueprint-json",
+    "palette": 11,
+    "air": ".",
+    "size": [
+      7,
+      7,
+      7
+    ],
+    "solid_cells": 161,
+    "y_range": [
+      0,
+      6
+    ],
+    "palette_size": 11,
+    "parts": {
+      "foundation": {
+        "bbox": [
+          0,
+          0,
+          0,
+          6,
+          1,
+          6
+        ],
+        "cells": 73,
+        "blocks": {
+          "dirt": 18,
+          "grass_block": 16,
+          "stripped_spruce_log": 11,
+          "cobblestone": 8,
+          "spruce_trapdoor": 8,
+          "cobblestone_stairs": 4,
+          "spruce_slab": 4,
+          "spruce_stairs": 4
+        }
+      },
+      "walls": {
+        "bbox": [
+          0,
+          0,
+          0,
+          6,
+          4,
+          6
+        ],
+        "cells": 88,
+        "top_course": 4,
+        "footprint": [
+          1,
+          4,
+          0,
+          5,
+          4,
+          6
+        ],
+        "blocks": {
+          "cobblestone": 29,
+          "stripped_spruce_log": 23,
+          "dirt": 18,
+          "grass_block": 16,
+          "shroomlight": 2
+        }
+      },
+      "roof": {
+        "bbox": [
+          1,
+          5,
+          0,
+          5,
+          6,
+          6
+        ],
+        "cells": 18,
+        "base_y": 5,
+        "layers": [
+          {
+            "y": 5,
+            "cells": 14,
+            "extent": [
+              1,
+              0,
+              5,
+              6
+            ],
+            "blocks": {
+              "spruce_slab": 10,
+              "spruce_stairs": 4
+            }
+          },
+          {
+            "y": 6,
+            "cells": 4,
+            "extent": [
+              1,
+              0,
+              5,
+              6
+            ],
+            "blocks": {
+              "spruce_slab": 4
+            }
+          }
+        ],
+        "blocks": {
+          "spruce_slab": 14,
+          "spruce_stairs": 4
+        }
+      },
+      "eaves": {
+        "cells": 0,
+        "bbox": null,
+        "overhang_x": 0,
+        "blocks": {}
+      },
+      "windows": [],
+      "doors": [
+        {
+          "bbox": [
+            1,
+            1,
+            0,
+            5,
+            3,
+            2
+          ],
+          "cells": 9,
+          "blocks": {
+            "spruce_trapdoor": 9
+          }
+        },
+        {
+          "bbox": [
+            1,
+            1,
+            4,
+            5,
+            3,
+            6
+          ],
+          "cells": 9,
+          "blocks": {
+            "spruce_trapdoor": 9
+          }
+        }
+      ],
+      "interior": {
+        "cells": 23,
+        "bbox": [
+          0,
+          1,
+          0,
+          6,
+          3,
+          6
+        ],
+        "blocks": {
+          "spruce_trapdoor": 18,
+          "spruce_button": 4,
+          "lantern": 1
+        }
+      }
+    }
+  },
+  {
+    "sample": "0VIwpR4gRm-Old%20home",
+    "error": "blueprint: Expecting value: line 1 column 1 (char 0)"
+  },
+  {
+    "sample": "004fCc8UNy-Windmill",
+    "format": "litematic",
+    "palette": 131,
+    "minecraft_data_version": "Int(3578)",
+    "size": [
+      48,
+      76,
+      27
+    ],
+    "solid_cells": 6643,
+    "y_range": [
+      0,
+      75
+    ],
+    "palette_size": 131,
+    "parts": {
+      "foundation": {
+        "bbox": [
+          0,
+          0,
+          -26,
+          47,
+          1,
+          0
+        ],
+        "cells": 2530,
+        "blocks": {
+          "wheat": 776,
+          "farmland": 742,
+          "dirt": 488,
+          "cobblestone": 457,
+          "mossy_cobblestone": 27,
+          "spruce_trapdoor": 14,
+          "water": 14,
+          "dirt_path": 6,
+          "cobblestone_stairs": 5,
+          "glowstone": 1
+        }
+      },
+      "walls": {
+        "bbox": [
+          0,
+          0,
+          -26,
+          47,
+          2,
+          0
+        ],
+        "cells": 2657,
+        "top_course": 2,
+        "footprint": [
+          10,
+          2,
+          -26,
+          34,
+          2,
+          -2
+        ],
+        "blocks": {
+          "wheat": 776,
+          "farmland": 742,
+          "dirt": 488,
+          "cobblestone": 457,
+          "oak_fence": 91,
+          "deepslate_bricks": 51,
+          "mossy_cobblestone": 27,
+          "water": 14,
+          "dirt_path": 6,
+          "decorated_pot": 2,
+          "ladder": 1,
+          "spruce_door": 1
+        }
+      },
+      "roof": {
+        "bbox": [
+          14,
+          3,
+          -22,
+          30,
+          60,
+          -6
+        ],
+        "cells": 253,
+        "base_y": 3,
+        "layers": [
+          {
+            "y": 3,
+            "cells": 1,
+            "extent": [
+              22,
+              -19,
+              22,
+              -19
+            ],
+            "blocks": {
+              "birch_slab": 1
+            }
+          },
+          {
+            "y": 4,
+            "cells": 1,
+            "extent": [
+              22,
+              -19,
+              22,
+              -19
+            ],
+            "blocks": {
+              "birch_slab": 1
+            }
+          },
+          {
+            "y": 5,
+            "cells": 1,
+            "extent": [
+              22,
+              -19,
+              22,
+              -19
+            ],
+            "blocks": {
+              "birch_slab": 1
+            }
+          },
+          {
+            "y": 6,
+            "cells": 1,
+            "extent": [
+              22,
+              -19,
+              22,
+              -19
+            ],
+            "blocks": {
+              "birch_slab": 1
+            }
+          },
+          {
+            "y": 7,
+            "cells": 1,
+            "extent": [
+              22,
+              -19,
+              22,
+              -19
+            ],
+            "blocks": {
+              "birch_slab": 1
+            }
+          },
+          {
+            "y": 8,
+            "cells": 1,
+            "extent": [
+              22,
+              -19,
+              22,
+              -19
+            ],
+            "blocks": {
+              "birch_slab": 1
+            }
+          },
+          {
+            "y": 9,
+            "cells": 1,
+            "extent": [
+              22,
+              -19,
+              22,
+              -19
+            ],
+            "blocks": {
+              "birch_slab": 1
+            }
+          },
+          {
+            "y": 10,
+            "cells": 139,
+            "extent": [
+              14,
+              -22,
+              30,
+              -6
+            ],
+            "blocks": {
+              "birch_slab": 139
+            }
+          },
+          {
+            "y": 48,
+            "cells": 75,
+            "extent": [
+              17,
+              -19,
+              27,
+              -9
+            ],
+            "blocks": {
+              "deepslate_brick_slab": 40,
+              "birch_slab": 35
+            }
+          },
+          {
+            "y": 53,
+            "cells": 8,
+            "extent": [
+              16,
+              -20,
+              28,
+              -8
+            ],
+            "blocks": {
+              "deepslate_brick_slab": 8
+            }
+          },
+          {
+            "y": 54,
+            "cells": 12,
+            "extent": [
+              16,
+              -20,
+              28,
+              -8
+            ],
+            "blocks": {
+              "deepslate_brick_slab": 12
+            }
+          },
+          {
+            "y": 56,
+            "cells": 8,
+            "extent": [
+              18,
+              -18,
+              26,
+              -10
+            ],
+            "blocks": {
+              "deepslate_brick_slab": 8
+            }
+          },
+          {
+            "y": 60,
+            "cells": 4,
+            "extent": [
+              21,
+              -15,
+              23,
+              -13
+            ],
+            "blocks": {
+              "deepslate_brick_slab": 4
+            }
+          }
+        ],
+        "blocks": {
+          "birch_slab": 181,
+          "deepslate_brick_slab": 72
+        }
+      },
+      "eaves": {
+        "cells": 0,
+        "bbox": null,
+        "overhang_x": 0,
+        "blocks": {}
+      },
+      "windows": [
+        {
+          "bbox": [
+            26,
+            38,
+            -14,
+            26,
+            39,
+            -14
+          ],
+          "cells": 2,
+          "blocks": {
+            "glass_pane": 2
+          }
+        },
+        {
+          "bbox": [
+            22,
+            29,
+            -10,
+            22,
+            30,
+            -10
+          ],
+          "cells": 2,
+          "blocks": {
+            "glass_pane": 2
+          }
+        },
+        {
+          "bbox": [
+            22,
+            38,
+            -10,
+            22,
+            39,
+            -10
+          ],
+          "cells": 2,
+          "blocks": {
+            "glass_pane": 2
+          }
+        },
+        {
+          "bbox": [
+            22,
+            45,
+            -18,
+            22,
+            46,
+            -18
+          ],
+          "cells": 2,
+          "blocks": {
+            "glass_pane": 2
+          }
+        },
+        {
+          "bbox": [
+            22,
+            7,
+            -5,
+            22,
+            8,
+            -5
+          ],
+          "cells": 2,
+          "blocks": {
+            "glass_pane": 2
+          }
+        },
+        {
+          "bbox": [
+            18,
+            45,
+            -14,
+            18,
+            46,
+            -14
+          ],
+          "cells": 2,
+          "blocks": {
+            "glass_pane": 2
+          }
+        },
+        {
+          "bbox": [
+            31,
+            7,
+            -14,
+            31,
+            8,
+            -14
+          ],
+          "cells": 2,
+          "blocks": {
+            "glass_pane": 2
+          }
+        },
+        {
+          "bbox": [
+            31,
+            18,
+            -14,
+            31,
+            19,
+            -14
+          ],
+          "cells": 2,
+          "blocks": {
+            "glass_pane": 2
+          }
+        },
+        {
+          "bbox": [
+            22,
+            38,
+            -18,
+            22,
+            39,
+            -18
+          ],
+          "cells": 2,
+          "blocks": {
+            "glass_pane": 2
+          }
+        },
+        {
+          "bbox": [
+            13,
+            18,
+            -14,
+            13,
+            19,
+            -14
+          ],
+          "cells": 2,
+          "blocks": {
+            "glass_pane": 2
+          }
+        },
+        {
+          "bbox": [
+            13,
+            7,
+            -14,
+            13,
+            8,
+            -14
+          ],
+          "cells": 2,
+          "blocks": {
+            "glass_pane": 2
+          }
+        },
+        {
+          "bbox": [
+            17,
+            23,
+            -14,
+            17,
+            23,
+            -14
+          ],
+          "cells": 1,
+          "blocks": {
+            "glass_pane": 1
+          }
+        },
+        {
+          "bbox": [
+            22,
+            29,
+            -18,
+            22,
+            30,
+            -18
+          ],
+          "cells": 2,
+          "blocks": {
+            "glass_pane": 2
+          }
+        },
+        {
+          "bbox": [
+            26,
+            29,
+            -14,
+            26,
+            30,
+            -14
+          ],
+          "cells": 2,
+          "blocks": {
+            "glass_pane": 2
+          }
+        },
+        {
+          "bbox": [
+            27,
+            50,
+            -14,
+            27,
+            52,
+            -14
+          ],
+          "cells": 3,
+          "blocks": {
+            "glass_pane": 3
+          }
+        },
+        {
+          "bbox": [
+            22,
+            7,
+            -23,
+            22,
+            8,
+            -23
+          ],
+          "cells": 2,
+          "blocks": {
+            "glass_pane": 2
+          }
+        },
+        {
+          "bbox": [
+            22,
+            18,
+            -23,
+            22,
+            19,
+            -23
+          ],
+          "cells": 2,
+          "blocks": {
+            "glass_pane": 2
+          }
+        },
+        {
+          "bbox": [
+            17,
+            50,
+            -14,
+            17,
+            52,
+            -14
+          ],
+          "cells": 3,
+          "blocks": {
+            "glass_pane": 3
+          }
+        },
+        {
+          "bbox": [
+            18,
+            38,
+            -14,
+            18,
+            39,
+            -14
+          ],
+          "cells": 2,
+          "blocks": {
+            "glass_pane": 2
+          }
+        },
+        {
+          "bbox": [
+            22,
+            18,
+            -5,
+            22,
+            19,
+            -5
+          ],
+          "cells": 2,
+          "blocks": {
+            "glass_pane": 2
+          }
+        },
+        {
+          "bbox": [
+            22,
+            50,
+            -19,
+            22,
+            52,
+            -19
+          ],
+          "cells": 3,
+          "blocks": {
+            "glass_pane": 3
+          }
+        },
+        {
+          "bbox": [
+            22,
+            45,
+            -10,
+            22,
+            46,
+            -10
+          ],
+          "cells": 2,
+          "blocks": {
+            "glass_pane": 2
+          }
+        },
+        {
+          "bbox": [
+            18,
+            29,
+            -14,
+            18,
+            30,
+            -14
+          ],
+          "cells": 2,
+          "blocks": {
+            "glass_pane": 2
+          }
+        },
+        {
+          "bbox": [
+            27,
+            23,
+            -14,
+            27,
+            23,
+            -14
+          ],
+          "cells": 1,
+          "blocks": {
+            "glass_pane": 1
+          }
+        },
+        {
+          "bbox": [
+            26,
+            45,
+            -14,
+            26,
+            46,
+            -14
+          ],
+          "cells": 2,
+          "blocks": {
+            "glass_pane": 2
+          }
+        },
+        {
+          "bbox": [
+            22,
+            23,
+            -19,
+            22,
+            23,
+            -19
+          ],
+          "cells": 1,
+          "blocks": {
+            "glass_pane": 1
+          }
+        }
+      ],
+      "doors": [
+        {
+          "bbox": [
+            0,
+            1,
+            -12,
+            0,
+            1,
+            -12
+          ],
+          "cells": 1,
+          "blocks": {
+            "spruce_trapdoor": 1
+          }
+        },
+        {
+          "bbox": [
+            17,
+            43,
+            -14,
+            17,
+            43,
+            -14
+          ],
+          "cells": 1,
+          "blocks": {
+            "spruce_trapdoor": 1
+          }
+        },
+        {
+          "bbox": [
+            16,
+            21,
+            -23,
+            19,
+            21,
+            -22
+          ],
+          "cells": 4,
+          "blocks": {
+            "spruce_trapdoor": 4
+          }
+        },
+        {
+          "bbox": [
+            16,
+            6,
+            -24,
+            28,
+            6,
+            -22
+          ],
+          "cells": 13,
+          "blocks": {
+            "spruce_trapdoor": 10,
+            "oak_trapdoor": 3
+          }
+        },
+        {
+          "bbox": [
+            12,
+            6,
+            -20,
+            14,
+            6,
+            -8
+          ],
+          "cells": 13,
+          "blocks": {
+            "spruce_trapdoor": 10,
+            "oak_trapdoor": 3
+          }
+        },
+        {
+          "bbox": [
+            12,
+            17,
+            -15,
+            12,
+            17,
+            -13
+          ],
+          "cells": 3,
+          "blocks": {
+            "oak_trapdoor": 3
+          }
+        },
+        {
+          "bbox": [
+            21,
+            17,
+            -24,
+            23,
+            17,
+            -24
+          ],
+          "cells": 3,
+          "blocks": {
+            "oak_trapdoor": 3
+          }
+        },
+        {
+          "bbox": [
+            30,
+            6,
+            -20,
+            32,
+            6,
+            -8
+          ],
+          "cells": 13,
+          "blocks": {
+            "spruce_trapdoor": 10,
+            "oak_trapdoor": 3
+          }
+        },
+        {
+          "bbox": [
+            17,
+            1,
+            -1,
+            17,
+            1,
+            -1
+          ],
+          "cells": 1,
+          "blocks": {
+            "spruce_trapdoor": 1
+          }
+        },
+        {
+          "bbox": [
+            16,
+            6,
+            -6,
+            28,
+            6,
+            -4
+          ],
+          "cells": 13,
+          "blocks": {
+            "spruce_trapdoor": 10,
+            "oak_trapdoor": 3
+          }
+        },
+        {
+          "bbox": [
+            8,
+            1,
+            -6,
+            8,
+            1,
+            -6
+          ],
+          "cells": 1,
+          "blocks": {
+            "spruce_trapdoor": 1
+          }
+        },
+        {
+          "bbox": [
+            23,
+            26,
+            -10,
+            24,
+            29,
+            -9
+          ],
+          "cells": 6,
+          "blocks": {
+            "spruce_trapdoor": 6
+          }
+        },
+        {
+          "bbox": [
+            16,
+            21,
+            -6,
+            19,
+            21,
+            -5
+          ],
+          "cells": 4,
+          "blocks": {
+            "spruce_trapdoor": 4
+          }
+        },
+        {
+          "bbox": [
+            32,
+            21,
+            -15,
+            32,
+            22,
+            -13
+          ],
+          "cells": 3,
+          "blocks": {
+            "oak_trapdoor": 3
+          }
+        },
+        {
+          "bbox": [
+            26,
+            26,
+            -13,
+            27,
+            29,
+            -12
+          ],
+          "cells": 6,
+          "blocks": {
+            "spruce_trapdoor": 6
+          }
+        },
+        {
+          "bbox": [
+            23,
+            26,
+            -19,
+            24,
+            29,
+            -18
+          ],
+          "cells": 6,
+          "blocks": {
+            "spruce_trapdoor": 6
+          }
+        },
+        {
+          "bbox": [
+            12,
+            9,
+            -15,
+            12,
+            10,
+            -13
+          ],
+          "cells": 3,
+          "blocks": {
+            "oak_trapdoor": 3
+          }
+        },
+        {
+          "bbox": [
+            21,
+            17,
+            -4,
+            23,
+            17,
+            -4
+          ],
+          "cells": 3,
+          "blocks": {
+            "oak_trapdoor": 3
+          }
+        },
+        {
+          "bbox": [
+            22,
+            43,
+            -19,
+            22,
+            43,
+            -19
+          ],
+          "cells": 1,
+          "blocks": {
+            "spruce_trapdoor": 1
+          }
+        },
+        {
+          "bbox": [
+            26,
+            26,
+            -16,
+            27,
+            29,
+            -15
+          ],
+          "cells": 6,
+          "blocks": {
+            "spruce_trapdoor": 6
+          }
+        },
+        {
+          "bbox": [
+            12,
+            20,
+            -15,
+            12,
+            21,
+            -13
+          ],
+          "cells": 3,
+          "blocks": {
+            "oak_trapdoor": 3
+          }
+        },
+        {
+          "bbox": [
+            21,
+            20,
+            -24,
+            23,
+            21,
+            -24
+          ],
+          "cells": 3,
+          "blocks": {
+            "oak_trapdoor": 3
+          }
+        },
+        {
+          "bbox": [
+            25,
+            21,
+            -23,
+            28,
+            21,
+            -22
+          ],
+          "cells": 4,
+          "blocks": {
+            "spruce_trapdoor": 4
+          }
+        },
+        {
+          "bbox": [
+            17,
+            26,
+            -16,
+            18,
+            29,
+            -15
+          ],
+          "cells": 6,
+          "blocks": {
+            "spruce_trapdoor": 6
+          }
+        },
+        {
+          "bbox": [
+            17,
+            26,
+            -13,
+            18,
+            29,
+            -12
+          ],
+          "cells": 6,
+          "blocks": {
+            "spruce_trapdoor": 6
+          }
+        },
+        {
+          "bbox": [
+            13,
+            21,
+            -20,
+            14,
+            21,
+            -17
+          ],
+          "cells": 4,
+          "blocks": {
+            "spruce_trapdoor": 4
+          }
+        },
+        {
+          "bbox": [
+            25,
+            21,
+            -6,
+            28,
+            21,
+            -5
+          ],
+          "cells": 4,
+          "blocks": {
+            "spruce_trapdoor": 4
+          }
+        },
+        {
+          "bbox": [
+            20,
+            26,
+            -19,
+            21,
+            29,
+            -18
+          ],
+          "cells": 6,
+          "blocks": {
+            "spruce_trapdoor": 6
+          }
+        },
+        {
+          "bbox": [
+            21,
+            9,
+            -24,
+            23,
+            10,
+            -24
+          ],
+          "cells": 3,
+          "blocks": {
+            "oak_trapdoor": 3
+          }
+        },
+        {
+          "bbox": [
+            20,
+            26,
+            -10,
+            21,
+            29,
+            -9
+          ],
+          "cells": 6,
+          "blocks": {
+            "spruce_trapdoor": 6
+          }
+        },
+        {
+          "bbox": [
+            32,
+            17,
+            -15,
+            32,
+            17,
+            -13
+          ],
+          "cells": 3,
+          "blocks": {
+            "oak_trapdoor": 3
+          }
+        },
+        {
+          "bbox": [
+            33,
+            1,
+            -5,
+            33,
+            1,
+            -5
+          ],
+          "cells": 1,
+          "blocks": {
+            "spruce_trapdoor": 1
+          }
+        },
+        {
+          "bbox": [
+            22,
+            2,
+            -5,
+            22,
+            3,
+            -5
+          ],
+          "cells": 2,
+          "blocks": {
+            "spruce_door": 2
+          }
+        },
+        {
+          "bbox": [
+            30,
+            21,
+            -20,
+            31,
+            21,
+            -17
+          ],
+          "cells": 4,
+          "blocks": {
+            "spruce_trapdoor": 4
+          }
+        },
+        {
+          "bbox": [
+            31,
+            1,
+            -23,
+            31,
+            1,
+            -23
+          ],
+          "cells": 1,
+          "blocks": {
+            "spruce_trapdoor": 1
+          }
+        },
+        {
+          "bbox": [
+            30,
+            21,
+            -11,
+            31,
+            21,
+            -8
+          ],
+          "cells": 4,
+          "blocks": {
+            "spruce_trapdoor": 4
+          }
+        },
+        {
+          "bbox": [
+            13,
+            21,
+            -11,
+            14,
+            21,
+            -8
+          ],
+          "cells": 4,
+          "blocks": {
+            "spruce_trapdoor": 4
+          }
+        },
+        {
+          "bbox": [
+            22,
+            51,
+            -1,
+            22,
+            51,
+            -1
+          ],
+          "cells": 1,
+          "blocks": {
+            "spruce_trapdoor": 1
+          }
+        },
+        {
+          "bbox": [
+            22,
+            22,
+            -9,
+            22,
+            23,
+            -9
+          ],
+          "cells": 2,
+          "blocks": {
+            "spruce_trapdoor": 2
+          }
+        },
+        {
+          "bbox": [
+            21,
+            21,
+            -4,
+            23,
+            22,
+            -4
+          ],
+          "cells": 3,
+          "blocks": {
+            "oak_trapdoor": 3
+          }
+        },
+        {
+          "bbox": [
+            32,
+            9,
+            -15,
+            32,
+            10,
+            -13
+          ],
+          "cells": 3,
+          "blocks": {
+            "oak_trapdoor": 3
+          }
+        },
+        {
+          "bbox": [
+            35,
+            1,
+            -14,
+            35,
+            1,
+            -14
+          ],
+          "cells": 1,
+          "blocks": {
+            "spruce_trapdoor": 1
+          }
+        },
+        {
+          "bbox": [
+            21,
+            10,
+            -4,
+            23,
+            11,
+            -4
+          ],
+          "cells": 3,
+          "blocks": {
+            "oak_trapdoor": 3
+          }
+        },
+        {
+          "bbox": [
+            27,
+            43,
+            -14,
+            27,
+            43,
+            -14
+          ],
+          "cells": 1,
+          "blocks": {
+            "spruce_trapdoor": 1
+          }
+        },
+        {
+          "bbox": [
+            29,
+            1,
+            -25,
+            29,
+            1,
+            -25
+          ],
+          "cells": 1,
+          "blocks": {
+            "spruce_trapdoor": 1
+          }
+        },
+        {
+          "bbox": [
+            13,
+            1,
+            -23,
+            13,
+            1,
+            -23
+          ],
+          "cells": 1,
+          "blocks": {
+            "spruce_trapdoor": 1
+          }
+        },
+        {
+          "bbox": [
+            42,
+            1,
+            -14,
+            42,
+            1,
+            -14
+          ],
+          "cells": 1,
+          "blocks": {
+            "spruce_trapdoor": 1
+          }
+        },
+        {
+          "bbox": [
+            22,
+            43,
+            -9,
+            22,
+            43,
+            -9
+          ],
+          "cells": 1,
+          "blocks": {
+            "spruce_trapdoor": 1
+          }
+        },
+        {
+          "bbox": [
+            42,
+            1,
+            -5,
+            42,
+            1,
+            -5
+          ],
+          "cells": 1,
+          "blocks": {
+            "spruce_trapdoor": 1
+          }
+        },
+        {
+          "bbox": [
+            7,
+            1,
+            -24,
+            7,
+            1,
+            -24
+          ],
+          "cells": 1,
+          "blocks": {
+            "spruce_trapdoor": 1
+          }
+        },
+        {
+          "bbox": [
+            40,
+            1,
+            -23,
+            40,
+            1,
+            -23
+          ],
+          "cells": 1,
+          "blocks": {
+            "spruce_trapdoor": 1
+          }
+        },
+        {
+          "bbox": [
+            6,
+            1,
+            -15,
+            6,
+            1,
+            -15
+          ],
+          "cells": 1,
+          "blocks": {
+            "spruce_trapdoor": 1
+          }
+        },
+        {
+          "bbox": [
+            2,
+            1,
+            -5,
+            2,
+            1,
+            -5
+          ],
+          "cells": 1,
+          "blocks": {
+            "spruce_trapdoor": 1
+          }
+        }
+      ],
+      "interior": {
+        "cells": 901,
+        "bbox": [
+          0,
+          1,
+          -26,
+          42,
+          70,
+          -1
+        ],
+        "blocks": {
+          "stone_button": 288,
+          "chest": 280,
+          "spruce_trapdoor": 141,
+          "lantern": 72,
+          "barrel": 55,
+          "oak_trapdoor": 48,
+          "birch_wall_sign": 9,
+          "torch": 8
+        }
+      }
+    }
+  },
+  {
+    "sample": "01c6964bcbf4_townhall",
+    "format": "litematic",
+    "palette": 80,
+    "minecraft_data_version": "Int(3955)",
+    "size": [
+      13,
+      13,
+      21
+    ],
+    "solid_cells": 860,
+    "y_range": [
+      0,
+      12
+    ],
+    "palette_size": 80,
+    "parts": {
+      "foundation": {
+        "bbox": [
+          0,
+          0,
+          -20,
+          12,
+          1,
+          0
+        ],
+        "cells": 370,
+        "blocks": {
+          "grass_block": 177,
+          "polished_andesite": 59,
+          "dirt": 33,
+          "short_grass": 22,
+          "red_carpet": 15,
+          "oak_leaves": 14,
+          "stripped_oak_log": 11,
+          "polished_andesite_stairs": 11,
+          "gravel": 9,
+          "oak_planks": 7,
+          "stone_button": 4,
+          "red_bed": 2
+        }
+      },
+      "walls": {
+        "bbox": [
+          0,
+          0,
+          -20,
+          12,
+          0,
+          0
+        ],
+        "cells": 273,
+        "top_course": 0,
+        "footprint": [
+          0,
+          0,
+          -20,
+          12,
+          0,
+          0
+        ],
+        "blocks": {
+          "grass_block": 177,
+          "polished_andesite": 54,
+          "dirt": 33,
+          "gravel": 9
+        }
+      },
+      "roof": {
+        "bbox": [
+          1,
+          1,
+          -17,
+          10,
+          10,
+          -5
+        ],
+        "cells": 175,
+        "base_y": 1,
+        "layers": [
+          {
+            "y": 1,
+            "cells": 11,
+            "extent": [
+              3,
+              -14,
+              9,
+              -5
+            ],
+            "blocks": {
+              "polished_andesite_stairs": 11
+            }
+          },
+          {
+            "y": 2,
+            "cells": 1,
+            "extent": [
+              8,
+              -15,
+              8,
+              -15
+            ],
+            "blocks": {
+              "polished_andesite_stairs": 1
+            }
+          },
+          {
+            "y": 3,
+            "cells": 18,
+            "extent": [
+              2,
+              -16,
+              10,
+              -7
+            ],
+            "blocks": {
+              "polished_andesite_slab": 15,
+              "oak_slab": 2,
+              "polished_andesite_stairs": 1
+            }
+          },
+          {
+            "y": 4,
+            "cells": 8,
+            "extent": [
+              3,
+              -17,
+              9,
+              -6
+            ],
+            "blocks": {
+              "oak_slab": 4,
+              "polished_andesite_slab": 2,
+              "polished_andesite_stairs": 2
+            }
+          },
+          {
+            "y": 5,
+            "cells": 46,
+            "extent": [
+              2,
+              -17,
+              10,
+              -7
+            ],
+            "blocks": {
+              "oak_slab": 46
+            }
+          },
+          {
+            "y": 6,
+            "cells": 15,
+            "extent": [
+              4,
+              -17,
+              8,
+              -7
+            ],
+            "blocks": {
+              "oak_slab": 15
+            }
+          },
+          {
+            "y": 7,
+            "cells": 13,
+            "extent": [
+              2,
+              -15,
+              8,
+              -7
+            ],
+            "blocks": {
+              "stone_slab": 11,
+              "oak_slab": 1,
+              "polished_andesite_slab": 1
+            }
+          },
+          {
+            "y": 8,
+            "cells": 30,
+            "extent": [
+              3,
+              -15,
+              9,
+              -8
+            ],
+            "blocks": {
+              "polished_andesite_slab": 17,
+              "oak_stairs": 13
+            }
+          },
+          {
+            "y": 9,
+            "cells": 24,
+            "extent": [
+              1,
+              -15,
+              8,
+              -8
+            ],
+            "blocks": {
+              "oak_slab": 14,
+              "stone_slab": 10
+            }
+          },
+          {
+            "y": 10,
+            "cells": 9,
+            "extent": [
+              2,
+              -14,
+              8,
+              -11
+            ],
+            "blocks": {
+              "spruce_slab": 5,
+              "polished_andesite_stairs": 4
+            }
+          }
+        ],
+        "blocks": {
+          "oak_slab": 82,
+          "polished_andesite_slab": 35,
+          "stone_slab": 21,
+          "polished_andesite_stairs": 19,
+          "oak_stairs": 13,
+          "spruce_slab": 5
+        }
+      },
+      "eaves": {
+        "cells": 0,
+        "bbox": null,
+        "overhang_x": 0,
+        "blocks": {}
+      },
+      "windows": [],
+      "doors": [],
+      "interior": {
+        "cells": 71,
+        "bbox": [
+          1,
+          1,
+          -18,
+          11,
+          12,
+          -2
+        ],
+        "blocks": {
+          "oak_wall_sign": 26,
+          "stone_button": 18,
+          "oak_button": 10,
+          "lantern": 7,
+          "red_bed": 2,
+          "blast_furnace": 2,
+          "smoker": 2,
+          "chest": 2,
+          "crafting_table": 1,
+          "campfire": 1
+        }
+      }
+    }
+  },
+  {
+    "sample": "028b8522b74b_Smil3y%20House",
+    "error": "litematic: Not a gzipped file (b'En')"
+  },
+  {
+    "sample": "067bccca9dbe_EreborTower",
+    "format": "litematic",
+    "palette": 193,
+    "minecraft_data_version": "Int(4671)",
+    "size": [
+      45,
+      37,
+      43
+    ],
+    "solid_cells": 5028,
+    "y_range": [
+      0,
+      30
+    ],
+    "palette_size": 193,
+    "parts": {
+      "foundation": {
+        "bbox": [
+          -44,
+          0,
+          -42,
+          0,
+          1,
+          0
+        ],
+        "cells": 2825,
+        "blocks": {
+          "grass_block": 1406,
+          "dirt": 269,
+          "short_grass": 232,
+          "polished_andesite": 214,
+          "dark_oak_planks": 139,
+          "moss_block": 76,
+          "tall_grass": 63,
+          "dandelion": 48,
+          "red_carpet": 44,
+          "bush": 41,
+          "pale_moss_carpet": 40,
+          "stone_brick_stairs": 36
+        }
+      },
+      "walls": {
+        "bbox": [
+          -44,
+          0,
+          -42,
+          0,
+          5,
+          0
+        ],
+        "cells": 3384,
+        "top_course": 5,
+        "footprint": [
+          -44,
+          5,
+          -41,
+          -6,
+          5,
+          -3
+        ],
+        "blocks": {
+          "grass_block": 1406,
+          "iron_bars": 465,
+          "polished_andesite": 430,
+          "dirt": 269,
+          "dark_oak_planks": 139,
+          "tall_grass": 126,
+          "moss_block": 76,
+          "cobblestone_wall": 59,
+          "pale_moss_carpet": 49,
+          "sculk": 46,
+          "bush": 41,
+          "andesite_wall": 36
+        }
+      },
+      "roof": {
+        "bbox": [
+          -44,
+          6,
+          -41,
+          -6,
+          27,
+          -3
+        ],
+        "cells": 163,
+        "base_y": 6,
+        "layers": [
+          {
+            "y": 6,
+            "cells": 38,
+            "extent": [
+              -44,
+              -41,
+              -6,
+              -3
+            ],
+            "blocks": {
+              "cobblestone_slab": 19,
+              "polished_andesite_slab": 13,
+              "stone_brick_stairs": 3,
+              "spruce_slab": 3
+            }
+          },
+          {
+            "y": 7,
+            "cells": 3,
+            "extent": [
+              -24,
+              -21,
+              -23,
+              -20
+            ],
+            "blocks": {
+              "spruce_slab": 3
+            }
+          },
+          {
+            "y": 8,
+            "cells": 6,
+            "extent": [
+              -36,
+              -22,
+              -13,
+              -11
+            ],
+            "blocks": {
+              "polished_andesite_stairs": 3,
+              "spruce_slab": 3
+            }
+          },
+          {
+            "y": 9,
+            "cells": 42,
+            "extent": [
+              -35,
+              -27,
+              -14,
+              -12
+            ],
+            "blocks": {
+              "polished_andesite_stairs": 39,
+              "spruce_slab": 3
+            }
+          },
+          {
+            "y": 10,
+            "cells": 5,
+            "extent": [
+              -25,
+              -27,
+              -15,
+              -18
+            ],
+            "blocks": {
+              "spruce_slab": 3,
+              "polished_andesite_stairs": 2
+            }
+          },
+          {
+            "y": 11,
+            "cells": 3,
+            "extent": [
+              -24,
+              -21,
+              -23,
+              -20
+            ],
+            "blocks": {
+              "spruce_slab": 3
+            }
+          },
+          {
+            "y": 12,
+            "cells": 3,
+            "extent": [
+              -26,
+              -22,
+              -25,
+              -21
+            ],
+            "blocks": {
+              "spruce_slab": 3
+            }
+          },
+          {
+            "y": 13,
+            "cells": 12,
+            "extent": [
+              -34,
+              -26,
+              -16,
+              -13
+            ],
+            "blocks": {
+              "spruce_slab": 7,
+              "polished_andesite_stairs": 5
+            }
+          },
+          {
+            "y": 14,
+            "cells": 4,
+            "extent": [
+              -25,
+              -21,
+              -22,
+              -19
+            ],
+            "blocks": {
+              "spruce_stairs": 3,
+              "dark_oak_stairs": 1
+            }
+          },
+          {
+            "y": 16,
+            "cells": 5,
+            "extent": [
+              -33,
+              -25,
+              -17,
+              -14
+            ],
+            "blocks": {
+              "polished_andesite_stairs": 5
+            }
+          },
+          {
+            "y": 17,
+            "cells": 1,
+            "extent": [
+              -25,
+              -25,
+              -25,
+              -25
+            ],
+            "blocks": {
+              "polished_andesite_stairs": 1
+            }
+          },
+          {
+            "y": 19,
+            "cells": 23,
+            "extent": [
+              -31,
+              -22,
+              -19,
+              -15
+            ],
+            "blocks": {
+              "spruce_slab": 20,
+              "polished_andesite_stairs": 3
+            }
+          },
+          {
+            "y": 20,
+            "cells": 2,
+            "extent": [
+              -26,
+              -24,
+              -25,
+              -22
+            ],
+            "blocks": {
+              "polished_andesite_stairs": 1,
+              "spruce_slab": 1
+            }
+          },
+          {
+            "y": 22,
+            "cells": 3,
+            "extent": [
+              -29,
+              -20,
+              -21,
+              -16
+            ],
+            "blocks": {
+              "polished_andesite_stairs": 3
+            }
+          },
+          {
+            "y": 24,
+            "cells": 5,
+            "extent": [
+              -28,
+              -23,
+              -22,
+              -17
+            ],
+            "blocks": {
+              "polished_andesite_stairs": 5
+            }
+          },
+          {
+            "y": 25,
+            "cells": 1,
+            "extent": [
+              -25,
+              -22,
+              -25,
+              -22
+            ],
+            "blocks": {
+              "polished_andesite_stairs": 1
+            }
+          },
+          {
+            "y": 26,
+            "cells": 3,
+            "extent": [
+              -27,
+              -20,
+              -23,
+              -18
+            ],
+            "blocks": {
+              "polished_andesite_stairs": 3
+            }
+          },
+          {
+            "y": 27,
+            "cells": 4,
+            "extent": [
+              -26,
+              -21,
+              -24,
+              -19
+            ],
+            "blocks": {
+              "polished_andesite_stairs": 4
+            }
+          }
+        ],
+        "blocks": {
+          "polished_andesite_stairs": 75,
+          "spruce_slab": 49,
+          "cobblestone_slab": 19,
+          "polished_andesite_slab": 13,
+          "spruce_stairs": 3,
+          "stone_brick_stairs": 3,
+          "dark_oak_stairs": 1
+        }
+      },
+      "eaves": {
+        "cells": 0,
+        "bbox": null,
+        "overhang_x": 0,
+        "blocks": {}
+      },
+      "windows": [
+        {
+          "bbox": [
+            -40,
+            2,
+            -41,
+            -33,
+            5,
+            -36
+          ],
+          "cells": 42,
+          "blocks": {
+            "iron_bars": 42
+          }
+        },
+        {
+          "bbox": [
+            -16,
+            2,
+            -7,
+            -10,
+            5,
+            -3
+          ],
+          "cells": 37,
+          "blocks": {
+            "iron_bars": 37
+          }
+        },
+        {
+          "bbox": [
+            -44,
+            2,
+            -24,
+            -44,
+            5,
+            -22
+          ],
+          "cells": 12,
+          "blocks": {
+            "iron_bars": 12
+          }
+        },
+        {
+          "bbox": [
+            -17,
+            2,
+            -41,
+            -6,
+            5,
+            -30
+          ],
+          "cells": 80,
+          "blocks": {
+            "iron_bars": 80
+          }
+        },
+        {
+          "bbox": [
+            -44,
+            2,
+            -16,
+            -44,
+            5,
+            -14
+          ],
+          "cells": 12,
+          "blocks": {
+            "iron_bars": 12
+          }
+        },
+        {
+          "bbox": [
+            -44,
+            2,
+            -12,
+            -34,
+            5,
+            -3
+          ],
+          "cells": 72,
+          "blocks": {
+            "iron_bars": 72
+          }
+        },
+        {
+          "bbox": [
+            -25,
+            1,
+            -41,
+            -23,
+            5,
+            -39
+          ],
+          "cells": 25,
+          "blocks": {
+            "iron_bars": 25
+          }
+        },
+        {
+          "bbox": [
+            -21,
+            2,
+            -41,
+            -19,
+            5,
+            -41
+          ],
+          "cells": 12,
+          "blocks": {
+            "iron_bars": 12
+          }
+        },
+        {
+          "bbox": [
+            -44,
+            2,
+            -33,
+            -43,
+            5,
+            -30
+          ],
+          "cells": 15,
+          "blocks": {
+            "iron_bars": 15
+          }
+        },
+        {
+          "bbox": [
+            -27,
+            1,
+            -41,
+            -26,
+            5,
+            -41
+          ],
+          "cells": 10,
+          "blocks": {
+            "iron_bars": 10
+          }
+        },
+        {
+          "bbox": [
+            -6,
+            2,
+            -24,
+            -6,
+            5,
+            -22
+          ],
+          "cells": 12,
+          "blocks": {
+            "iron_bars": 12
+          }
+        },
+        {
+          "bbox": [
+            -31,
+            2,
+            -41,
+            -29,
+            5,
+            -41
+          ],
+          "cells": 12,
+          "blocks": {
+            "iron_bars": 12
+          }
+        },
+        {
+          "bbox": [
+            -6,
+            2,
+            -20,
+            -6,
+            5,
+            -18
+          ],
+          "cells": 12,
+          "blocks": {
+            "iron_bars": 12
+          }
+        },
+        {
+          "bbox": [
+            -28,
+            2,
+            -3,
+            -26,
+            5,
+            -3
+          ],
+          "cells": 12,
+          "blocks": {
+            "iron_bars": 12
+          }
+        },
+        {
+          "bbox": [
+            -20,
+            2,
+            -3,
+            -18,
+            5,
+            -3
+          ],
+          "cells": 12,
+          "blocks": {
+            "iron_bars": 12
+          }
+        },
+        {
+          "bbox": [
+            -44,
+            2,
+            -28,
+            -44,
+            5,
+            -26
+          ],
+          "cells": 12,
+          "blocks": {
+            "iron_bars": 12
+          }
+        },
+        {
+          "bbox": [
+            -6,
+            2,
+            -28,
+            -6,
+            5,
+            -26
+          ],
+          "cells": 12,
+          "blocks": {
+            "iron_bars": 12
+          }
+        },
+        {
+          "bbox": [
+            -44,
+            2,
+            -20,
+            -44,
+            5,
+            -18
+          ],
+          "cells": 12,
+          "blocks": {
+            "iron_bars": 12
+          }
+        },
+        {
+          "bbox": [
+            -6,
+            2,
+            -16,
+            -6,
+            5,
+            -14
+          ],
+          "cells": 12,
+          "blocks": {
+            "iron_bars": 12
+          }
+        },
+        {
+          "bbox": [
+            -32,
+            2,
+            -3,
+            -30,
+            5,
+            -3
+          ],
+          "cells": 10,
+          "blocks": {
+            "iron_bars": 10
+          }
+        },
+        {
+          "bbox": [
+            -44,
+            1,
+            -41,
+            -43,
+            1,
+            -39
+          ],
+          "cells": 4,
+          "blocks": {
+            "iron_bars": 4
+          }
+        },
+        {
+          "bbox": [
+            -7,
+            1,
+            -5,
+            -4,
+            1,
+            -5
+          ],
+          "cells": 4,
+          "blocks": {
+            "iron_bars": 4
+          }
+        },
+        {
+          "bbox": [
+            -24,
+            2,
+            -3,
+            -22,
+            5,
+            -3
+          ],
+          "cells": 12,
+          "blocks": {
+            "iron_bars": 12
+          }
+        },
+        {
+          "bbox": [
+            -6,
+            1,
+            -3,
+            -6,
+            1,
+            -3
+          ],
+          "cells": 1,
+          "blocks": {
+            "iron_bars": 1
+          }
+        },
+        {
+          "bbox": [
+            -4,
+            2,
+            -9,
+            -2,
+            2,
+            -9
+          ],
+          "cells": 3,
+          "blocks": {
+            "iron_bars": 3
+          }
+        },
+        {
+          "bbox": [
+            -40,
+            1,
+            -33,
+            -40,
+            1,
+            -31
+          ],
+          "cells": 3,
+          "blocks": {
+            "iron_bars": 3
+          }
+        },
+        {
+          "bbox": [
+            -6,
+            2,
+            -12,
+            -6,
+            3,
+            -11
+          ],
+          "cells": 3,
+          "blocks": {
+            "iron_bars": 3
+          }
+        }
+      ],
+      "doors": [
+        {
+          "bbox": [
+            -28,
+            1,
+            -23,
+            -22,
+            12,
+            -17
+          ],
+          "cells": 46,
+          "blocks": {
+            "spruce_trapdoor": 46
+          }
+        },
+        {
+          "bbox": [
+            -22,
+            14,
+            -22,
+            -22,
+            17,
+            -18
+          ],
+          "cells": 11,
+          "blocks": {
+            "spruce_trapdoor": 11
+          }
+        },
+        {
+          "bbox": [
+            -26,
+            20,
+            -21,
+            -24,
+            20,
+            -20
+          ],
+          "cells": 3,
+          "blocks": {
+            "dark_oak_trapdoor": 3
+          }
+        },
+        {
+          "bbox": [
+            -26,
+            1,
+            -29,
+            -26,
+            3,
+            -28
+          ],
+          "cells": 6,
+          "blocks": {
+            "spruce_trapdoor": 4,
+            "spruce_door": 2
+          }
+        },
+        {
+          "bbox": [
+            -24,
+            1,
+            -29,
+            -24,
+            3,
+            -28
+          ],
+          "cells": 6,
+          "blocks": {
+            "spruce_trapdoor": 4,
+            "spruce_door": 2
+          }
+        }
+      ],
+      "interior": {
+        "cells": 131,
+        "bbox": [
+          -34,
+          1,
+          -41,
+          -15,
+          25,
+          -13
+        ],
+        "blocks": {
+          "spruce_trapdoor": 65,
+          "bookshelf": 18,
+          "chiseled_bookshelf": 10,
+          "barrel": 6,
+          "waxed_exposed_copper_lantern": 4,
+          "dark_oak_trapdoor": 3,
+          "copper_torch": 3,
+          "waxed_weathered_copper_lantern": 3,
+          "spruce_wall_sign": 3,
+          "purple_bed": 2,
+          "crafting_table": 2,
+          "lantern": 2
+        }
+      }
+    }
+  },
+  {
+    "sample": "0CrSOFZs3h-Medieval%20house",
+    "error": "litematic: Not a gzipped file (b'En')"
+  },
+  {
+    "sample": "4c32973e8c15_Survival%20house%20V1",
+    "error": "litematic: Not a gzipped file (b'En')"
+  }
+]

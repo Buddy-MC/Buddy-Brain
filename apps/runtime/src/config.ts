@@ -14,6 +14,7 @@ export interface RuntimeConfig {
   compactAtTokens: number;
   keepRecentMessages: number;
   maxToolResultChars: number;
+  planAheadMs: number;
   fakeBody: boolean;
   fakeProvider: boolean;
   configPath: string;
@@ -29,6 +30,7 @@ interface FileConfig {
     compactAtTokens?: number;
     keepRecentMessages?: number;
     maxToolResultChars?: number;
+    planAheadMs?: number;
   };
   provider?: {
     apiKey?: string;
@@ -115,6 +117,12 @@ export async function loadConfig(argv: string[]): Promise<RuntimeConfig> {
       runtime.maxToolResultChars,
     4_000,
   );
+  const planAheadMs = int(
+    args.planAheadMs ??
+      process.env.BUDDY_PLAN_AHEAD_MS ??
+      runtime.planAheadMs,
+    0,
+  );
 
   parseEndpoint(endpoint);
 
@@ -130,6 +138,7 @@ export async function loadConfig(argv: string[]): Promise<RuntimeConfig> {
     compactAtTokens,
     keepRecentMessages,
     maxToolResultChars,
+    planAheadMs,
     fakeBody:
       args.fakeBody || truthy(process.env.BUDDY_FAKE_BODY),
     fakeProvider:
@@ -160,6 +169,7 @@ interface Args {
   compactAtTokens?: number;
   keepRecentMessages?: number;
   maxToolResultChars?: number;
+  planAheadMs?: number;
   fakeBody: boolean;
   fakeProvider: boolean;
 }
@@ -206,6 +216,9 @@ function parseArgs(argv: string[]): Args {
         break;
       case "--max-tool-result-chars":
         out.maxToolResultChars = int(value(), 4_000);
+        break;
+      case "--plan-ahead-ms":
+        out.planAheadMs = int(value(), 0);
         break;
       case "--fake-body":
         out.fakeBody = true;

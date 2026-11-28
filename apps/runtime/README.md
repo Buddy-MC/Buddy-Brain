@@ -33,7 +33,8 @@ pnpm --filter @buddy/runtime start
     "storeRoot": "~/.buddy",
     "compactAtTokens": 800000,
     "keepRecentMessages": 8,
-    "maxToolResultChars": 4000
+    "maxToolResultChars": 4000,
+    "planAheadMs": 0
   },
   "provider": {
     "apiKey": "${DEEPSEEK_API_KEY}",
@@ -44,6 +45,10 @@ pnpm --filter @buddy/runtime start
 ```
 
 `apiKey` 支持 `${ENV}` 展开；runtime 不会把 key 写进日志或仓库。
+
+`planAheadMs` 是“身体动作跑了多久后开一轮规划”的阈值（毫秒）：**0 = 关闭（默认）**；
+大于 0 时，每个超过阈值的 `lua` 动作会多一次 LLM 规划轮，建议只在确实需要提前想下一步时
+设成 `30000` 以上。环境变量 `BUDDY_PLAN_AHEAD_MS`、CLI `--plan-ahead-ms` 可覆盖。
 
 默认模型是 `deepseek-flash`（V4.1-Flash，1M context）。压缩阈值默认
 `800000` prompt tokens（1M 的 ~80%）。不要调太低：DeepSeek 前缀缓存命中
@@ -57,6 +62,9 @@ pnpm --filter @buddy/runtime start
 | GET | `/api/health` | 连接、provider、model、session 数 |
 | GET | `/api/buddies` | `buddy_list` + 已打开 session |
 | GET | `/api/sessions` | session 列表、usage |
+| GET | `/api/agents` | 团队、agent cards、work board、area claims |
+| GET/POST | `/api/work` | 查看 / owner 创建 work item |
+| GET/POST | `/api/team` | 查看 / 设置 `{mode,leader,members}` |
 | POST | `/api/sessions` | `{companion}`：claim + 创建 reason/body/inbox |
 | DELETE | `/api/sessions/:sid` | 停止一个 session（release claim） |
 | POST | `/api/sessions/:sid/input` | `{text, mode}`；mode = append/interrupt/schedule |
@@ -68,6 +76,27 @@ pnpm --filter @buddy/runtime start
 
 `sid = bodyId:companionId`。SSE 一条流带所有 session；UI 按 payload 的
 `session_id` 路由，`source` 仍是 reason worker id。
+
+## 多智能体协作（P0）
+
+- 每个 session 额外拿到 `agent` 与 `work` 两个本地工具。
+- `~/.buddy/team.json`：`{mode:"leader|peer|hybrid", leader:"Buddy", members:[...],
+  allow_member_to_member, wake_budget_per_hour}`。leader 模式下队员只能给 leader 发消息；
+  只有 leader 的 `assign`/`escalate` 可以 `wake=true`，且受每对每小时预算限制。
+- `~/.buddy/shared/board.json`：work item（`w-1`）与 area claim（`a-1`），不是身体任务；
+  一个 work item 可以派生出很多 `buddy.task` 执行。
+- `~/.buddy/shared/messages.jsonl`：agent 邮件审计。
+- agent card：`~/.buddy/agents/<shortId>/agent.json`，字段 `role/intro/capabilities`。
+- `agent.message` 默认 ambient（只进 transcript，不额外开一轮）；leader 的 assign/escalate
+  才会唤醒目标。这样可以避免两个外部 Brain 互相唤醒、双倍账单。
+
+工具速览：
+
+```text
+agent list | profile | team | send(to,text,intent,refs,reply_to,wake)
+work  list | get | post | assign | claim | start | update | block | complete | fail |
+      release | claim_area | release_area | claims
+```
 
 ## 日志
 

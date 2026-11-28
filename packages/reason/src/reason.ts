@@ -45,6 +45,12 @@ export interface ReasonWorkerOptions {
   preamble?: () => Promise<string> | string;
   /** Watchdog for a round whose tools never answer; 0 disables. */
   toolTimeoutMs?: number;
+  /**
+   * When a body action (a lua program) has run this long without finishing, open
+   * one planning round: read state and write the todo plan, without repeating the
+   * running call. 0 disables. Only lua triggers it; reads do not wait this long.
+   */
+  planAheadMs?: number;
   /** Compact when the previous prompt reached this many tokens; ~70% of context. */
   compactAtTokens?: number;
   /** Hard character cap (advanced/testing); 0 disables. */
@@ -91,6 +97,7 @@ export class ReasonWorker implements ManagedWorker {
   >;
   private readonly preamble?: () => Promise<string> | string;
   private readonly toolTimeoutMs: number;
+  private readonly planAheadMs: number;
   private readonly compactAtTokens: number;
   private readonly maxPromptChars: number;
   private readonly keepRecentMessages: number;
@@ -109,6 +116,9 @@ export class ReasonWorker implements ManagedWorker {
   private isReasoning = false;
   private cancelReason: AbortController | null = null;
   private toolTimer: NodeJS.Timeout | null = null;
+  private planTimer: NodeJS.Timeout | null = null;
+  private planAheadSent = false;
+  private planningRound = false;
   private interruptReason: PreemptCause | "" = "";
   private immediateReasoningCause: PreemptCause | "" = "";
   private currentTraceID = "";
@@ -130,6 +140,7 @@ export class ReasonWorker implements ManagedWorker {
     this.localTools = opts.localTools ?? {};
     this.preamble = opts.preamble;
     this.toolTimeoutMs = opts.toolTimeoutMs ?? 0;
+    this.planAheadMs = opts.planAheadMs ?? 0;
     this.compactAtTokens = opts.compactAtTokens ?? 800_000;
     this.maxPromptChars = opts.maxPromptChars ?? 0;
     this.keepRecentMessages = Math.max(2, opts.keepRecentMessages ?? 8);
@@ -154,6 +165,9 @@ export class ReasonWorker implements ManagedWorker {
     if (this.stopped) return;
     this.stopped = true;
     this.clearToolTimer();
+    this.clearPlanTimer();
+    this.planAheadSent = false;
+    this.planningRound = false;
     this.cancelReason?.abort();
     this.mailbox?.close();
     this.mailbox = undefined;
@@ -184,6 +198,9 @@ export class ReasonWorker implements ManagedWorker {
     for (const req of parked) {
       this.setToolResult(req.callId, `[tool call parked: restart]`, true);
     }
+    this.clearPlanTimer();
+    this.planAheadSent = false;
+    this.planningRound = false;
     this.lastPreamble = "";
     this.persist();
   }
@@ -194,6 +211,12 @@ export class ReasonWorker implements ManagedWorker {
     if (!this.toolTimer) return;
     clearTimeout(this.toolTimer);
     this.toolTimer = null;
+  }
+
+  private clearPlanTimer(): void {
+    if (!this.planTimer) return;
+    clearTimeout(this.planTimer);
+    this.planTimer = null;
   }
 
   private async watch(signal: AbortSignal): Promise<void> {
@@ -224,6 +247,9 @@ export class ReasonWorker implements ManagedWorker {
         return; // UI only by default
       case "worker.abort":
         this.handleAbort();
+        return;
+      case "agent.message":
+        this.handleAgentMessage(evt);
         return;
       case "timer.timeout":
         this.appendUser("[system] tool call timeout");
@@ -257,6 +283,29 @@ export class ReasonWorker implements ManagedWorker {
     this.needReason = true;
   }
 
+  /**
+   * A peer agent message. It is appended as user context, but only wakes the
+   * reason worker when the sender was allowed to ask for a wake (leader
+   * assign/escalate); ordinary peer notes stay ambient until the next round.
+   */
+  private handleAgentMessage(evt: Event): void {
+    const p = asObject(evt.payload);
+    const text = typeof p.text === "string" ? p.text : "";
+    if (!text) return;
+    const from = typeof p.from_name === "string" ? p.from_name : String(p.from ?? "agent");
+    const intent = typeof p.intent === "string" ? p.intent : "note";
+    const refs = Array.isArray(p.refs) ? p.refs.map(String).join(", ") : "";
+    const reply = typeof p.reply_to === "string" && p.reply_to ? ` reply_to=${p.reply_to}` : "";
+    const head =
+      `[agent message from ${from} (${intent})` +
+      `${refs ? ` refs=${refs}` : ""}${reply}]`;
+    this.appendUser(`${head}\n${text}`);
+    if (p.wake === true) {
+      this.immediateReasoningCause = "input";
+      this.needReason = true;
+    }
+  }
+
   private handleToolResult(evt: Event): void {
     const normal = this.tracker.handleResponse(evt);
     if (normal) {
@@ -267,6 +316,8 @@ export class ReasonWorker implements ManagedWorker {
       );
       if (this.tracker.resolved()) {
         this.clearToolTimer();
+        this.clearPlanTimer();
+        this.planAheadSent = false;
         this.needReason = true;
       }
       this.persist();
@@ -280,6 +331,8 @@ export class ReasonWorker implements ManagedWorker {
       `[Late result for tool call ${late.callId} (${late.name})]\n${text}`,
     );
     const quiet = late.parkCause === "abort" || late.parkCause === "restart";
+    this.clearPlanTimer();
+    this.planAheadSent = false;
     if (!quiet && this.tracker.resolved()) {
       // Even if a round is streaming right now, process the late result as
       // soon as this round ends; otherwise it can sit unread until the next
@@ -292,6 +345,9 @@ export class ReasonWorker implements ManagedWorker {
   private handleAbort(): void {
     this.interruptReason = "abort";
     this.clearToolTimer();
+    this.clearPlanTimer();
+    this.planAheadSent = false;
+    this.planningRound = false;
     this.cancelReason?.abort();
     // Cancel every still-tracked call, including calls parked by an earlier
     // owner message. parkAll() only returns calls that were pending, so using
@@ -504,6 +560,10 @@ export class ReasonWorker implements ManagedWorker {
 
   private async reason(signal: AbortSignal): Promise<void> {
     this.clearToolTimer();
+    this.clearPlanTimer();
+    this.planAheadSent = false;
+    const planning = this.planningRound;
+    this.planningRound = false;
     const cause = this.immediateReasoningCause || "superseded";
     this.immediateReasoningCause = "";
     const parked = this.tracker.parkAll(cause);
@@ -752,6 +812,16 @@ export class ReasonWorker implements ManagedWorker {
     let dispatched = 0;
     let localDispatched = 0;
     for (const call of calls) {
+      if (planning && call.name === "lua") {
+        this.appendToolPlaceholder(call.id, call.name, "[blocked: planning turn]");
+        this.setToolResult(
+          call.id,
+          "A body action is still running. This planning turn must not repeat it or queue another: "
+            + "plan with todo/state and end the turn.",
+          true,
+        );
+        continue;
+      }
       const target = this.toolTargets[call.name];
       let args: Record<string, unknown> = {};
       try {
@@ -819,9 +889,52 @@ export class ReasonWorker implements ManagedWorker {
       }, this.toolTimeoutMs);
       this.toolTimer.unref();
     }
+    this.armPlanAhead(signal);
     this.isReasoning = false;
     this.cancelReason = null;
     this.tryReason(signal);
+  }
+
+  /**
+   * A body program can run for minutes, and the reason worker is idle while it
+   * does. After {@link planAheadMs} with a lua call still pending, open ONE
+   * planning round: the model reads state and writes the next steps to the todo
+   * plan, without repeating or queueing body actions. Only when the reason is
+   * idle — an owner round has priority.
+   */
+  private armPlanAhead(signal: AbortSignal): void {
+    if (this.planAheadMs <= 0 || this.planAheadSent || this.planTimer) return;
+    const pending = this.tracker
+      .state()
+      .filter((req) => req.status === "pending");
+    if (!pending.some((req) => req.name === "lua")) return;
+    this.planTimer = setTimeout(() => {
+      this.planTimer = null;
+      if (this.stopped || this.tracker.resolved()) return;
+      if (this.isReasoning) {
+        this.armPlanAhead(signal);
+        return;
+      }
+      const names = [
+        ...new Set(
+          this.tracker
+            .state()
+            .filter((req) => req.status === "pending")
+            .map((req) => req.name),
+        ),
+      ].join(", ");
+      this.planAheadSent = true;
+      this.planningRound = true;
+      this.appendUser(
+        `[system] ${names} is still running in the body. This is a planning turn, not an owner message: ` +
+          `do not repeat the pending call or queue another body action, and do not claim its result. ` +
+          `Use state for fresh facts and todo to write the next steps you will take when it returns. ` +
+          `End the turn after the plan.`,
+      );
+      this.needReason = true;
+      this.tryReason(signal);
+    }, this.planAheadMs);
+    this.planTimer.unref();
   }
 
   // ── transcript helpers ─────────────────────────────────────────────────
@@ -1005,6 +1118,7 @@ export class ReasonWorker implements ManagedWorker {
       subscribeAllow: [
         { type: "worker.input" },
         { type: "worker.abort" },
+        { type: "agent.message" },
         { type: "request.*" },
         { type: "timer.timeout" },
         { type: "worker.ready" },

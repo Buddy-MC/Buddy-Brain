@@ -15,3 +15,6 @@ apps/desktop/src-tauri/gen/schemas/
 .edge-profile*/
 .tauri-live*.png
 .edge-*/
+scripts/**/libs/
+**/__pycache__/
+

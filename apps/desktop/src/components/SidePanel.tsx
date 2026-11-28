@@ -122,6 +122,19 @@ export function SidePanel({ chat, health, reading, onReadBody }: Props) {
           </ul>
         )}
       </section>
+
+      <section className="side-block grow">
+        <div className="side-title">经验索引</div>
+        {chat.experience.length === 0 ? (
+          <div className="muted small">还没有经验。</div>
+        ) : (
+          <ul className="memory">
+            {chat.experience.map((line, i) => (
+              <li key={`${i}-${line}`}>{line}</li>
+            ))}
+          </ul>
+        )}
+      </section>
     </aside>
   );
 }

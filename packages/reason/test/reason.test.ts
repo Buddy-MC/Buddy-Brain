@@ -270,3 +270,133 @@ test("reason: tool_call is tracked, not awaited; append parks; late result wakes
   );
   assert.deepEqual((final.payload as { content: string[] }).content, ["done"]);
 });
+
+test("reason: a long lua call opens one planning round", async (t) => {
+  const bus = new EventBus();
+  const ui = bus.attach("ui.test", {
+    id: "ui.test",
+    publishAllow: [{ type: "worker.input", target: "reason.test" }],
+    subscribeAllow: [{ type: "reason.*" }],
+  });
+  const bodyMailbox = bus.attach("body.test", allowAllIdentity("body.test"));
+  void (async () => {
+    // Drain the lua dispatch; the body never answers in this test.
+    while (true) {
+      const evt = await bodyMailbox.next();
+      if (!evt) return;
+    }
+  })();
+
+  const provider = new FakeProvider([
+    {
+      text: "ok",
+      toolCalls: [{ id: "r1", name: "lua", arguments: { code: "dig" } }],
+    },
+    { text: "plan" },
+  ]);
+  const reason = new ReasonWorker({
+    id: "reason.test",
+    bus,
+    provider,
+    model: "fake",
+    systemPrompt: "test",
+    tools: [
+      {
+        name: "lua",
+        description: "run",
+        parameters: { type: "object", properties: {} },
+      },
+    ],
+    toolTargets: { lua: { target: "body.test", event: "lua" } },
+    planAheadMs: 20,
+  });
+  const ac = new AbortController();
+  await reason.start(ac.signal);
+  t.after(async () => {
+    ac.abort();
+    await reason.stop();
+    bus.close();
+  });
+
+  bus.send(
+    createEvent("worker.input", "ui.test", { text: "go", input_mode: "append" }),
+    ["reason.test"],
+  );
+
+  await waitTrue(
+    () => provider.requests.length >= 2,
+    "planning round while lua is pending",
+  );
+  const second = provider.requests[1];
+  const note = second.messages
+    .filter((m) => m.role === "user")
+    .map((m) =>
+      m.content.map((b) => ("text" in b ? b.text : "")).join(""),
+    )
+    .find((text) => text.includes("still running"));
+  assert.ok(note, "the planning note must reach the model");
+  const planningReply = await takeWhere(
+    ui,
+    (e) =>
+      e.type === "reason.response" &&
+      (e.payload as { content?: string[] }).content?.[0] === "plan",
+    "planning reply",
+  );
+  assert.deepEqual((planningReply.payload as { content: string[] }).content, [
+    "plan",
+  ]);
+});
+
+test("reason: peer messages are ambient unless the leader asked for a wake", async (t) => {
+  const bus = new EventBus();
+  const ui = bus.attach("ui.test", {
+    id: "ui.test",
+    publishAllow: [{ type: "worker.input", target: "reason.test" }],
+    subscribeAllow: [{ type: "reason.*" }],
+  });
+  const provider = new FakeProvider([{ text: "handled" }]);
+  const reason = new ReasonWorker({
+    id: "reason.test",
+    bus,
+    provider,
+    model: "fake",
+    systemPrompt: "test",
+    tools: [],
+    toolTargets: {},
+  });
+  const ac = new AbortController();
+  await reason.start(ac.signal);
+  t.after(async () => {
+    ac.abort();
+    await reason.stop();
+    bus.close();
+  });
+
+  bus.send(
+    createEvent("agent.message", "test", {
+      from_name: "Miner1",
+      text: "found iron",
+      intent: "report",
+      wake: false,
+    }),
+    ["reason.test"],
+  );
+  await delay(80);
+  assert.equal(provider.requests.length, 0, "ambient peer message must not open a round");
+
+  bus.send(
+    createEvent("agent.message", "test", {
+      from_name: "Buddy",
+      text: "dig the east shaft",
+      intent: "assign",
+      wake: true,
+    }),
+    ["reason.test"],
+  );
+  const response = await takeWhere(ui, (e) => e.type === "reason.response", "reason.response");
+  assert.deepEqual((response.payload as { content: string[] }).content, ["handled"]);
+  assert.equal(provider.requests.length, 1);
+  const prompt = JSON.stringify(provider.requests[0].messages);
+  assert.match(prompt, /Miner1/);
+  assert.match(prompt, /east shaft/);
+});

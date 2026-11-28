@@ -55,3 +55,61 @@ test("Library: memory, skills, todo", async (t) => {
   await tools.memory({ command: "forget", name: "base" });
   assert.equal(lib.memoryIndex(), "");
 });
+
+test("Library: memory/experience split migrates lessons and retrieves by trigger", async (t) => {
+  const root = mkdtempSync(join(tmpdir(), "buddy-experience-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+
+  const agentId = "reason.m4-experience";
+  const first = new Library({ root, agentId });
+  writeFileSync(
+    join(first.dir, "memory.json"),
+    JSON.stringify({
+      notes: [
+        {
+          name: "base",
+          description: "base at 0,64,0",
+          type: "world",
+          content: "chest by the north wall",
+          day: 1,
+        },
+        {
+          name: "dont-dig-my-own-build",
+          description: "Never dig through my own build",
+          type: "lesson",
+          content: "day 8: a walk tunnelled through the house",
+          day: 1,
+        },
+      ],
+    }),
+    "utf8",
+  );
+
+  const lib = new Library({ root, agentId });
+  assert.match(lib.memoryIndex(), /base \(world\): base at 0,64,0/);
+  assert.doesNotMatch(lib.memoryIndex(), /dont-dig-my-own-build/);
+  assert.match(lib.experienceIndex(), /dont-dig-my-own-build \[safety\]/);
+
+  const tools = lib.localTools();
+  const recalled = (await tools.experience({
+    command: "recall",
+    query: "build",
+  })) as { success: boolean; message: string };
+  assert.equal(recalled.success, true);
+  assert.match(recalled.message, /Never dig through my own build/);
+
+  const remembered = (await tools.experience({
+    command: "remember",
+    name: "large-build-checklist",
+    trigger: ["build", "large_project"],
+    lesson: "check tools/materials/space before starting",
+    procedure: ["list materials", "check tools", "check food and light"],
+    severity: "safety",
+  })) as { success: boolean };
+  assert.equal(remembered.success, true);
+  assert.match(lib.experienceIndex(), /large-build-checklist \[safety\]/);
+
+  const restarted = new Library({ root, agentId });
+  assert.match(restarted.experienceIndex(), /large-build-checklist/);
+  assert.doesNotMatch(restarted.memoryIndex(), /dont-dig-my-own-build/);
+});

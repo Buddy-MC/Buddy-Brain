@@ -154,7 +154,9 @@ export class InboxWorker implements ManagedWorker {
       this.markText(text);
       this.sendInput(text, urgent ? "interrupt" : "append", "game");
       this.broadcastUi("ui.event", {
-        kind: urgent ? "urgent" : "owner_query",
+        // An urgent owner message is still an owner message; only a non-owner
+        // urgent event stays "urgent" (the UI shows it as a game event).
+        kind: isQuery ? "owner_query" : "urgent",
         text,
         urgent,
         ts: payload.ts,

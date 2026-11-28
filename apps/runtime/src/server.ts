@@ -12,7 +12,14 @@ import {
 } from "@buddy/core";
 import type { LlmProvider } from "@buddy/llm";
 import type { MspLink } from "@buddy/body";
-import type { BuddySession, SessionRegistry } from "@buddy/mc";
+import {
+  Collaboration,
+  type BuddySession,
+  type SessionRegistry,
+  type TeamMode,
+  type WorkAllocation,
+  type WorkVisibility,
+} from "@buddy/mc";
 import type { RuntimeConfig } from "./config.ts";
 
 export interface RuntimeOptions {
@@ -58,6 +65,7 @@ export class Runtime {
   private readonly history = new Map<string, HistoryMessage[]>();
   private readonly names = new Map<string, string>();
   private readonly creating = new Map<string, Promise<BuddySession>>();
+  readonly collab: Collaboration;
   private readonly usageLog: JsonlFile<unknown>;
   private readonly eventLog: JsonlFile<unknown>;
   private readonly abort = new AbortController();
@@ -73,6 +81,11 @@ export class Runtime {
     this.eventLog = new JsonlFile(
       join(opts.config.storeRoot, "logs", "events.jsonl"),
     );
+    this.collab = new Collaboration({
+      bus: opts.bus,
+      storeRoot: opts.config.storeRoot,
+      bodyId: opts.config.bodyId,
+    });
     this.server = createServer((req, res) => void this.handle(req, res));
   }
 
@@ -142,6 +155,7 @@ export class Runtime {
     while (!this.stopped) {
       const evt = await this.iface?.next();
       if (!evt) return;
+      this.collab.observe(evt);
       this.trackUsage(evt);
       this.trackEvent(evt);
       this.trackChat(evt);
@@ -241,6 +255,22 @@ export class Runtime {
 
   private trackChat(evt: Event): void {
     const p = evt.payload as Record<string, unknown>;
+    if (evt.type === "ui.agent") {
+      const message = p.message as Record<string, unknown> | undefined;
+      if (!message) return;
+      const from = String(message.from_name ?? "agent");
+      const to = String(message.to_name ?? "agent");
+      const text = String(message.text ?? "");
+      if (!text) return;
+      const line = `${from} → ${to}: ${text}`;
+      if (typeof p.from_session === "string") {
+        this.appendHistory(p.from_session, "system", line);
+      }
+      if (typeof p.to_session === "string" && p.to_session !== p.from_session) {
+        this.appendHistory(p.to_session, "system", line);
+      }
+      return;
+    }
     if (typeof p.session_id !== "string") return;
     const sid = p.session_id;
 
@@ -252,6 +282,16 @@ export class Runtime {
           ? content
           : "";
       if (text) this.appendHistory(sid, "buddy", text);
+      return;
+    }
+    if (evt.type === "ui.event") {
+      // In-game owner chat reaches the runtime through the body's inbox; mirror
+      // the line the agent actually received into the UI history as an OWNER row.
+      const kind = typeof p.kind === "string" ? p.kind : "";
+      if (kind === "owner_query" || kind === "owner_stop") {
+        const text = displayChatText(typeof p.text === "string" ? p.text : "");
+        if (text) this.appendHistory(sid, "owner", text);
+      }
       return;
     }
     if (evt.type === "reason.interrupted") {
@@ -319,8 +359,62 @@ export class Runtime {
       if (req.method === "GET" && path === "/api/buddies") {
         return json(res, 200, { buddies: await this.buddies() });
       }
+      if (req.method === "POST" && path === "/api/buddies") {
+        const body = await readJson(req);
+        const name = typeof body.name === "string" ? body.name.trim() : "";
+        if (!/^[A-Za-z0-9_]{3,16}$/.test(name)) {
+          throw new HttpError(
+            400,
+            "name must be 3-16 letters, digits or underscore",
+          );
+        }
+        const result = await this.opts.link.call(
+          "buddy_create",
+          { name },
+          20_000,
+        );
+        return json(res, 200, { ok: true, result });
+      }
       if (req.method === "GET" && path === "/api/sessions") {
         return json(res, 200, { sessions: this.sessions() });
+      }
+      if (req.method === "GET" && path === "/api/agents") {
+        return json(res, 200, this.collab.ownerSnapshot());
+      }
+      if (req.method === "GET" && path === "/api/work") {
+        return json(res, 200, this.collab.ownerSnapshot());
+      }
+      if (req.method === "POST" && path === "/api/work") {
+        const body = await readJson(req);
+        return json(res, 200, {
+          work: this.collab.ownerPost({
+            title: String(body.title ?? ""),
+            description: body.description === undefined ? undefined : String(body.description),
+            allocation: body.allocation as WorkAllocation | undefined,
+            assignee: body.to ? this.collab.resolve(String(body.to)).companionId : null,
+            deps: Array.isArray(body.deps) ? body.deps.map(String) : [],
+            artifacts: Array.isArray(body.artifact) ? body.artifact.map(String) : [],
+            visibility: body.visibility as WorkVisibility | undefined,
+          }),
+        });
+      }
+      if (req.method === "GET" && path === "/api/team") {
+        return json(res, 200, { team: this.collab.teamState() });
+      }
+      if (req.method === "POST" && path === "/api/team") {
+        const body = await readJson(req);
+        return json(res, 200, {
+          team: this.collab.setTeam({
+            mode: body.mode as TeamMode,
+            leader: String(body.leader ?? ""),
+            members: Array.isArray(body.members) ? body.members.map(String) : [],
+            allow_member_to_member: body.allow_member_to_member === true,
+            wake_budget_per_hour:
+              body.wake_budget_per_hour === undefined
+                ? undefined
+                : Number(body.wake_budget_per_hour),
+          }),
+        });
       }
       if (req.method === "GET" && path === "/api/events") {
         return this.sse(req, res);
@@ -347,6 +441,7 @@ export class Runtime {
       if (req.method === "DELETE" && !match[2]) {
         if (!session) throw new HttpError(404, "no such session");
         await this.opts.registry.stop(session.bodyId, session.companionId);
+        this.collab.unregister(session.companionId);
         this.history.delete(sessionId);
         this.usage.delete(sessionId);
         this.logIface("iface.session.close", {
@@ -500,6 +595,7 @@ export class Runtime {
       name: this.names.get(session.companionId) ?? "",
       plan: session.library.plan(),
       memory_index: session.library.memoryIndex(),
+      experience_index: session.library.experienceIndex(),
       usage:
         this.usage.get(session.sessionId) ??
         {
@@ -557,6 +653,9 @@ export class Runtime {
           compactAtTokens: this.opts.config.compactAtTokens,
           keepRecentMessages: this.opts.config.keepRecentMessages,
           maxToolResultChars: this.opts.config.maxToolResultChars,
+          planAheadMs: this.opts.config.planAheadMs,
+          collab: this.collab,
+          agentName: found.name,
         },
         this.abort.signal,
       )
@@ -572,6 +671,12 @@ export class Runtime {
       throw new HttpError(502, message);
     }
     this.names.set(found.companion, found.name);
+    this.collab.register({
+      companionId: session.companionId,
+      name: found.name,
+      reasonId: session.reasonId,
+      sessionId: session.sessionId,
+    });
     await this.seedHistory(session);
     this.logIface("iface.session.open", {
       session_id: session.sessionId,
@@ -604,9 +709,11 @@ export class Runtime {
         timestamp?: unknown;
       };
       if (msg.role !== "user" && msg.role !== "assistant") continue;
-      const text = messageText(msg.content);
+      const raw = messageText(msg.content);
+      if (!raw) continue;
+      if (msg.role === "user" && isInternalUserText(raw)) continue;
+      const text = msg.role === "user" ? displayChatText(raw) : raw;
       if (!text) continue;
-      if (msg.role === "user" && isInternalUserText(text)) continue;
       messages.push({
         id: newId(),
         role: msg.role === "user" ? "owner" : "buddy",
@@ -633,6 +740,7 @@ export class Runtime {
       name: this.names.get(session.companionId) ?? "",
       plan: session.library.plan(),
       memory_index: session.library.memoryIndex(),
+      experience_index: session.library.experienceIndex(),
       usage:
         this.usage.get(session.sessionId) ??
         {
@@ -723,6 +831,14 @@ function json(res: ServerResponse, status: number, value: unknown): void {
 
 function numberOr(value: unknown, fallback: number): number {
   return typeof value === "number" && Number.isFinite(value) ? value : fallback;
+}
+
+/** Owner chat arrives wrapped as {@code <query …>…</query>} (or {@code <event …>}): show the words. */
+function displayChatText(raw: string): string {
+  const wrapped = raw.match(
+    /<(?:query|event)\b[^>]*>([\s\S]*?)<\/(?:query|event)>/,
+  );
+  return (wrapped ? wrapped[1] : raw).trim();
 }
 
 function messageText(content: unknown): string {

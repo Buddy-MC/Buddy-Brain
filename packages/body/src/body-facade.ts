@@ -54,6 +54,14 @@ export class BodyFacade implements ManagedWorker {
   private unsubDisconnect?: () => void;
   private stopped = false;
   private claimed = false;
+  /** Head-bubble mirror of the reason's live text: thinking stream, then the reply. */
+  private thinkingText = "";
+  private replyText = "";
+  private lastSentBubble = "";
+  private lastBubbleAt = 0;
+  private bubbleTimer: NodeJS.Timeout | null = null;
+  private pendingBubble = "";
+  private thinking = false;
 
   private readonly tasks = new Map<string, PendingTask>();
   private readonly byRequest = new Map<string, string>();
@@ -79,6 +87,7 @@ export class BodyFacade implements ManagedWorker {
       subscribeAllow: [
         { type: "worker.gone" },
         { type: "worker.ready" },
+        { type: "reason.*" },
       ],
     };
   }
@@ -107,6 +116,14 @@ export class BodyFacade implements ManagedWorker {
 
   async stop(): Promise<void> {
     if (this.stopped) return;
+    this.clearBubbleTimer();
+    // Best effort: leave no stale head bubble behind when this session goes away.
+    void this.link
+      .call("buddy_bubble", { companion: this.companionId, text: "" }, 1_000)
+      .catch(() => undefined);
+    void this.link
+      .call("buddy_think", { companion: this.companionId, thinking: false }, 1_000)
+      .catch(() => undefined);
     this.stopped = true;
     this.unsubCompanion?.();
     this.unsubCompanion = undefined;
@@ -260,9 +277,127 @@ export class BodyFacade implements ManagedWorker {
       case "worker.gone":
         if (evt.source === this.ownerWorkerId) await this.stop();
         return;
+      case "reason.start":
+        if (this.mine(evt)) this.beginBubbleTurn();
+        return;
+      case "reason.thinking_delta":
+        if (this.mine(evt)) this.onReasonDelta(evt, true);
+        return;
+      case "reason.text_delta":
+        if (this.mine(evt)) this.onReasonDelta(evt, false);
+        return;
+      case "reason.response":
+        if (this.mine(evt)) this.onReasonReply(evt);
+        return;
+      case "reason.end":
+        if (this.mine(evt)) this.endBubbleTurn();
+        return;
       default:
         return;
     }
+  }
+
+  // ── head bubble mirror ────────────────────────────────────────────────
+
+  /** Bus broadcasts carry every session; act only on ours. */
+  private mine(evt: Event): boolean {
+    if (!this.sessionId) return true;
+    const p = evt.payload as Record<string, unknown> | undefined;
+    return p?.session_id === this.sessionId;
+  }
+
+  private beginBubbleTurn(): void {
+    this.thinkingText = "";
+    this.replyText = "";
+    this.pendingBubble = "";
+    this.clearBubbleTimer();
+    this.setThinking(true);
+    // Force the clear through even if the previous bubble was already empty.
+    this.lastSentBubble = "\u0000";
+    this.sendBubbleText("");
+  }
+
+  private onReasonDelta(evt: Event, thinking: boolean): void {
+    const p = evt.payload as Record<string, unknown> | undefined;
+    const text = typeof p?.text === "string" ? p.text : "";
+    if (!text) return;
+    if (thinking) {
+      this.thinkingText += text;
+      // Reasoning fills the bubble until the visible reply starts; then the reply replaces it.
+      if (!this.replyText) this.queueBubble(this.thinkingText);
+    } else {
+      this.replyText += text;
+      this.queueBubble(this.replyText);
+    }
+  }
+
+  private onReasonReply(evt: Event): void {
+    const p = evt.payload as Record<string, unknown> | undefined;
+    const content = p?.content;
+    const text = Array.isArray(content)
+      ? content.map((v) => String(v)).join("")
+      : typeof content === "string"
+        ? content
+        : "";
+    if (!text) return;
+    this.replyText = text;
+    this.queueBubble(text, true);
+  }
+
+  private endBubbleTurn(): void {
+    this.setThinking(false);
+    this.flushBubble();
+  }
+
+  /** Stream at most four updates a second; the final text goes through immediately. */
+  private queueBubble(text: string, immediate = false): void {
+    this.pendingBubble = text;
+    if (immediate) {
+      this.flushBubble();
+      return;
+    }
+    const now = Date.now();
+    if (now - this.lastBubbleAt >= 250) {
+      this.flushBubble();
+      return;
+    }
+    if (!this.bubbleTimer) {
+      this.bubbleTimer = setTimeout(() => {
+        this.bubbleTimer = null;
+        this.flushBubble();
+      }, 250 - (now - this.lastBubbleAt));
+      this.bubbleTimer.unref();
+    }
+  }
+
+  private flushBubble(): void {
+    if (this.stopped) return;
+    const text = this.pendingBubble;
+    if (text === this.lastSentBubble) return;
+    this.lastSentBubble = text;
+    this.lastBubbleAt = Date.now();
+    void this.link
+      .call("buddy_bubble", { companion: this.companionId, text }, 5_000)
+      .catch(() => undefined);
+  }
+
+  private sendBubbleText(text: string): void {
+    this.pendingBubble = text;
+    this.flushBubble();
+  }
+
+  private setThinking(on: boolean): void {
+    if (this.thinking === on) return;
+    this.thinking = on;
+    void this.link
+      .call("buddy_think", { companion: this.companionId, thinking: on }, 5_000)
+      .catch(() => undefined);
+  }
+
+  private clearBubbleTimer(): void {
+    if (!this.bubbleTimer) return;
+    clearTimeout(this.bubbleTimer);
+    this.bubbleTimer = null;
   }
 
   private async handleTool(evt: Event): Promise<void> {

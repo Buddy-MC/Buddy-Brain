@@ -130,6 +130,10 @@ function mergeSessions(state: AppState, infos: SessionInfo[]): AppState {
             info.memory_index !== undefined
               ? parseMemory(info.memory_index)
               : prev.memory,
+          experience:
+            info.experience_index !== undefined
+              ? parseExperience(info.experience_index)
+              : prev.experience,
         }
       : newChat(
           info.session_id,
@@ -138,6 +142,7 @@ function mergeSessions(state: AppState, infos: SessionInfo[]): AppState {
           info.usage,
           info.plan ?? [],
           info.memory_index ?? "",
+          info.experience_index ?? "",
         );
     sessions[info.session_id] = chat;
     order.push(info.session_id);
@@ -310,13 +315,28 @@ function applyEvent(state: AppState, evt: WireEvent): AppState {
         memory: parseMemory(str(payload.index)),
       });
     }
-    case "ui.event": {
+    case "ui.experience": {
       return putChat(next, {
         ...chat,
+        experience: parseExperience(str(payload.index)),
+      });
+    }
+    case "ui.event": {
+      const kind = str(payload.kind) || str(payload.type);
+      const shown =
+        kind === "owner_query" || kind === "owner_stop"
+          ? displayChatText(str(payload.text))
+          : "";
+      const messages = shown
+        ? [...chat.messages, message("owner", shown, false)]
+        : chat.messages;
+      return putChat(next, {
+        ...chat,
+        messages,
         events: log(
           chat.events,
           "game",
-          [str(payload.type), str(payload.text)].filter(Boolean).join(": "),
+          [kind, displayChatText(str(payload.text))].filter(Boolean).join(": "),
         ),
       });
     }
@@ -392,7 +412,7 @@ function ensureChat(
   const buddy = state.buddies.find((b) => b.companion === companionId);
   const name =
     str(payload.name) || buddy?.name || shortId(companionId) || "Buddy";
-  const chat = newChat(sessionId, companionId, name, zeroUsage(), [], "");
+  const chat = newChat(sessionId, companionId, name, zeroUsage(), [], "", "");
   return {
     ...state,
     sessions: { ...state.sessions, [sessionId]: chat },
@@ -434,6 +454,7 @@ function newChat(
   usage: Usage,
   plan: string[],
   memoryIndex: string,
+  experienceIndex: string,
 ): ChatState {
   return {
     sessionId,
@@ -447,6 +468,7 @@ function newChat(
     tasks: [],
     plan: parsePlan(plan),
     memory: parseMemory(memoryIndex),
+    experience: parseExperience(experienceIndex),
     events: [],
     usage: { ...usage },
     bodyText: "",
@@ -524,19 +546,26 @@ function parsePlan(items: unknown): PlanItem[] {
   });
 }
 
-function parseMemory(index: string): string[] {
+function parseTaggedLines(index: string, tag: string): string[] {
   if (!index.trim()) return [];
+  const open = `<${tag}>`;
+  const close = `</${tag}>`;
+  const self = `<${tag}/>`;
   return index
     .split(/\r?\n/)
     .map((line) => line.trim())
     .filter(
-      (line) =>
-        Boolean(line) &&
-        line !== "<memory>" &&
-        line !== "</memory>" &&
-        line !== "<memory/>",
+      (line) => Boolean(line) && line !== open && line !== close && line !== self,
     )
     .slice(0, 60);
+}
+
+function parseMemory(index: string): string[] {
+  return parseTaggedLines(index, "memory");
+}
+
+function parseExperience(index: string): string[] {
+  return parseTaggedLines(index, "experience");
 }
 
 function contentText(value: unknown): string {
@@ -571,6 +600,14 @@ function zeroUsage(): Usage {
 
 function str(value: unknown): string {
   return typeof value === "string" ? value : "";
+}
+
+/** Owner chat arrives wrapped as <query …>…</query> (or <event …>): show the words. */
+function displayChatText(raw: string): string {
+  const wrapped = raw.match(
+    /<(?:query|event)\b[^>]*>([\s\S]*?)<\/(?:query|event)>/,
+  );
+  return (wrapped ? wrapped[1] : raw).trim();
 }
 
 function numberOr(value: unknown): number {

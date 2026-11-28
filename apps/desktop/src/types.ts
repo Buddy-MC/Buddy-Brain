@@ -46,6 +46,7 @@ export interface SessionInfo {
   usage: Usage;
   plan?: string[];
   memory_index?: string;
+  experience_index?: string;
 }
 
 export type SessionStatus = "idle" | "thinking" | "tool" | "offline";
@@ -93,6 +94,7 @@ export interface ChatState {
   tasks: TaskView[];
   plan: PlanItem[];
   memory: string[];
+  experience: string[];
   events: LogLine[];
   usage: Usage;
   bodyText: string;
