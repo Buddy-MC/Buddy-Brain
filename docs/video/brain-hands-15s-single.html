@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Brain / Hands — light animatic</title>
+<style>
+  :root{
+    --bg:#e9e2d0; --panel:#f6f1e3; --card:#fcf8ec; --elev:#ede4ce;
+    --line:#c6b99c; --line-strong:#9a8a69; --faint:#d6cbb2;
+    --ink:#26261d; --muted:#4c4938; --dim:#615b47;
+    --moss:#256640; --moss-soft:#e4f0de; --moss-line:#9fbea6;
+    --copper:#874d12; --torch:#7a5600; --red:#a1332f; --diamond:#175b73;
+    --shadow:4px 4px 0 #b3a37f; --shadow-2:2px 2px 0 #b3a37f;
+    --mono:"IBM Plex Mono","Cascadia Code","Noto Sans SC",Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;width:100%;height:100%;background:var(--bg);overflow:hidden}
+  body{font-family:var(--mono);color:var(--ink);-webkit-font-smoothing:antialiased}
+  #stage{position:relative;width:1920px;height:1080px;transform-origin:top left;overflow:hidden;background:
+    radial-gradient(1200px 700px at 50% 40%,rgba(252,248,236,.9),transparent 70%),
+    var(--bg)}
+  .grid{position:absolute;inset:0;background-image:
+    linear-gradient(rgba(37,102,64,.08) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(37,102,64,.08) 1px,transparent 1px);
+    background-size:64px 64px;opacity:.55}
+  .topline{position:absolute;left:56px;right:56px;top:38px;display:flex;justify-content:space-between;
+    font-size:18px;letter-spacing:.14em;color:var(--dim);text-transform:uppercase;border-bottom:2px solid var(--line);
+    padding-bottom:12px}
+  .topline b{color:var(--moss);font-weight:600}
+  .scene{position:absolute;inset:0;opacity:0}
+  .eyebrow{position:absolute;left:56px;top:120px;font-size:18px;letter-spacing:.16em;color:var(--copper);text-transform:uppercase}
+  .title{position:absolute;left:56px;top:158px;font-size:64px;line-height:1.06;font-weight:700;letter-spacing:-.02em}
+  .sub{position:absolute;left:58px;top:246px;font-size:24px;color:var(--muted);letter-spacing:.02em}
+  .card{position:absolute;background:var(--card);border:2px solid var(--line);box-shadow:var(--shadow);padding:20px 22px;border-radius:2px}
+  .card .k{font-size:14px;letter-spacing:.12em;color:var(--dim);text-transform:uppercase}
+  .card .big{font-size:32px;font-weight:700;letter-spacing:-.01em;margin-top:6px}
+  .mono{font-family:var(--mono)}
+  .tag{display:inline-block;padding:3px 9px;border:1px solid var(--line);background:var(--panel);font-size:14px;color:var(--muted)}
+  .tag.moss{border-color:var(--moss-line);background:var(--moss-soft);color:var(--moss)}
+  .tag.copper{border-color:#d2b48a;background:#f6e7d2;color:var(--copper)}
+  .line{position:absolute;height:3px;background:var(--moss);transform-origin:left center;opacity:.8}
+  .line.copper{background:var(--copper)}
+  .line.dash{background:repeating-linear-gradient(90deg,var(--copper) 0 10px,transparent 10px 18px);height:3px}
+  .node{position:absolute;width:18px;height:18px;border-radius:50%;background:var(--card);border:3px solid var(--moss);box-shadow:var(--shadow-2)}
+  .node.copper{border-color:var(--copper)}
+  .msp{position:absolute;font-size:16px;letter-spacing:.16em;color:var(--moss);background:var(--moss-soft);
+    border:1px solid var(--moss-line);padding:4px 10px}
+
+  /* scene 1 */
+  .server{left:150px;top:360px;width:560px;height:340px;background:var(--panel);border:2px solid var(--line-strong);box-shadow:var(--shadow);position:absolute}
+  .server .grid2{position:absolute;inset:18px;background-image:
+    linear-gradient(rgba(37,102,64,.16) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(37,102,64,.16) 1px,transparent 1px);
+    background-size:36px 36px;border:1px solid var(--line)}
+  .server .label{position:absolute;left:20px;bottom:16px;font-size:18px;letter-spacing:.18em;color:var(--moss)}
+  .server .pill{position:absolute;right:18px;top:16px;font-size:14px;color:var(--dim);border:1px solid var(--line);padding:4px 8px;background:var(--card)}
+  .bot{position:absolute;display:flex;align-items:center;gap:10px;background:var(--card);border:2px solid var(--line);box-shadow:var(--shadow-2);padding:10px 14px;font-size:20px}
+  .bot i{display:block;width:14px;height:14px;border-radius:2px;background:var(--moss)}
+  .b1{left:70px;top:300px}.b2{left:70px;top:700px}.b3{left:670px;top:300px}.b4{left:670px;top:700px}
+  .b2 i{background:var(--diamond)}.b3 i{background:var(--copper)}.b4 i{background:var(--red)}
+  .brain{right:110px;top:380px;width:360px;height:280px}
+  .brain .rings{position:absolute;right:30px;bottom:24px;width:110px;height:110px;border-radius:50%;border:3px solid var(--moss);opacity:.55}
+  .brain .rings:after{content:"";position:absolute;inset:18px;border-radius:50%;border:2px solid var(--moss);opacity:.55}
+  .brain .dots{position:absolute;right:60px;bottom:52px;width:50px;height:50px;border-radius:50%;background:
+    radial-gradient(circle at 30% 30%,var(--moss) 0 3px,transparent 4px),
+    radial-gradient(circle at 70% 40%,var(--moss) 0 3px,transparent 4px),
+    radial-gradient(circle at 45% 75%,var(--moss) 0 3px,transparent 4px)}
+  .msp1-line{left:710px;top:528px;width:0;background:var(--moss)}
+  .msp1{left:930px;top:500px;opacity:0}
+
+  /* scene 2 */
+  .split-brain{left:150px;top:340px;width:360px;height:260px}
+  .hand-a{right:130px;top:250px;width:440px;height:150px}
+  .hand-b{right:130px;top:450px;width:440px;height:150px}
+  .branch-a{left:520px;top:430px;width:0}
+  .branch-b{left:520px;top:520px;width:0}
+  .hand-tag{position:absolute;right:130px;top:680px;display:flex;gap:10px}
+  .mod-note{position:absolute;right:130px;top:720px;width:440px;font-size:18px;color:var(--muted);line-height:1.5}
+
+  /* scene 3 */
+  .brain3{left:760px;top:330px;width:400px;height:300px;text-align:center}
+  .brain3 .big{font-size:40px}
+  .brain3 .tag{margin-top:10px}
+  .swap{position:absolute;top:760px;left:310px;right:310px;height:150px;border-top:2px dashed var(--line-strong)}
+  .chip{position:absolute;top:50px;min-width:300px;text-align:center;font-size:22px;padding:28px 24px;background:var(--card);
+    border:2px solid var(--line);box-shadow:var(--shadow)}
+  .chip.c1{left:0}.chip.c2{right:0}.chip.c3{left:50%;transform:translateX(-50%);top:88px;border-color:var(--moss-line);background:var(--moss-soft)}
+  .arrow{position:absolute;top:98px;font-size:38px;color:var(--copper)}
+  .arrow.l{left:330px}.arrow.r{right:330px}
+  .swap-label{position:absolute;left:50%;transform:translateX(-50%);top:8px;font-size:16px;letter-spacing:.16em;color:var(--dim)}
+
+  /* scene 4 */
+  .demo-brain{left:130px;top:390px;width:380px;height:230px}
+  .world{position:absolute;right:120px;top:330px;width:620px;height:440px;border:2px solid var(--line-strong);background:var(--panel);box-shadow:var(--shadow);overflow:hidden}
+  .world .grid3{position:absolute;inset:0;background-image:
+    linear-gradient(rgba(37,102,64,.14) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(37,102,64,.14) 1px,transparent 1px);
+    background-size:44px 44px;transform:perspective(500px) rotateX(52deg) scale(1.4);transform-origin:center bottom;opacity:.75}
+  .world .floor{position:absolute;left:40px;right:40px;bottom:56px;height:180px;background:
+    repeating-linear-gradient(90deg,var(--elev) 0 44px,var(--panel) 44px 88px);
+    border:2px solid var(--line);box-shadow:var(--shadow-2)}
+  .actor{position:absolute;width:34px;height:34px;border-radius:3px;border:2px solid var(--ink);box-shadow:var(--shadow-2);background:var(--moss)}
+  .actor:after{content:"";position:absolute;left:7px;top:6px;width:16px;height:16px;background:var(--card);opacity:.75}
+  .a1{left:190px;bottom:170px;background:var(--moss)}
+  .a2{left:330px;bottom:220px;background:var(--diamond)}
+  .a3{left:450px;bottom:150px;background:var(--copper)}
+  .demo-label{position:absolute;left:80px;bottom:30px;font-size:16px;letter-spacing:.14em;color:var(--dim)}
+  .action{position:absolute;font-size:16px;color:var(--copper);background:var(--card);border:1px solid var(--line);padding:4px 8px;opacity:0}
+
+  /* scene 5 */
+  .end-title{position:absolute;left:50%;top:300px;transform:translateX(-50%);text-align:center;font-size:104px;font-weight:800;letter-spacing:-.04em;white-space:nowrap}
+  .end-sub{position:absolute;left:50%;top:430px;transform:translateX(-50%);font-size:30px;color:var(--moss);letter-spacing:.18em}
+  .caution{position:absolute;left:50%;top:610px;transform:translateX(-50%);background:#f6e7d2;border:2px solid #d2b48a;
+    box-shadow:var(--shadow);padding:22px 34px;font-size:26px;color:var(--copper);white-space:nowrap}
+  .caution b{color:var(--red)}
+  .end-small{position:absolute;left:50%;top:720px;transform:translateX(-50%);font-size:16px;color:var(--dim);letter-spacing:.14em}
+
+  .progress{position:absolute;left:56px;right:56px;bottom:40px;height:4px;background:var(--faint)}
+  .progress i{display:block;height:100%;width:0;background:var(--moss)}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="grid"></div>
+  <div class="topline"><span><b>BUDDY-MC</b> / ARCHITECTURE</span><span>BRAIN / HANDS</span><span>LIGHT v1</span></div>
+
+  <!-- 1 -->
+  <section class="scene" id="s1">
+    <div class="eyebrow">01 / MINEFLAYER</div>
+    <div class="title">玩家先进入服务器</div>
+    <div class="sub">Mineflayer 创建玩家 · 无头客户端 · 不绑窗口</div>
+    <div class="server"><div class="grid2"></div><div class="label">MINECRAFT SERVER</div><div class="pill">players: 4</div></div>
+    <div class="bot b1" data-in="0.9"><i></i>大肥鱼</div>
+    <div class="bot b2" data-in="1.25"><i></i>克劳德</div>
+    <div class="bot b3" data-in="1.6"><i></i>豆包</div>
+    <div class="bot b4" data-in="1.95"><i></i>哈基米</div>
+    <div class="card brain" id="brain1" data-in="2.4">
+      <div class="k">external runtime</div><div class="big">BUDDY BRAIN</div>
+      <div style="margin-top:12px;font-size:17px;color:var(--muted);line-height:1.5">LLM · memory · plan<br>多 Agent 调度</div>
+      <div class="rings"></div><div class="dots"></div>
+    </div>
+    <div class="line msp1-line" id="msp1line"></div>
+    <div class="msp msp1" id="msp1">MSP BUS</div>
+    <div class="node" id="n1" style="left:700px;top:520px;opacity:0"></div>
+  </section>
+
+  <!-- 2 -->
+  <section class="scene" id="s2">
+    <div class="eyebrow">02 / SPLIT</div>
+    <div class="title">手脑分离</div>
+    <div class="sub">Brain 负责想，Hands 负责做；中间只走 MSP</div>
+    <div class="card split-brain" data-in="0.2">
+      <div class="k">brain</div><div class="big">会想</div>
+      <div style="margin-top:12px;font-size:17px;color:var(--muted);line-height:1.6">模型 · 记忆 · 计划<br>对话 · 多 Agent</div>
+    </div>
+    <div class="card hand-a" data-in="0.8">
+      <div class="k">hands / vanilla</div><div class="big">Mineflayer</div>
+      <div style="margin-top:8px"><span class="tag moss">原版服务器</span></div>
+    </div>
+    <div class="card hand-b" data-in="1.2">
+      <div class="k">hands / modded</div><div class="big">NeoForge Mod</div>
+      <div style="margin-top:8px"><span class="tag copper">模组方块 · 实体 · UI</span></div>
+    </div>
+    <div class="line branch-a" id="ba"></div>
+    <div class="line copper branch-b" id="bb"></div>
+    <div class="node" style="left:520px;top:424px"></div>
+    <div class="node copper" style="left:520px;top:514px"></div>
+    <div class="mod-note" data-in="1.8">Mineflayer 看不到模组内容，<br>所以再给 Hands 一个模组端。</div>
+  </section>
+
+  <!-- 3 -->
+  <section class="scene" id="s3">
+    <div class="eyebrow">03 / SWAP</div>
+    <div class="title">Brain 可以换</div>
+    <div class="sub">事件驱动 · niq 思路 · TypeScript 精简实现</div>
+    <div class="card brain3" data-in="0.2">
+      <div class="k">brain</div><div class="big">BUDDY BRAIN</div>
+      <div class="tag moss">niq event loop</div>
+      <div class="tag">TypeScript</div>
+      <div style="margin-top:14px;font-size:17px;color:var(--muted)">不是一个大 while 循环</div>
+    </div>
+    <div class="swap">
+      <div class="swap-label">MSP 是中间协议 · 两边都能换</div>
+      <div class="chip c1" data-in="1.2">niq (Go)</div>
+      <div class="chip c3" data-in="1.6">DeepSeek harness<br><span style="font-size:16px;color:var(--muted)">+ MSP 插件</span></div>
+      <div class="chip c2" data-in="2.0">任意 MSP 客户端</div>
+      <div class="arrow l" data-in="1.8">→</div>
+      <div class="arrow r" data-in="2.2">←</div>
+    </div>
+  </section>
+
+  <!-- 4 -->
+  <section class="scene" id="s4">
+    <div class="eyebrow">04 / DEMO</div>
+    <div class="title">Mineflayer + Buddy Brain</div>
+    <div class="sub">Brain 在外面想，Hands 在服务器里做</div>
+    <div class="card demo-brain" data-in="0.2">
+      <div class="k">brain</div><div class="big">BUDDY BRAIN</div>
+      <div style="margin-top:12px;font-size:17px;color:var(--muted);line-height:1.6">reading state · choosing tools<br>talking while acting</div>
+    </div>
+    <div class="line" id="demo-line" style="left:510px;top:500px;width:0"></div>
+    <div class="node" style="left:1160px;top:492px;opacity:0" id="demo-node"></div>
+    <div class="msp" id="demo-msp" style="left:800px;top:470px;opacity:0">MSP</div>
+    <div class="world">
+      <div class="grid3"></div>
+      <div class="floor"></div>
+      <div class="actor a1" id="actor1"></div>
+      <div class="actor a2" id="actor2"></div>
+      <div class="actor a3" id="actor3"></div>
+      <div class="action" id="act1" style="left:170px;bottom:280px">挖矿</div>
+      <div class="action" id="act2" style="left:360px;bottom:330px">建造</div>
+      <div class="action" id="act3" style="left:450px;bottom:240px">跟随</div>
+      <div class="demo-label">MINEFLAYER · VANILLA SERVER</div>
+    </div>
+  </section>
+
+  <!-- 5 -->
+  <section class="scene" id="s5">
+    <div class="eyebrow">05 / END</div>
+    <div class="end-title">BRAIN / HANDS</div>
+    <div class="end-sub">MSP BETWEEN</div>
+    <div class="caution">Hands 一次只开 <b>一个</b> link</div>
+    <div class="end-small">one link · one endpoint · internal ids stay internal</div>
+    <div style="position:absolute;left:50%;top:790px;transform:translateX(-50%);font-size:18px;color:var(--dim);letter-spacing:.08em">大肥鱼 · 克劳德 · 豆包 · 哈基米</div>
+  </section>
+
+  <div class="progress"><i id="bar"></i></div>
+</div>
+<script>
+  const DURATION = 15;
+  const stage = document.getElementById('stage');
+  const scenes = ['s1','s2','s3','s4','s5'].map(id => document.getElementById(id));
+  const clamp = (v,a=0,b=1) => Math.max(a, Math.min(b, v));
+  const smooth = (x) => { x=clamp(x); return x*x*(3-2*x); };
+  const win = (t,a,b,fade=0.55) => smooth((t-a)/fade) * (1-smooth((t-(b-fade))/fade));
+  const set = (el, opacity, ty=0) => {
+    if (!el) return;
+    el.style.opacity = opacity;
+    el.style.transform = `translateY(${ty}px)`;
+  };
+  function render(t){
+    t = clamp(t,0,DURATION);
+    // scenes
+    const sw = [
+      [0,3.6],[3.0,7.0],[6.4,10.6],[9.8,12.8],[12.2,15]
+    ];
+    scenes.forEach((el,i) => {
+      const o = win(t, sw[i][0], sw[i][1], 0.7);
+      el.style.opacity = o;
+      el.style.visibility = o > 0.005 ? 'visible' : 'hidden';
+    });
+    // scene 1
+    const f1 = smooth((t-0)/0.7);
+    document.querySelectorAll('#s1 [data-in]').forEach((el) => {
+      const st = parseFloat(el.dataset.in) * 0.55;
+      const o = smooth((t-st)/0.35) * (1-smooth((t-3.4)/0.35));
+      el.style.opacity = o;
+      el.style.transform = `translateY(${(1-o)*18}px)`;
+    });
+    const line1 = document.getElementById('msp1line');
+    const w1 = clamp((t-1.25)/1.0) * 740;
+    line1.style.width = `${w1}px`;
+    line1.style.opacity = t>1.25 && t<3.5 ? .9 : 0;
+    document.getElementById('msp1').style.opacity = smooth((t-2.0)/0.3) * (1-smooth((t-3.4)/0.3));
+    document.getElementById('n1').style.opacity = t>2.1 && t<3.5 ? 1 : 0;
+
+    // scene 2
+    document.querySelectorAll('#s2 [data-in]').forEach((el) => {
+      const st = parseFloat(el.dataset.in) + 3.0;
+      const o = smooth((t-st)/0.35) * (1-smooth((t-6.8)/0.35));
+      el.style.opacity = o;
+      el.style.transform = `translateY(${(1-o)*18}px)`;
+    });
+    const ba = document.getElementById('ba'), bb = document.getElementById('bb');
+    ba.style.width = `${clamp((t-3.35)/0.9)*830}px`;
+    bb.style.width = `${clamp((t-3.65)/0.9)*830}px`;
+    ba.style.opacity = t>3.35 && t<7.0 ? .9 : 0;
+    bb.style.opacity = t>3.65 && t<7.0 ? .9 : 0;
+
+    // scene 3
+    document.querySelectorAll('#s3 [data-in]').forEach((el) => {
+      const st = parseFloat(el.dataset.in) + 6.4;
+      const o = smooth((t-st)/0.35) * (1-smooth((t-10.4)/0.35));
+      el.style.opacity = o;
+      el.style.transform = el.classList.contains('chip') ? `translateX(-50%) translateY(${(1-o)*18}px)` : `translateY(${(1-o)*18}px)`;
+    });
+
+    // scene 4
+    document.querySelectorAll('#s4 [data-in]').forEach((el) => {
+      const st = parseFloat(el.dataset.in) + 9.8;
+      const o = smooth((t-st)/0.35) * (1-smooth((t-12.6)/0.35));
+      el.style.opacity = o;
+      el.style.transform = `translateY(${(1-o)*18}px)`;
+    });
+    const dl = document.getElementById('demo-line');
+    dl.style.width = `${clamp((t-10.2)/0.9)*670}px`;
+    dl.style.opacity = t>10.2 && t<12.8 ? .9 : 0;
+    document.getElementById('demo-node').style.opacity = t>11.0 && t<12.8 ? 1 : 0;
+    document.getElementById('demo-msp').style.opacity = smooth((t-10.8)/0.3) * (1-smooth((t-12.6)/0.3));
+    for (let i=1;i<=3;i++){
+      const a = document.getElementById('actor'+i);
+      const st = 10.0 + i*0.35;
+      a.style.opacity = smooth((t-st)/0.4);
+      a.style.transform = `translateY(${(1-smooth((t-st)/0.4))*-16}px)`;
+      const act = document.getElementById('act'+i);
+      act.style.opacity = smooth((t-(st+0.2))/0.25) * (1-smooth((t-(st+1.4))/0.25));
+    }
+
+    // scene 5
+    const end = smooth((t-12.2)/0.5);
+    document.querySelectorAll('#s5 > *').forEach((el,i) => {
+      const o = smooth((t-(12.35+i*0.2))/0.35);
+      el.style.opacity = o;
+      el.style.transform = el.classList.contains('end-title') || el.classList.contains('end-sub') || el.classList.contains('caution') || el.classList.contains('end-small')
+        ? `translateX(-50%) translateY(${(1-o)*18}px)` : el.style.transform;
+    });
+    document.getElementById('bar').style.width = `${(t/DURATION)*100}%`;
+  }
+  window.__render = render;
+  const params = new URLSearchParams(location.search);
+  render(parseFloat(params.get('t') || '0'));
+  if (!params.has('capture')) {
+    const start = performance.now();
+    const loop = (now) => {
+      const t = ((now-start)/1000) % DURATION;
+      render(t);
+      requestAnimationFrame(loop);
+    };
+    requestAnimationFrame(loop);
+  }
+  // fit 1920x1080 into the browser viewport for live preview
+  function fit(){
+    const s = Math.min(innerWidth/1920, innerHeight/1080);
+    stage.style.transform = `scale(${s})`;
+    document.body.style.height = `${1080*s}px`;
+  }
+  addEventListener('resize', fit); fit();
+</script>
+</body>
+</html>

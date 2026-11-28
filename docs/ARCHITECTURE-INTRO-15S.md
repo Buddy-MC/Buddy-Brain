@@ -10,41 +10,27 @@
 ## 15 秒旁白（可直接给视频 AI）
 
 ```text
-0–3s   四个 AI 同时进服。
-3–7s   Brain 会想，Hands 会做。
-7–11s  Mineflayer 进原版，模组端补模组；中间是 MSP。
-11–15s Brain 能换，Hands 也能换——但 Hands 一次只开一个 link。
+0–5.6s   四个 AI 同时进服；Mineflayer 把玩家接进来，MSP 接到 Buddy Brain。
+5–10.8s  Brain 会想，Hands 会做；Mineflayer 走原版，模组端补模组；中间是 MSP。
+10–15s   Brain 能换，Hands 也能换——但 Hands 一次只开一个 link。
 ```
 
-## 分镜（4 镜）
+## 分镜（3 页 · 每页两个 panel）
 
-| 时间 | 画面 | 字幕 |
+> 不是 5 个快速单镜；每页左右各一个 panel，信息停留更久，再用滑入/交叉淡出切页。
+
+| 时间 | 左 panel | 右 panel |
 |---|---|---|
-| 0–3s | 四个角色同时出生：大肥鱼、克劳德、豆包、哈基米 | 四个 AI，一起进服？ |
-| 3–7s | 动画：一个 Brain 节点分出四条线，左边 Mineflayer，右边 NeoForge 模组 | Brain 会想，Hands 会做 |
-| 7–11s | 中间 MSP 脉冲；两侧芯片互换：DeepSeek harness / niq | MSP 在中间，Brain / Hands 都能换 |
-| 11–15s | 四个角色分工：挖矿、建造、采集、跟随；叠标题 | Brain / Hands 分离 |
-
-## 旁白（约 15 秒）
-
-> 四个 AI 同时进服。  
-> Brain 会想，Hands 会做。  
-> Mineflayer 进原版，模组端补模组。  
-> 中间是 MSP——Brain 能换，Hands 也能换。
-
-## 动图/图怎么画
-
-1. **Hook**：四个像素头像从四个角弹进画面，脚下是同一个服务器出生点。
-2. **Split**：左侧一个发光的“Brain”圆环，右侧四个“Hands”方块；四条线同时亮起，其中两条标 `Mineflayer`，两条标 `Mod`。
-3. **Swap**：中间一条 `MSP` 光带；左右各有一个芯片插槽，芯片滑出再插入 `DeepSeek harness` / `niq`。
-4. **Payoff**：四个角色做不同动作；画面压暗，标题 `BRAIN / HANDS` 和副标题 `MSP between`。
+| 0–5.6s | 服务器 + 大肥鱼/克劳德/豆包/哈基米进服；Mineflayer | MSP 总线 → Buddy Brain；Brain 驱动 Hands |
+| 5.0–10.8s | 手脑分离：Brain ← MSP → Mineflayer / NeoForge Mod | Brain 可换：niq event loop + TypeScript；DeepSeek harness + MSP 插件 |
+| 10–15s | Mineflayer + Buddy Brain 演示 | 标题 `BRAIN / HANDS`；**Hands 一次只开一个 link** |
 
 ## 画面风格
 
-- 背景：深色，少量网格，像服务器/终端。
-- 三种主色：Brain 青、Hands 橙、MSP 白/绿。
-- 少文字、大图标；字幕一行，最多 12 字。
-- 不需要真实游戏录屏也能成立；有 Mineflayer/模组录屏就插 1 秒实机。
+- 背景：当前浅色主题 Brain（`#e9e2d0` 底、moss/copper 强调、网格和硬阴影）。
+- 两种主色：Brain 绿、Hands 棕；MSP 用绿色线连接。
+- 每页双 panel；页面切换用左右滑入 + 交叉淡出，不抢节奏。
+- 不需要真实游戏录屏也能成立；有 Mineflayer/模组录屏可替换 demo panel。
 
 ## 可选 6 秒切条
 
