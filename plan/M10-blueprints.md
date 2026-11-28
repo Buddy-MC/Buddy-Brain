@@ -78,13 +78,15 @@
 
 **简化记录（不做库存台账）**：
 
-- Architect 自己维护一条 `warehouse-stock` 记忆：
-  - `description` 一行摘要（箱子坐标 + 关键材料/缺料）；
-  - `content` 明细；
-  - memory index 每轮进入 preamble，需要明细时 `memory recall warehouse-stock`。
+- Architect 自己维护两条记忆：
+  - `warehouse-sites`：稳定坐标（主仓箱、熔炉、工作台、工地箱、前哨），
+    `description` 放短别名 + 关键坐标，`content` 放完整坐标/维度；
+  - `warehouse-stock`：库存快照，`description` 放缺料摘要 + 盘点时间，`content` 放明细。
+- memory index 每轮进入 preamble；精确坐标/明细用 `memory recall`。
 - `blueprint stock` 只算背包 + **显式传入的 `chests`**，不自动发现全地图箱子；
-  箱子坐标从记忆或现场 `scan.blocks("chest","barrel")` 来。
-- 每次盘点后更新这条记忆；不写 `stock.json`，不做自动全箱扫描。
+  箱子坐标从 `warehouse-sites` 或现场 `scan.blocks("chest","barrel")` 来。
+- 每次盘点后更新 `warehouse-stock`；箱子搬了/没了更新 `warehouse-sites`。
+  不写 `stock.json`，不做自动全箱扫描。
 
 ## 原始调研（保留）
 
