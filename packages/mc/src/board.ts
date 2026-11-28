@@ -225,6 +225,8 @@ export class WorkBoard {
     actor: string,
     isLeader: boolean,
     patch: {
+      title?: string;
+      description?: string;
       status?: WorkStatus;
       note?: string;
       artifact?: string | string[];
@@ -241,6 +243,14 @@ export class WorkBoard {
       return this.finish(id, actor, isLeader, patch.status, patch.artifact);
     }
     this.requireHolder(work, actor, isLeader);
+    if (patch.title !== undefined) {
+      const title = patch.title.trim();
+      if (!title) throw new Error("title cannot be empty");
+      work.title = title.slice(0, 300);
+    }
+    if (patch.description !== undefined) {
+      work.description = patch.description.trim().slice(0, 4000);
+    }
     if (patch.status) {
       if (!ACTIVE.includes(patch.status)) {
         throw new Error(`use complete/fail/release for terminal states`);

@@ -55,6 +55,13 @@ test("WorkBoard: post, claim, version conflict, complete", (t) => {
   assert.equal(done.status, "done");
   assert.deepEqual(done.artifacts, ["64 iron"]);
 
+  const renamed = board.update(work.id, "leader", true, {
+    title: "iron run",
+    description: "goal only; method is the miner's",
+  });
+  assert.equal(renamed.title, "iron run");
+  assert.match(renamed.description, /method is the miner/);
+
   // A claim cannot be stolen while the lease is live.
   const second = board.post({ title: "mine gold", allocation: "open" }, "leader", true);
   board.claim(second.id, "miner");

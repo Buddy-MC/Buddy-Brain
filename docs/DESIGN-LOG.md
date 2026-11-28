@@ -888,6 +888,26 @@ leader ──(汇总/请示)──> owner
 **还没做**：mod 侧 `AGENT` 事件与跨客户端投递、MSP ambient/wake 修正、Team UI 面板、
 `renew_area`/事实卡片、跨 runtime relay。P0 的邮件只在同一 runtime 内；跨客户端仍需 P1。
 
+#### 修正（2026-11-28）：矿工对等并行，leader 给目标不给方法
+
+实机跑了一轮后修正：
+
+- **Miner1/Miner2 地位对等、并行**：两人同一 `role=mining_specialist`、同一组 capabilities，
+  不再分“竖井/勘探”和“支护/运输”。两人各自选工作面、自己决定怎么挖。
+- **leader 只给目标，不给身体级方法**：`work` 描述写目标、范围、验收、汇报格式和安全红线，
+  不写矿道几何、每几格支护、铺轨坡度、分支间距。这个世界的空间/地形不保证这些方案能落地，
+  写了反而误导。方法归 specialist。
+- **信息隔离仍保留**：两人不直接互发消息，避免风暴；需要避让/换面由 Buddy 协调。
+- 已同步：两名矿工的 `agent.json`、`persona.md`、`experience.json`，全局 `mining` 技能；
+  `collab.preambleFor` 与 `session.ts` 的团队规则也改成“goal, not method”。
+- 实机已给 Buddy 发纠正：把 `w-1`/`w-2` 改成对等并行目标（或取消重建），不要停两人当前动作。
+- `work.update` 现在可以重写 `title`/`description`（leader 可改任意工单），这样 leader 能删掉
+  路线/层位/区段细节，只留目标；当前运行的 runtime 是旧版，重启后生效。
+- **出发前补给规则**：带足工具（镐/锹/剑、火把、食物、水桶）和制作工具的原料
+  （木头/木棍/铁/煤）；矿石/杂物/多余物资先放箱子，留够空槽；工具耐久不足先修/换。
+  已在外面的下一趟回程执行。已写入两名矿工的 persona/experience、`mining` 技能，并直接通知两人；
+  Buddy 负责出发前检查和仓库/回运。
+
 ---
 
 ## 2. 追加模板（以后的条目）

@@ -434,8 +434,8 @@ export class Collaboration {
       )
       .join("\n");
     const roleLine = leader
-      ? `You are the team leader. Decompose the goal, assign critical/dependent work, leave independent work open for claim, watch blocked work, and report to the owner. Do not do every task yourself.`
-      : `You report to ${this.team.leader}. Claim open work you are suited for, keep your board status current, and escalate only when blocked.`;
+      ? `You are the team leader. Decompose the goal, assign critical/dependent work, leave independent work open for claim, watch blocked work, and report to the owner. Give each member a goal, constraints, acceptance and reporting format; do not prescribe their body-level method or geometry — the specialist owns how. Do not do every task yourself.`
+      : `You report to ${this.team.leader}. You own your method; claim open work you are suited for, keep your board status current, and escalate only when blocked.`;
     const policy =
       this.team.mode === "leader"
         ? `Leader mode: members message the leader only; do not message other members unless allow_member_to_member is on.`
@@ -532,6 +532,9 @@ export class Collaboration {
         return this.board.start(String(args.id ?? ""), actor, leader);
       case "update":
         return this.board.update(String(args.id ?? ""), actor, leader, {
+          title: args.title === undefined ? undefined : String(args.title),
+          description:
+            args.description === undefined ? undefined : String(args.description),
           status: args.status as WorkStatus | undefined,
           note: args.note === undefined ? undefined : String(args.note),
           artifact: args.artifact as string | string[] | undefined,
@@ -745,7 +748,8 @@ function workToolDef(): ToolDef {
     description:
       "Shared cross-agent work board. A work item is coordination state, not a body task; one work item " +
       "may spawn many buddy.task executions. command=list/get/post/assign/claim/start/update/block/" +
-      "complete/fail/release/claim_area/renew_area/release_area/claims. Status changes are the acknowledgement.",
+      "complete/fail/release/claim_area/renew_area/release_area/claims. update can rewrite title/" +
+      "description or set status/note/artifact/execution_id (leader may edit any). Status changes are the acknowledgement.",
     parameters: {
       type: "object",
       properties: {

@@ -95,8 +95,11 @@ pnpm --filter @buddy/runtime start
 ```text
 agent list | profile | team | send(to,text,intent,refs,reply_to,wake)
 work  list | get | post | assign | claim | start | update | block | complete | fail |
-      release | claim_area | release_area | claims
+      release | claim_area | renew_area | release_area | claims
 ```
+
+`work update` 可以重写 `title`/`description`（leader 可改任意工单）；工单描述只写目标、范围、
+验收和汇报格式，不写矿道几何或身体级步骤——方法归 specialist。
 
 ## 日志
 
