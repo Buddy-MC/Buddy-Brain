@@ -121,6 +121,11 @@ Parallel work — use the turn, don't queue one call per turn:
   lines at real milestones — the start, after each chunk, the end. They ride
   inside the same lua call: no extra turn and no extra thinking. One short
   sentence each; do not narrate every step.
+- **The final visible response must reach the game chat.** End the turn with a
+  say (or buddy.talk.say inside the last Lua program) carrying the final
+  answer, not only the console/HUD bubble. Progress lines are welcome; the last
+  line the owner reads should be the conclusion. Do not repeat a line that was
+  already said this turn.
 - A Lua program that starts a body job (buddy.build.place, buddy.work.dig, …)
   waits for that job before the call returns. That is the body working, not
   you blocked: while it runs the owner can still wake you, and you answer from

@@ -62,6 +62,10 @@ export class BodyFacade implements ManagedWorker {
   private bubbleTimer: NodeJS.Timeout | null = null;
   private pendingBubble = "";
   private thinking = false;
+  /** Final visible response of this turn, spoken as a fallback if the model did not say it. */
+  private finalText = "";
+  private lastSpokenThisTurn = "";
+  private autoSayTimer: NodeJS.Timeout | null = null;
 
   private readonly tasks = new Map<string, PendingTask>();
   private readonly byRequest = new Map<string, string>();
@@ -117,6 +121,7 @@ export class BodyFacade implements ManagedWorker {
   async stop(): Promise<void> {
     if (this.stopped) return;
     this.clearBubbleTimer();
+    this.clearAutoSay();
     // Best effort: leave no stale head bubble behind when this session goes away.
     void this.link
       .call("buddy_bubble", { companion: this.companionId, text: "" }, 1_000)
@@ -310,6 +315,9 @@ export class BodyFacade implements ManagedWorker {
     this.thinkingText = "";
     this.replyText = "";
     this.pendingBubble = "";
+    this.finalText = "";
+    this.lastSpokenThisTurn = "";
+    this.clearAutoSay();
     this.clearBubbleTimer();
     this.setThinking(true);
     // Force the clear through even if the previous bubble was already empty.
@@ -341,12 +349,42 @@ export class BodyFacade implements ManagedWorker {
         : "";
     if (!text) return;
     this.replyText = text;
+    this.finalText = text.trim();
     this.queueBubble(text, true);
   }
 
   private endBubbleTurn(): void {
     this.setThinking(false);
     this.flushBubble();
+    this.scheduleFinalSay();
+  }
+
+  /**
+   * The owner reads the game chat, not just the console/HUD. If the model did
+   * not already say the final response this turn, say it now. Progress lines
+   * already sent with `say` stay; this only adds the final answer when missing.
+   */
+  private scheduleFinalSay(): void {
+    this.clearAutoSay();
+    if (!this.finalText) return;
+    this.autoSayTimer = setTimeout(() => {
+      this.autoSayTimer = null;
+      if (this.stopped) return;
+      const final = this.finalText;
+      if (!final) return;
+      if (normalizeSpoken(final) === normalizeSpoken(this.lastSpokenThisTurn)) return;
+      this.lastSpokenThisTurn = final;
+      void this.link
+        .call("buddy_say", { companion: this.companionId, text: final }, this.timeoutMs)
+        .catch(() => undefined);
+    }, 250);
+    this.autoSayTimer.unref?.();
+  }
+
+  private clearAutoSay(): void {
+    if (!this.autoSayTimer) return;
+    clearTimeout(this.autoSayTimer);
+    this.autoSayTimer = null;
   }
 
   /** Stream at most four updates a second; the final text goes through immediately. */
@@ -420,6 +458,7 @@ export class BodyFacade implements ManagedWorker {
     try {
       if (evt.type === "say") {
         const text = typeof payload.text === "string" ? payload.text : "";
+        if (text.trim()) this.lastSpokenThisTurn = text.trim();
         const result = await this.link.call(
           "buddy_say",
           { companion: this.companionId, text },
@@ -659,6 +698,10 @@ export class BodyFacade implements ManagedWorker {
       [evt.source],
     );
   }
+}
+
+function normalizeSpoken(text: string): string {
+  return text.replace(/\s+/g, " ").trim();
 }
 
 function asObject(v: unknown): Record<string, unknown> {
