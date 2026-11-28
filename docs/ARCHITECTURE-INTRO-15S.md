@@ -2,7 +2,19 @@
 
 > 目标：一条 15 秒、信息密度高、以图和动效为主的宣传片。  
 > 核心一句话：**Brain 会想，Hands 会做；MSP 在中间，两边都能换。**  
+> 成片：[`video/brain-hands-15s.mp4`](video/brain-hands-15s.mp4)  
+> 可编辑动画：[`video/brain-hands-15s.html`](video/brain-hands-15s.html)  
+> 渲染脚本：[`video/render-video.mjs`](video/render-video.mjs)  
 > 静态分镜图：[`architecture-15s-storyboard.svg`](architecture-15s-storyboard.svg)
+
+## 15 秒旁白（可直接给视频 AI）
+
+```text
+0–3s   四个 AI 同时进服。
+3–7s   Brain 会想，Hands 会做。
+7–11s  Mineflayer 进原版，模组端补模组；中间是 MSP。
+11–15s Brain 能换，Hands 也能换——但 Hands 一次只开一个 link。
+```
 
 ## 分镜（4 镜）
 
