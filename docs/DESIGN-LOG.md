@@ -933,6 +933,10 @@ leader ──(汇总/请示)──> owner
   Architect 的 persona 与 building_design 技能已写入口和四个 id。
 - 1.21.1 兼容：`pale_oak_wall_sign` 映射为 `oak_wall_sign`；`*_shelf` 丢弃并在
   manifest/validation 里记录；后续 blockstate 校验仍以游戏内 `BuildResult` 为准。
+- 材料：`blueprint plan` 展开 raw/craft + 建议工单；`blueprint stock` 只算背包 +
+  显式传入的 `chests`，生成 Lua 盘点。**不做库存台账**：Architect 维护 `warehouse-stock`
+  记忆（description 一行摘要，content 明细），memory index 每轮进入 preamble；
+  需要明细时 `memory recall`。箱子坐标从记忆或现场扫描来。
 
 ---
 

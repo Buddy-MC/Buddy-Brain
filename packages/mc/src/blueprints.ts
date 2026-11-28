@@ -371,7 +371,8 @@ export function blueprintToolDef(): ToolDef {
     description:
       "Your prefab blueprint library. list -> ids/sizes; info(id) -> materials/chunks; " +
       "plan(id) -> raw materials + crafting steps + work hints; stock(id,chests?) -> a Lua audit " +
-      "for inventory + chest cells; build(id,x,y,z,chunk?) -> a Lua program for one layer range. " +
+      "for inventory + the chest cells you pass; after it runs, write the short/have summary to your " +
+      "warehouse-stock memory note (memory index is in your preamble). build(id,x,y,z,chunk?) -> a Lua program for one layer range. " +
       "Run generated Lua with the lua tool; for chunks > 1, call build again with the next chunk. " +
       "Origin is the min corner at ground level; front is +z.",
     parameters: {

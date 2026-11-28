@@ -76,6 +76,16 @@
   返回 `short`（还缺的最终方块）和 `have`；用 `lua` 执行。
 - 仍需手工：把 `suggested_work` 变成 `work` 工单、材料预留/claim；下一步再做。
 
+**简化记录（不做库存台账）**：
+
+- Architect 自己维护一条 `warehouse-stock` 记忆：
+  - `description` 一行摘要（箱子坐标 + 关键材料/缺料）；
+  - `content` 明细；
+  - memory index 每轮进入 preamble，需要明细时 `memory recall warehouse-stock`。
+- `blueprint stock` 只算背包 + **显式传入的 `chests`**，不自动发现全地图箱子；
+  箱子坐标从记忆或现场 `scan.blocks("chest","barrel")` 来。
+- 每次盘点后更新这条记忆；不写 `stock.json`，不做自动全箱扫描。
+
 ## 原始调研（保留）
 
 > 先解决两个未知：**蓝图格式**和**现成蓝图来源**。以下是调研结论。
