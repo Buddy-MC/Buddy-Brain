@@ -180,6 +180,9 @@ TS 版保留了 niq 的运行模型，但把实现压到更适合本地 runtime�
 - **Mineflayer 端**：当前是计划/适配路线；模组端和 TS Brain 是已实现部分。
 - **一个 Brain 连两边**：架构支持多 Hands；当前 runtime 默认一个 MSP endpoint，
   多 endpoint 是部署扩展。
+- **MSP 的 node ID 是 endpoint 级，不是每个 agent 一个 ID。** 模组端默认会在 `node_id`
+  后加 8 位随机后缀（`auto_suffix`），避免两个客户端抢同一个 presence/HELLO；
+  endpoint 内部的 companion UUID 仍负责区分大肥鱼、克劳德、豆包、哈基米。
 - **MSP 是“我们的统一协议”**，不是行业标准；它的价值是“两边可替换”。
 - **Mineflayer 对模组支持不好**：这是选模组端的原因，不是 Mineflayer 的 bug。
 - **安全**：MSP 默认只绑 `127.0.0.1`，无鉴权；不要暴露公网，建议开 claim token。
