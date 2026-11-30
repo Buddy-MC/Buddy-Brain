@@ -10,6 +10,7 @@ import type { AgentIdentity, AgentWorld } from "../types.ts";
 
 interface Props {
   onRefresh: () => void;
+  onAgents?: (names: string[]) => void;
 }
 
 /**
@@ -18,7 +19,7 @@ interface Props {
  * Creating here does not spawn a body. "进入" creates/revives the body in the
  * current world and opens the session; "退出" logs it out and keeps playerdata.
  */
-export function AgentPanel({ onRefresh }: Props) {
+export function AgentPanel({ onRefresh, onAgents }: Props) {
   const [agents, setAgents] = useState<AgentIdentity[]>([]);
   const [world, setWorld] = useState<AgentWorld | null>(null);
   const [draft, setDraft] = useState("");
@@ -33,10 +34,11 @@ export function AgentPanel({ onRefresh }: Props) {
       ]);
       setWorld(nextWorld.connected ? nextWorld : null);
       setAgents(nextAgents);
+      onAgents?.(nextAgents.map((a) => a.displayName));
     } catch {
       // The runtime may be restarting; keep the last known list.
     }
-  }, []);
+  }, [onAgents]);
 
   useEffect(() => {
     void refresh();

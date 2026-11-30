@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 import type { AppState } from "../types.ts";
 import { AgentPanel } from "./AgentPanel.tsx";
 
@@ -18,19 +18,20 @@ const statusText: Record<string, string> = {
 };
 
 export function Roster({ state, busy, onSelect, onConnect, onRefresh }: Props) {
+  const [agentNames, setAgentNames] = useState<string[]>([]);
   const opened = new Set(state.order);
   const unopened = state.buddies.filter(
-    (b) => !(b.session_id && opened.has(b.session_id)),
+    (b) => !(b.session_id && opened.has(b.session_id)) && !agentNames.includes(b.name),
   );
 
   return (
     <aside className="roster panel">
       <div className="panel-head">
         <span>同伴名册</span>
-        <span className="panel-count">{state.order.length}</span>
+        <span className="panel-count">{agentNames.length} agents · {state.order.length} sessions</span>
       </div>
 
-      <AgentPanel onRefresh={onRefresh} />
+      <AgentPanel onRefresh={onRefresh} onAgents={setAgentNames} />
 
       <div className="roster-list">
         {state.order.map((sid) => {
@@ -91,7 +92,9 @@ export function Roster({ state, busy, onSelect, onConnect, onRefresh }: Props) {
         {state.order.length === 0 && unopened.length === 0 ? (
           <div className="roster-empty">
             {state.connection === "open"
-              ? "没有在线同伴。先在游戏里召唤一只 Buddy。"
+              ? agentNames.length > 0
+                ? "没有在线 session。在 AGENTS 里选一只进入世界。"
+                : "还没有 Agent。先在 AGENTS 里创建一只。"
               : "等待 runtime 启动…"}
           </div>
         ) : null}
