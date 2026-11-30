@@ -33,9 +33,9 @@ export function ChatPage({ chat, onSend, onAbort }: Props) {
       <main className="chat panel chat-empty">
         <div className="empty-grid" aria-hidden="true" />
         <div className="empty-card">
-          <div className="empty-title">选择一只同伴</div>
+          <div className="empty-title">选择一个同伴</div>
           <p>
-            左侧名册里点「连接」建立 session。每只 Buddy 有独立的 reason worker、
+            左侧名册里点「连接」建立 session。每个 Buddy 有独立的 reason worker、
             transcript 和任务表。
           </p>
           <p className="muted">

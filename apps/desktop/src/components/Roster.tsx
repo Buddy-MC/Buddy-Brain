@@ -65,8 +65,8 @@ export function Roster({ state, busy, onSelect, onConnect, onRefresh }: Props) {
           <div className="roster-empty">
             {state.connection === "open"
               ? agentNames.length > 0
-                ? "没有在线 session。在 AGENTS 里选一只进入世界。"
-                : "还没有 Agent。先在 AGENTS 里创建一只。"
+                ? "没有在线 session。在 AGENTS 里选一个进入世界。"
+                : "还没有 Agent。先在 AGENTS 里创建一个。"
               : "等待 runtime 启动…"}
           </div>
         ) : null}
