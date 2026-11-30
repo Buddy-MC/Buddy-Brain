@@ -18,6 +18,7 @@
 | [`M12-star-map.md`](M12-star-map.md) | Worker 星图：中央总线、悬挂 worker、信封式消息动画 | 设计草案，未实现 |
 | [`M13-settings.md`](M13-settings.md) | 设置页：主题、模型/上下文、Runtime 信息、API Key 状态 | 首版已实现 |
 | [`M14-maps-parser.md`](M14-maps-parser.md) | MAPS 解析器：扫描、drop-in overlay、索引、MSP 查询 | 设计完成，P0 开工 |
+| [`M15-maps-retrieval-budget.md`](M15-maps-retrieval-budget.md) | MAPS 检索：lookup、正文分页、结构化截断、搜索分词 | 2026-12-02 实施 |
 
 工作日记：[`docs/journal/2026-11-27.md`](../docs/journal/2026-11-27.md)。
 
@@ -41,6 +42,7 @@
 - ⏳ **M11**：微扩展（QQ / 远程 Agent / provider），设计见 [`M11-micro-extensions.md`](M11-micro-extensions.md)，未实现。
 - ⏳ **M12**：Worker 星图（总线 + 节点 + 信封动画），设计见 [`M12-star-map.md`](M12-star-map.md)，未实现。
 - 🚧 **M14**：MAPS 解析器（扫描 / drop-in overlay / 索引 / MSP 查询），设计见 [`M14-maps-parser.md`](M14-maps-parser.md)，P0 开工。
+- 🚧 **M15**：MAPS 检索与正文预算（lookup / 分页 / 结构化截断 / 搜索分词），设计见 [`M15-maps-retrieval-budget.md`](M15-maps-retrieval-budget.md)，2026-12-02 实施。
 - ⏳ **M2 尾巴**：context compaction、跨 session kill 的全部策略、独立 timer worker。
 - ⏳ **M3 尾巴**：Tauri sidecar、history 重启恢复、设置页、身体/背包面板、打包签名。
 - ⏳ **策略 worker**：ownerOnly/预算/危险动作/审计/consent。
