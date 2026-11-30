@@ -108,7 +108,14 @@ export class MspLink {
     args: Record<string, unknown> = {},
     timeoutMs = 10_000,
   ): Promise<unknown> {
-    const result = await this.node.call(this.connectedPeerId ?? this.peerId, tool, args, timeoutMs);
+    // connectedPeerId is only filled by onPeerConnected. Discovery can hand us
+    // a live suffixed peer (buddy-ab12) before that callback runs, and an old
+    // peer's disconnect can null it again. Never fall back to the bare "buddy"
+    // name while a matching connection is actually present.
+    const peer = this.connectedPeerId
+      ?? this.node.connections().find((id) => this.matchesPeer(id))
+      ?? this.peerId;
+    const result = await this.node.call(peer, tool, args, timeoutMs);
     if (result.is_error) {
       throw new Error(`${tool}: ${result.error ?? "unknown error"}`);
     }

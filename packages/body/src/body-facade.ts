@@ -351,6 +351,9 @@ export class BodyFacade implements ManagedWorker {
     this.replyText = text;
     this.finalText = text.trim();
     this.queueBubble(text, true);
+    // 不依赖 reason.end 一定到达：最终回复本身到了就先排一次 say。
+    // endBubbleTurn 再调一次会清掉旧 timer，lastSpokenThisTurn 负责去重。
+    this.scheduleFinalSay();
   }
 
   private endBubbleTurn(): void {
@@ -458,12 +461,13 @@ export class BodyFacade implements ManagedWorker {
     try {
       if (evt.type === "say") {
         const text = typeof payload.text === "string" ? payload.text : "";
-        if (text.trim()) this.lastSpokenThisTurn = text.trim();
         const result = await this.link.call(
           "buddy_say",
           { companion: this.companionId, text },
           this.timeoutMs,
         );
+        const ok = !!result && typeof result === "object" && (result as { ok?: boolean }).ok === true;
+        if (ok && text.trim()) this.lastSpokenThisTurn = text.trim();
         this.replyCompleted(evt, result);
         return;
       }
