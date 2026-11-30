@@ -17,6 +17,10 @@
 | 7 | [`timer`](timer.md) | round watchdog；独立 timer worker（remind/interval）待后续 | M2 | watchdog 已实现 |
 | 8 | `policy` | ownerOnly/预算/危险动作/审计/consent | M3 | 待画 |
 
+## 设计草案
+
+- [`star-map.md`](star-map.md) — Worker 星图 / Signal Map：中央总线、挂载 worker、信封式消息动画（未实现）
+
 ## 已生成
 
 - [`multi-bot-ui.mmd`](multi-bot-ui.mmd) · [`multi-bot-ui.svg`](multi-bot-ui.svg) · [`multi-bot-ui.png`](multi-bot-ui.png) — 多 Bot 聊天页路由
