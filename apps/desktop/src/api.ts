@@ -1,4 +1,4 @@
-import type { AgentIdentity, AgentWorld, BuddyInfo, ChatMessage, EnteredAgentWorld, Health, SessionInfo } from "./types.ts";
+import type { AgentDetail, AgentIdentity, AgentWorld, BuddyInfo, ChatMessage, EnteredAgentWorld, Health, RuntimeSettings, RuntimeSettingsPatch, SessionInfo } from "./types.ts";
 
 const BASE = (
   import.meta.env.VITE_API_BASE ?? "http://127.0.0.1:8790"
@@ -33,6 +33,19 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 export function getHealth(): Promise<Health> {
   return request<Health>("/api/health");
+}
+
+export function getSettings(): Promise<RuntimeSettings> {
+  return request<RuntimeSettings>("/api/settings");
+}
+
+export function saveSettings(
+  patch: RuntimeSettingsPatch,
+): Promise<RuntimeSettings & { applied: string[]; apply_note: string }> {
+  return request<RuntimeSettings & { applied: string[]; apply_note: string }>(
+    "/api/settings",
+    { method: "PATCH", body: JSON.stringify(patch) },
+  );
 }
 
 export async function getBuddies(): Promise<BuddyInfo[]> {
@@ -97,6 +110,10 @@ export async function readBody(sessionId: string): Promise<string> {
 export async function getAgentIdentities(): Promise<AgentIdentity[]> {
   const res = await request<{ agents: AgentIdentity[] }>("/api/agent-identities");
   return res.agents ?? [];
+}
+
+export function getAgentDetail(id: string): Promise<AgentDetail> {
+  return request<AgentDetail>(`/api/agent-identities/${encodeURIComponent(id)}`);
 }
 
 export function createAgentIdentity(name: string): Promise<{ agent: AgentIdentity }> {

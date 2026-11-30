@@ -1,6 +1,6 @@
-import { readFile } from "node:fs/promises";
+import { chmod, mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
 export interface RuntimeConfig {
   endpoint: string;
@@ -43,6 +43,72 @@ interface FileConfig {
     baseURL?: string;
     model?: string;
   };
+}
+
+/** The subset a settings page may change without restarting the process. */
+export interface RuntimeSettingsPatch {
+  model?: string;
+  compactAtTokens?: number;
+  keepRecentMessages?: number;
+  maxToolResultChars?: number;
+  planAheadMs?: number;
+}
+
+/**
+ * Merge a settings patch into the existing config file.
+ *
+ * Read the raw JSON first so unknown / future sections survive a save. The
+ * write is atomic and keeps the existing 0600 intent where the OS supports it.
+ */
+export async function saveRuntimeSettings(
+  configPath: string,
+  patch: RuntimeSettingsPatch,
+): Promise<void> {
+  let raw: Record<string, unknown> = {};
+  try {
+    const parsed = JSON.parse(await readFile(configPath, "utf8")) as unknown;
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      raw = parsed as Record<string, unknown>;
+    }
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code !== "ENOENT") {
+      throw new Error(`cannot read ${configPath}: ${messageOf(err)}`);
+    }
+  }
+  const section = (key: "provider" | "runtime"): Record<string, unknown> => {
+    const current = raw[key];
+    return current && typeof current === "object" && !Array.isArray(current)
+      ? { ...(current as Record<string, unknown>) }
+      : {};
+  };
+  if (patch.model !== undefined) {
+    raw.provider = { ...section("provider"), model: patch.model };
+  }
+  const runtimePatch: Record<string, unknown> = {};
+  if (patch.compactAtTokens !== undefined) {
+    runtimePatch.compactAtTokens = patch.compactAtTokens;
+  }
+  if (patch.keepRecentMessages !== undefined) {
+    runtimePatch.keepRecentMessages = patch.keepRecentMessages;
+  }
+  if (patch.maxToolResultChars !== undefined) {
+    runtimePatch.maxToolResultChars = patch.maxToolResultChars;
+  }
+  if (patch.planAheadMs !== undefined) {
+    runtimePatch.planAheadMs = patch.planAheadMs;
+  }
+  if (Object.keys(runtimePatch).length > 0) {
+    raw.runtime = { ...section("runtime"), ...runtimePatch };
+  }
+  await mkdir(dirname(configPath), { recursive: true });
+  const tmp = `${configPath}.tmp-${process.pid}-${Date.now()}`;
+  await writeFile(tmp, `${JSON.stringify(raw, null, 2)}\n`, "utf8");
+  try {
+    await chmod(tmp, 0o600);
+  } catch {
+    // Windows ACLs do not expose POSIX modes.
+  }
+  await rename(tmp, configPath);
 }
 
 const DEFAULT_ENDPOINT = "127.0.0.1:8766";

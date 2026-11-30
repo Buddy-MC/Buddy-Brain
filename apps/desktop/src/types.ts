@@ -113,11 +113,59 @@ export interface AppState {
   toast?: { id: string; text: string; kind: "info" | "error" };
 }
 
+export interface RuntimeSettings {
+  provider: {
+    kind: string;
+    model: string;
+    base_url: string;
+    api_key_configured: boolean;
+    ready: boolean;
+  };
+  runtime: {
+    endpoint: string;
+    body_id: string;
+    port: number;
+    store_root: string;
+    nodes_dir: string;
+    config_path: string;
+    compact_at_tokens: number;
+    keep_recent_messages: number;
+    max_tool_result_chars: number;
+    plan_ahead_ms: number;
+    fake_body: boolean;
+  };
+}
+
+export interface RuntimeSettingsPatch {
+  model?: string;
+  compact_at_tokens?: number;
+  keep_recent_messages?: number;
+  max_tool_result_chars?: number;
+  plan_ahead_ms?: number;
+}
+
 export interface AgentIdentity {
   v: 1;
   id: string;
   displayName: string;
   createdAt: number;
+}
+
+export interface AgentBinding {
+  v: 1;
+  agentId: string;
+  worldKey: string;
+  bodyUuid: string;
+  displayName?: string;
+  kind?: string;
+  lastSeen?: number;
+}
+
+export interface AgentDetail {
+  agent: AgentIdentity;
+  bindings: AgentBinding[];
+  session: SessionInfo | null;
+  persona: string;
 }
 
 export interface AgentWorld {

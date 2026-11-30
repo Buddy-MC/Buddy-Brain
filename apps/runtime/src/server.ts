@@ -1,5 +1,6 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
+import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
   AgentRegistry,
@@ -8,6 +9,7 @@ import {
   JsonlFile,
   createEvent,
   newId,
+  shortId,
   type Event,
   type Mailbox,
 } from "@buddy/core";
@@ -21,7 +23,11 @@ import {
   type WorkAllocation,
   type WorkVisibility,
 } from "@buddy/mc";
-import type { RuntimeConfig } from "./config.ts";
+import {
+  saveRuntimeSettings,
+  type RuntimeConfig,
+  type RuntimeSettingsPatch,
+} from "./config.ts";
 
 export interface RuntimeOptions {
   config: RuntimeConfig;
@@ -366,6 +372,57 @@ export class Runtime {
       if (req.method === "GET" && path === "/api/health") {
         return json(res, 200, this.health());
       }
+      if (req.method === "GET" && path === "/api/settings") {
+        return json(res, 200, this.settings());
+      }
+      if (req.method === "PATCH" && path === "/api/settings") {
+        const body = await readJson(req);
+        const patch: RuntimeSettingsPatch = {};
+
+        if (body.model !== undefined) {
+          const model = typeof body.model === "string" ? body.model.trim() : "";
+          if (!model || model.length > 128 || /\s/.test(model)) {
+            throw new HttpError(400, "model must be 1-128 non-space characters");
+          }
+          patch.model = model;
+        }
+        const intField = (
+          key: string,
+          min: number,
+          max: number,
+          assign: (n: number) => void,
+        ) => {
+          if (body[key] === undefined) return;
+          const n = Number(body[key]);
+          if (!Number.isInteger(n) || n < min || n > max) {
+            throw new HttpError(400, `${key} must be an integer in [${min}, ${max}]`);
+          }
+          assign(n);
+        };
+        intField("compact_at_tokens", 1_000, 10_000_000, (n) => {
+          patch.compactAtTokens = n;
+        });
+        intField("keep_recent_messages", 0, 1_000, (n) => {
+          patch.keepRecentMessages = n;
+        });
+        intField("max_tool_result_chars", 0, 1_000_000, (n) => {
+          patch.maxToolResultChars = n;
+        });
+        intField("plan_ahead_ms", 0, 600_000, (n) => {
+          patch.planAheadMs = n;
+        });
+
+        if (Object.keys(patch).length === 0) {
+          throw new HttpError(400, "no supported settings in request");
+        }
+        await saveRuntimeSettings(this.opts.config.configPath, patch);
+        this.applySettings(patch);
+        return json(res, 200, {
+          ...this.settings(),
+          applied: Object.keys(patch),
+          apply_note: "new sessions; current sessions keep their snapshot",
+        });
+      }
       if (req.method === "GET" && path === "/api/buddies") {
         return json(res, 200, { buddies: await this.buddies() });
       }
@@ -387,6 +444,10 @@ export class Runtime {
       }
       if (req.method === "GET" && path === "/api/agent-identities") {
         return json(res, 200, { agents: await this.agentRegistry.listAgents() });
+      }
+      const agentDetail = path.match(/^\/api\/agent-identities\/([^/]+)$/);
+      if (req.method === "GET" && agentDetail) {
+        return json(res, 200, await this.agentDetail(decodeURIComponent(agentDetail[1])));
       }
       if (req.method === "POST" && path === "/api/agent-identities") {
         const body = await readJson(req);
@@ -617,6 +678,81 @@ export class Runtime {
   }
 
   // ── state ──────────────────────────────────────────────────────────────
+
+  private async agentDetail(id: string): Promise<Record<string, unknown>> {
+    const agent = await this.agentRegistry.getAgent(id);
+    if (!agent) throw new HttpError(404, `no such agent: ${id}`);
+    const bindings = await this.agentRegistry.listWorldBindings(agent.id);
+    const session = this.opts.registry.list().find(
+      (s) =>
+        s.agentId === agent.id ||
+        bindings.some((b) => b.bodyUuid === s.companionId),
+    );
+    let persona = "";
+    try {
+      persona = await readFile(
+        join(this.opts.config.storeRoot, "agents", shortId(agent.id), "persona.md"),
+        "utf8",
+      );
+    } catch {
+      // A fresh Agent has no persona file yet.
+    }
+    return {
+      agent,
+      bindings,
+      session: session ? this.sessionJson(session) : null,
+      persona: persona.slice(0, 8_000),
+    };
+  }
+
+  private settings(): Record<string, unknown> {
+    const c = this.opts.config;
+    return {
+      provider: {
+        kind: this.opts.providerKind,
+        model: this.opts.model,
+        base_url: c.baseURL,
+        api_key_configured: c.apiKey.length > 0,
+        ready: Boolean(this.opts.provider),
+      },
+      runtime: {
+        endpoint: c.endpoint,
+        body_id: c.bodyId,
+        port: c.port,
+        store_root: c.storeRoot,
+        nodes_dir: c.nodesDir,
+        config_path: c.configPath,
+        compact_at_tokens: c.compactAtTokens,
+        keep_recent_messages: c.keepRecentMessages,
+        max_tool_result_chars: c.maxToolResultChars,
+        plan_ahead_ms: c.planAheadMs,
+        fake_body: c.fakeBody,
+      },
+    };
+  }
+
+  /**
+   * Apply the non-process settings. The provider object and MSP link were
+   * built at startup; model and context knobs flow into the next session.
+   */
+  private applySettings(patch: RuntimeSettingsPatch): void {
+    if (patch.model !== undefined) {
+      this.opts.model = patch.model;
+      this.opts.config.model = patch.model;
+    }
+    if (patch.compactAtTokens !== undefined) {
+      this.opts.config.compactAtTokens = patch.compactAtTokens;
+    }
+    if (patch.keepRecentMessages !== undefined) {
+      this.opts.config.keepRecentMessages = patch.keepRecentMessages;
+    }
+    if (patch.maxToolResultChars !== undefined) {
+      this.opts.config.maxToolResultChars = patch.maxToolResultChars;
+    }
+    if (patch.planAheadMs !== undefined) {
+      this.opts.config.planAheadMs = patch.planAheadMs;
+    }
+  }
 
   private health(): Record<string, unknown> {
     const connected = this.opts.link.connections().length > 0;

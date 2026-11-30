@@ -7,6 +7,7 @@ import {
   getAgentWorld,
 } from "../api.ts";
 import type { AgentIdentity, AgentWorld } from "../types.ts";
+import { BuddyDetail } from "./BuddyDetail.tsx";
 
 interface Props {
   onRefresh: () => void;
@@ -25,6 +26,7 @@ export function AgentPanel({ onRefresh, onAgents }: Props) {
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState("");
   const [notice, setNotice] = useState("");
+  const [detailAgent, setDetailAgent] = useState<AgentIdentity | null>(null);
 
   const refresh = useCallback(async () => {
     // The world endpoint fails whenever no Hand is attached; that must not
@@ -108,6 +110,7 @@ export function AgentPanel({ onRefresh, onAgents }: Props) {
   }
 
   return (
+    <>
     <section className="agent-panel">
       <section className="agent-section agent-section-buddies">
         <div className="agent-head">
@@ -122,9 +125,13 @@ export function AgentPanel({ onRefresh, onAgents }: Props) {
           <div className="agent-list">
             {agents.map((agent) => (
               <div className="agent-row" key={agent.id}>
-                <span className="agent-name" title={agent.id}>
+                <button
+                  className="agent-name agent-name-button"
+                  title={`${agent.id} · 查看详情`}
+                  onClick={() => setDetailAgent(agent)}
+                >
                   {agent.displayName}
-                </span>
+                </button>
                 <span className="agent-actions">
                   <button
                     className="btn btn-mini btn-primary"
@@ -193,6 +200,17 @@ export function AgentPanel({ onRefresh, onAgents }: Props) {
 
       {notice ? <div className="agent-notice">{notice}</div> : null}
     </section>
+    {detailAgent ? (
+      <BuddyDetail
+        agent={detailAgent}
+        world={world}
+        busy={busy}
+        onClose={() => setDetailAgent(null)}
+        onEnter={enter}
+        onExit={exit}
+      />
+    ) : null}
+    </>
   );
 }
 

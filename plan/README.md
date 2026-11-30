@@ -16,6 +16,7 @@
 | [`M10-blueprints.md`](M10-blueprints.md) | Architect 私有蓝图库、BOM/材料预检、组合与自由设计 | 设计完成，部分工具已实现 |
 | [`M11-micro-extensions.md`](M11-micro-extensions.md) | 微扩展：QQ/远程 Agent/provider 的统一 manifest、权限、隔离与总线事件 | 设计草案，未实现 |
 | [`M12-star-map.md`](M12-star-map.md) | Worker 星图：中央总线、悬挂 worker、信封式消息动画 | 设计草案，未实现 |
+| [`M13-settings.md`](M13-settings.md) | 设置页：主题、模型/上下文、Runtime 信息、API Key 状态 | 首版已实现 |
 
 工作日记：[`docs/journal/2026-11-27.md`](../docs/journal/2026-11-27.md)。
 

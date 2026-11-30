@@ -7,6 +7,7 @@ interface Props {
   busy: boolean;
   theme: Theme;
   onToggleTheme: () => void;
+  onSettings: () => void;
   onRefresh: () => void;
   onKill: () => void;
 }
@@ -17,6 +18,7 @@ export function TopBar({
   busy,
   theme,
   onToggleTheme,
+  onSettings,
   onRefresh,
   onKill,
 }: Props) {
@@ -83,6 +85,14 @@ export function TopBar({
           <span>CACHE</span>
           <b>{cacheHit === undefined ? "—" : `${cacheHit.toFixed(1)}%`}</b>
         </span>
+        <button
+          className="btn btn-secondary"
+          onClick={onSettings}
+          aria-label="打开设置"
+          title="设置"
+        >
+          设置
+        </button>
         <button
           className="btn btn-secondary theme-toggle"
           onClick={onToggleTheme}

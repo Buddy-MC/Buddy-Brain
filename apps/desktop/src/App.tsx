@@ -19,12 +19,18 @@ import {
   toggleTheme,
   type Theme,
 } from "./theme.ts";
+import {
+  applyReducedMotion,
+  initialReducedMotion,
+  persistReducedMotion,
+} from "./motion.ts";
 import type { WireEvent } from "./types.ts";
 import { TopBar } from "./components/TopBar.tsx";
 import { Roster } from "./components/Roster.tsx";
 import { ChatPage } from "./components/ChatPage.tsx";
 import { SidePanel } from "./components/SidePanel.tsx";
 import { Dock } from "./components/Dock.tsx";
+import { SettingsPage } from "./components/SettingsPage.tsx";
 
 export function App() {
   const [state, dispatch] = useReducer(reducer, initialState);
@@ -32,13 +38,28 @@ export function App() {
   const [reading, setReading] = useState(false);
   const [sseNonce, setSseNonce] = useState(0);
   const [theme, setTheme] = useState<Theme>(initialTheme);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(initialReducedMotion);
 
-  const switchTheme = useCallback(() => {
-    const next = toggleTheme(theme);
+  const chooseTheme = useCallback((next: Theme) => {
     applyTheme(next);
     persistTheme(next);
     setTheme(next);
-  }, [theme]);
+  }, []);
+
+  const switchTheme = useCallback(() => {
+    chooseTheme(toggleTheme(theme));
+  }, [chooseTheme, theme]);
+
+  const chooseReducedMotion = useCallback((value: boolean) => {
+    applyReducedMotion(value);
+    persistReducedMotion(value);
+    setReducedMotion(value);
+  }, []);
+
+  useEffect(() => {
+    applyReducedMotion(reducedMotion);
+  }, [reducedMotion]);
 
   const refresh = useCallback(async (quiet = false): Promise<string[] | undefined> => {
     try {
@@ -240,6 +261,7 @@ export function App() {
         busy={busy.size > 0}
         theme={theme}
         onToggleTheme={switchTheme}
+        onSettings={() => setSettingsOpen(true)}
         onRefresh={() => {
           setSseNonce((n) => n + 1);
           void refreshAll();
@@ -269,6 +291,16 @@ export function App() {
       </div>
 
       <Dock chat={active} globalEvents={state.globalEvents} />
+
+      {settingsOpen ? (
+        <SettingsPage
+          onClose={() => setSettingsOpen(false)}
+          theme={theme}
+          onTheme={chooseTheme}
+          reducedMotion={reducedMotion}
+          onReducedMotion={chooseReducedMotion}
+        />
+      ) : null}
 
       {state.toast ? (
         <div className={`toast toast-${state.toast.kind}`} role="status">
