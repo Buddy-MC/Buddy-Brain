@@ -47,6 +47,10 @@ function num(v: unknown, fallback = 0): number {
   return typeof v === "number" && Number.isFinite(v) ? v : fallback;
 }
 
+function messageOf(err: unknown): string {
+  return err instanceof Error ? err.message : String(err);
+}
+
 function strings(v: unknown): string[] {
   return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
 }
@@ -128,22 +132,26 @@ export class AgentLifecycle {
 
     const existing = await this.registry.getWorldBinding(agent.id, world.worldKey);
 
-    // Always ask the Hand to summon. `buddy_create` is idempotent: for a body
-    // that is already online it returns the same body, and for one that was
-    // despawned it revives the same UUID. Calling it unconditionally also
-    // covers a stale `buddy_list` right after an exit, which used to make the
-    // Brain claim an offline body and then fail to enter the world again.
-    const created = record(await this.link.call(
-      "buddy_create",
-      { name: agent.displayName },
-      15_000,
-    ));
-    if (created.ok !== true) {
-      throw new Error(`Hand refused to create ${agent.displayName}`);
+    // Always ask the Hand to summon. This is idempotent on the mod; a Hand
+    // with a stricter buddy_create (mineflayer) may reject an already-online
+    // name, so treat that rejection as "use the body that is already there".
+    let createdOk = false;
+    let createError = "";
+    try {
+      const created = record(await this.link.call(
+        "buddy_create",
+        { name: agent.displayName },
+        15_000,
+      ));
+      createdOk = created.ok === true;
+      if (!createdOk) createError = `Hand refused to create ${agent.displayName}`;
+    } catch (err) {
+      createError = messageOf(err);
     }
-    const body = await this.waitForName(agent.displayName);
+    let body = createdOk ? await this.waitForName(agent.displayName) : null;
+    if (!body) body = await this.findByName(agent.displayName);
     if (!body) {
-      throw new Error(`created ${agent.displayName}, but it did not appear in buddy_list`);
+      throw new Error(createError || `created ${agent.displayName}, but it did not appear in buddy_list`);
     }
 
     // Old runtimes kept one store per body UUID. Move that memory under the
@@ -185,11 +193,36 @@ export class AgentLifecycle {
   async exit(agentId: string, worldKey: string): Promise<boolean> {
     const binding = await this.registry.getWorldBinding(agentId, worldKey);
     if (!binding) return false;
-    const result = record(await this.link.call(
-      "buddy_despawn",
-      { companion: binding.bodyUuid },
-      15_000,
-    ));
+    let result: Record<string, unknown>;
+    try {
+      result = record(await this.link.call(
+        "buddy_despawn",
+        { companion: binding.bodyUuid },
+        15_000,
+      ));
+    } catch (err) {
+      const message = messageOf(err);
+      if (!/not claimed/i.test(message)) {
+        // No such live body: a dropped bot is already out of the world. Any
+        // other failure is a real hand error.
+        if (/not online|no such live|no such buddy/i.test(message)) return true;
+        throw err;
+      }
+      // A body can reconnect and lose its claim while the Brain's session
+      // survives (mineflayer reconnect, network blip). Re-claim it first.
+      try {
+        await this.link.call("buddy_claim", { companion: binding.bodyUuid }, 8_000);
+      } catch (claimErr) {
+        const claimMessage = messageOf(claimErr);
+        if (/not online|no such live|no such buddy/i.test(claimMessage)) return true;
+        throw claimErr;
+      }
+      result = record(await this.link.call(
+        "buddy_despawn",
+        { companion: binding.bodyUuid },
+        15_000,
+      ));
+    }
     // Drop the claim immediately. The Hand also releases it when its roster
     // tick notices the logout, but a quick enter→exit→enter must not race that
     // tick and inherit a claim on a body that is no longer in the world.
