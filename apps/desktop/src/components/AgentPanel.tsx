@@ -109,79 +109,88 @@ export function AgentPanel({ onRefresh, onAgents }: Props) {
 
   return (
     <section className="agent-panel">
-      <div className="agent-head">
-        <span>AGENTS</span>
-        <span className={`agent-world${world ? "" : " offline"}`}>
-          {world ? "1 world" : "0 worlds"}
-        </span>
-      </div>
+      <section className="agent-section agent-section-buddies">
+        <div className="agent-head">
+          <span className="agent-heading">BUDDIES</span>
+          <span className="agent-count">{agents.length}</span>
+        </div>
+        <div className="agent-hint">身份与人格 · 不属于任何世界</div>
 
-      {agents.length === 0 ? (
-        <div className="agent-empty">还没有 root Agent。创建只写身份，不生成身体。</div>
-      ) : (
-        <div className="agent-list">
-          {agents.map((agent) => (
-            <div className="agent-row" key={agent.id}>
-              <span className="agent-name" title={agent.id}>
-                {agent.displayName}
-              </span>
-              <span className="agent-actions">
-                <button
-                  className="btn btn-mini btn-primary"
-                  disabled={!world || busy !== ""}
-                  onClick={() => void enter(agent)}
-                >
-                  {busy === `enter:${agent.id}` ? "…" : "进入"}
-                </button>
-                <button
-                  className="btn btn-mini btn-secondary"
-                  disabled={!world || busy !== ""}
-                  onClick={() => void exit(agent)}
-                >
-                  {busy === `exit:${agent.id}` ? "…" : "退出"}
-                </button>
+        {agents.length === 0 ? (
+          <div className="agent-empty">还没有 Buddy。创建只写身份，不生成身体。</div>
+        ) : (
+          <div className="agent-list">
+            {agents.map((agent) => (
+              <div className="agent-row" key={agent.id}>
+                <span className="agent-name" title={agent.id}>
+                  {agent.displayName}
+                </span>
+                <span className="agent-actions">
+                  <button
+                    className="btn btn-mini btn-primary"
+                    disabled={!world || busy !== ""}
+                    onClick={() => void enter(agent)}
+                  >
+                    {busy === `enter:${agent.id}` ? "…" : "进入"}
+                  </button>
+                  <button
+                    className="btn btn-mini btn-secondary"
+                    disabled={!world || busy !== ""}
+                    onClick={() => void exit(agent)}
+                  >
+                    {busy === `exit:${agent.id}` ? "…" : "退出"}
+                  </button>
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+
+        <div className="agent-create">
+          <input
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") void create();
+            }}
+            placeholder="新 Buddy 名字"
+            maxLength={32}
+          />
+          <button
+            className="btn btn-mini btn-secondary"
+            disabled={!draft.trim() || busy !== ""}
+            onClick={() => void create()}
+          >
+            {busy === "create" ? "…" : "创建"}
+          </button>
+        </div>
+      </section>
+
+      <section className="agent-section agent-section-worlds">
+        <div className="agent-head">
+          <span className="agent-heading">WORLDS</span>
+          <span className="agent-count">{world ? 1 : 0}</span>
+        </div>
+        <div className="agent-hint">当前 Hand 连接 · 身体在这里出现</div>
+
+        {world ? (
+          <>
+            <div className="agent-world-row" title={world.world_key}>
+              <span className="dot dot-idle" />
+              <span className="agent-world-name">{world.display_name}</span>
+              <span className="agent-world-meta">
+                {world.kind} · {world.online} online
               </span>
             </div>
-          ))}
-        </div>
-      )}
+            <div className="agent-world-key mono">
+              {world.capabilities.length} caps · {world.persistence}
+            </div>
+          </>
+        ) : (
+          <div className="agent-empty">当前 Hand 没有连接世界。</div>
+        )}
+      </section>
 
-      <div className="agent-create">
-        <input
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") void create();
-          }}
-          placeholder="新 Agent 名字"
-          maxLength={32}
-        />
-        <button
-          className="btn btn-mini btn-secondary"
-          disabled={!draft.trim() || busy !== ""}
-          onClick={() => void create()}
-        >
-          {busy === "create" ? "…" : "创建"}
-        </button>
-      </div>
-
-      <div className="agent-subhead">WORLDS</div>
-      {world ? (
-        <div className="agent-world-row" title={world.world_key}>
-          <span className="dot dot-idle" />
-          <span className="agent-world-name">{world.display_name}</span>
-          <span className="agent-world-meta">
-            {world.kind} · {world.online} online
-          </span>
-        </div>
-      ) : (
-        <div className="agent-empty">当前 Hand 没有连接世界。</div>
-      )}
-      {world ? (
-        <div className="agent-world-key mono">
-          {world.capabilities.length} caps · {world.persistence}
-        </div>
-      ) : null}
       {notice ? <div className="agent-notice">{notice}</div> : null}
     </section>
   );

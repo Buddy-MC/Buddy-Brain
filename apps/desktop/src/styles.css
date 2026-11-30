@@ -1309,27 +1309,60 @@ button:disabled {
 /* ── agent / world panel ───────────────────────────────────────────── */
 .agent-panel {
   border-bottom: 1px solid var(--line);
-  padding: 10px 12px 12px;
+  padding: 10px;
   background: color-mix(in srgb, var(--panel) 84%, transparent);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.agent-section {
+  border: 2px solid var(--border);
+  border-left-width: 3px;
+  border-radius: var(--radius);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-mini);
+  padding: 8px 9px 9px;
+}
+.agent-section-buddies {
+  border-left-color: var(--moss);
+  background: color-mix(in srgb, var(--bg-card) 94%, var(--moss) 6%);
+}
+.agent-section-worlds {
+  border-left-color: var(--copper);
+  background: color-mix(in srgb, var(--bg-card) 88%, var(--copper) 12%);
 }
 .agent-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   font-family: var(--mono);
-  font-size: 10px;
-  letter-spacing: .14em;
-  color: var(--dim);
-  margin-bottom: 8px;
+  font-size: 11px;
+  letter-spacing: .16em;
+  color: var(--text);
 }
-.agent-world {
-  color: var(--moss);
-  max-width: 150px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.agent-heading { font-weight: 700; }
+.agent-section-buddies .agent-heading { color: var(--moss); }
+.agent-section-worlds .agent-heading { color: var(--copper); }
+.agent-count {
+  min-width: 20px;
+  padding: 0 5px;
+  border: 1px solid var(--border);
+  background: var(--bg-sunken);
+  color: var(--text-muted);
+  font-size: 9px;
+  line-height: 16px;
+  text-align: center;
 }
-.agent-world.offline { color: var(--dim); }
+.agent-section-buddies .agent-count { color: var(--moss); }
+.agent-section-worlds .agent-count { color: var(--copper); }
+.agent-hint {
+  margin: 2px 0 8px;
+  font-size: 9px;
+  line-height: 1.3;
+  color: var(--text-dim);
+  letter-spacing: .02em;
+}
 .agent-list { display: flex; flex-direction: column; gap: 4px; }
 .agent-row {
   display: flex;
@@ -1360,21 +1393,12 @@ button:disabled {
 .agent-empty, .agent-notice, .agent-world-key {
   font-size: 11px;
   line-height: 1.4;
-  color: var(--dim);
-  margin-top: 6px;
+  color: var(--text-dim);
+  margin-top: 4px;
 }
 .agent-notice { color: var(--copper); }
 .agent-world-key { font-size: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-.agent-subhead {
-  margin: 12px 0 6px;
-  padding-top: 8px;
-  border-top: 1px dashed var(--line);
-  font-family: var(--mono);
-  font-size: 10px;
-  letter-spacing: .14em;
-  color: var(--dim);
-}
 .agent-world-row {
   display: flex;
   align-items: center;

@@ -24,7 +24,7 @@ export function Roster({ state, busy, onSelect, onConnect, onRefresh }: Props) {
     <aside className="roster panel">
       <div className="panel-head">
         <span>同伴名册</span>
-        <span className="panel-count">{agentNames.length} agents · {state.order.length} sessions</span>
+        <span className="panel-count">{agentNames.length} buddies · {state.order.length} sessions</span>
       </div>
 
       <AgentPanel onRefresh={onRefresh} onAgents={setAgentNames} />
@@ -65,8 +65,8 @@ export function Roster({ state, busy, onSelect, onConnect, onRefresh }: Props) {
           <div className="roster-empty">
             {state.connection === "open"
               ? agentNames.length > 0
-                ? "没有在线 session。在 AGENTS 里选一个进入世界。"
-                : "还没有 Agent。先在 AGENTS 里创建一个。"
+                ? "没有在线 session。在 BUDDIES 里选一个进入世界。"
+                : "还没有 Buddy。先在 BUDDIES 里创建一个。"
               : "等待 runtime 启动…"}
           </div>
         ) : null}
