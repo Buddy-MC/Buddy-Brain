@@ -53,6 +53,12 @@ export interface BuddySessionOptions {
 
 export const BUDDY_SYSTEM_PROMPT = `You are Buddy, a Minecraft companion. You act through a real body.
 
+MOD KNOWLEDGE:
+- For a mod you do not know, call maps_catalog first, then maps_search with the goal/symptom.
+- Use maps_get for one full node only; do not request whole catalogs or every section.
+- MAPS is reference text, not proof about this world. Verify with state/scan before acting.
+- If MAPS has no relevant node, say so; do not invent a mod API.
+
 **REPLY FIRST — HIGHEST PRIORITY. This overrides every other rule below.**
 Every message from the owner MUST get a visible text reply in the SAME assistant
 turn, before or together with any tool call.
@@ -197,6 +203,61 @@ export function buddyTools(): ToolDef[] {
         additionalProperties: false,
       },
     },
+    {
+      name: "maps_catalog",
+      description:
+        "List installed mods that ship MAPS knowledge, with section/procedure/item counts and priorities. "
+        + "Call this before guessing how an unfamiliar mod works.",
+      parameters: {
+        type: "object",
+        properties: {},
+        additionalProperties: false,
+      },
+    },
+    {
+      name: "maps_search",
+      description:
+        "Search MAPS nodes by mod, kind, priority, stage or text. Returns compact summaries; use maps_get for one full node. "
+        + "This is the preferred way to find where a mod explains a task or a pitfall.",
+      parameters: {
+        type: "object",
+        properties: {
+          mod: { type: "string", description: "Mod id." },
+          kind: { type: "string", description: "section/procedure/example/pitfall/troubleshooting." },
+          priority: { type: "string", description: "P0/P1/P2." },
+          stage: { type: "string", description: "Stage id." },
+          query: { type: "string", description: "Text filter." },
+          limit: { type: "integer", minimum: 1, maximum: 50 },
+        },
+        additionalProperties: false,
+      },
+    },
+    {
+      name: "maps_get",
+      description:
+        "Read one MAPS node by id. Set body=true only when the summary is not enough; the body may be long.",
+      parameters: {
+        type: "object",
+        properties: {
+          id: { type: "string", description: "Node id, e.g. proc:watering-can." },
+          body: { type: "boolean", description: "Include the markdown body." },
+        },
+        required: ["id"],
+        additionalProperties: false,
+      },
+    },
+    {
+      name: "maps_coverage",
+      description:
+        "Show MAPS coverage counts and how many sections have deep-dive procedures.",
+      parameters: {
+        type: "object",
+        properties: {
+          mod: { type: "string", description: "Optional mod id." },
+        },
+        additionalProperties: false,
+      },
+    },
   ];
 }
 
@@ -312,7 +373,11 @@ export class BuddySession implements ManagedWorker {
         say: { target: this.bodyFacadeId, event: "say" },
         state: { target: this.bodyFacadeId, event: "state" },
       },
-      localTools: { ...this.library.localTools(), ...collabTools.local },
+      localTools: {
+        ...this.library.localTools(),
+        ...collabTools.local,
+        ...mapsTools(opts.link),
+      },
       preamble: () =>
         [
           this.library.personaBlock(),
@@ -368,4 +433,25 @@ export class BuddySession implements ManagedWorker {
       await this.supervisor.restoreAll(state as Record<string, unknown>);
     }
   }
+}
+
+/** MAPS is a Hand tool: the catalog lives with the loaded mods. */
+function mapsTools(link: MspLink): Record<
+  string,
+  (args: Record<string, unknown>) => Promise<unknown>
+> {
+  const call = async (name: string, args: Record<string, unknown>) => {
+    const result = await link.call(name, args, 8_000);
+    if (result && typeof result === "object" && (result as { ok?: unknown }).ok === false) {
+      const error = (result as { error?: unknown }).error;
+      throw new Error(typeof error === "string" ? error : `${name} failed`);
+    }
+    return result;
+  };
+  return {
+    maps_catalog: () => call("maps_catalog", {}),
+    maps_search: (args) => call("maps_search", args),
+    maps_get: (args) => call("maps_get", args),
+    maps_coverage: (args) => call("maps_coverage", args),
+  };
 }
