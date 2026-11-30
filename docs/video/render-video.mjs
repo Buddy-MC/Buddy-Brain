@@ -10,6 +10,8 @@ const OUT = process.env.OUT ?? join(HERE, "brain-hands-light.mp4");
 const FRAMES = process.env.FRAMES ?? join(HERE, "frames");
 const FPS = Number(process.env.FPS ?? 24);
 const DURATION = Number(process.env.DURATION ?? 42);
+const ALPHA = process.env.ALPHA === "1";
+const QUERY = process.env.QUERY ? `&${process.env.QUERY}` : "";
 
 const EDGE =
   process.env.EDGE ??
@@ -23,7 +25,7 @@ for (const f of ["brain-hands-light.mp4"]) {
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const pageUrl = `${pathToFileURL(HTML).href}?capture=1`;
+const pageUrl = `${pathToFileURL(HTML).href}?capture=1${QUERY}`;
 
 const edge = spawn(
   EDGE,
@@ -92,6 +94,11 @@ try {
     deviceScaleFactor: 1,
     mobile: false,
   });
+  if (ALPHA) {
+    await cmd("Emulation.setDefaultBackgroundColorOverride", {
+      color: { r: 0, g: 0, b: 0, a: 0 },
+    });
+  }
   await cmd("Page.navigate", { url: pageUrl });
   await sleep(1200);
 
@@ -99,16 +106,16 @@ try {
   for (let i = 0; i < total; i += 1) {
     const t = i / FPS;
     await cmd("Runtime.evaluate", {
-      expression: `window.__render(${t}); true`,
+      expression: `(async () => { window.__render(${t}); if (window.__seekBg) await window.__seekBg(${t}); return true; })()`,
+      awaitPromise: true,
       returnByValue: true,
     });
-    const shot = await cmd("Page.captureScreenshot", {
-      format: "jpeg",
-      quality: 92,
-      fromSurface: true,
-    });
+    const shot = await cmd("Page.captureScreenshot", ALPHA
+      ? { format: "png", fromSurface: true, captureBeyondViewport: false }
+      : { format: "jpeg", quality: 92, fromSurface: true });
+    const ext = ALPHA ? "png" : "jpg";
     writeFileSync(
-      join(FRAMES, `${String(i).padStart(5, "0")}.jpg`),
+      join(FRAMES, `${String(i).padStart(5, "0")}.${ext}`),
       Buffer.from(shot.data, "base64"),
     );
     if (i % FPS === 0) process.stdout.write(`frame ${i}/${total}\n`);
@@ -120,12 +127,8 @@ try {
       [
         "-y",
         "-framerate", String(FPS),
-        "-i", join(FRAMES, "%05d.jpg"),
-        "-c:v", "libx264",
-        "-preset", "medium",
-        "-crf", "18",
-        "-pix_fmt", "yuv420p",
-        "-movflags", "+faststart",
+        "-i", join(FRAMES, `%05d.${ALPHA ? "png" : "jpg"}`),
+        ...(ALPHA ? ["-c:v", "libvpx-vp9", "-pix_fmt", "yuva420p", "-b:v", "0", "-crf", "24"] : ["-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p", "-movflags", "+faststart"]),
         OUT,
       ],
       { stdio: ["ignore", "ignore", "inherit"] },
