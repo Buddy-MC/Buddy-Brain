@@ -46,6 +46,10 @@ export function AgentPanel({ onRefresh, onAgents }: Props) {
     return () => clearInterval(timer);
   }, [refresh]);
 
+  useEffect(() => {
+    onAgents?.(agents.map((a) => a.displayName));
+  }, [agents, onAgents]);
+
   async function create() {
     const name = draft.trim();
     if (!name || busy) return;
@@ -104,7 +108,7 @@ export function AgentPanel({ onRefresh, onAgents }: Props) {
       <div className="agent-head">
         <span>AGENTS</span>
         <span className={`agent-world${world ? "" : " offline"}`}>
-          {world ? world.display_name : "未连接世界"}
+          {world ? "1 world" : "0 worlds"}
         </span>
       </div>
 
@@ -157,9 +161,21 @@ export function AgentPanel({ onRefresh, onAgents }: Props) {
         </button>
       </div>
 
+      <div className="agent-subhead">WORLDS</div>
       {world ? (
-        <div className="agent-world-key mono" title={world.world_key}>
-          {world.kind} · {world.capabilities.length} caps · {world.persistence}
+        <div className="agent-world-row" title={world.world_key}>
+          <span className="dot dot-idle" />
+          <span className="agent-world-name">{world.display_name}</span>
+          <span className="agent-world-meta">
+            {world.kind} · {world.online} online
+          </span>
+        </div>
+      ) : (
+        <div className="agent-empty">当前 Hand 没有连接世界。</div>
+      )}
+      {world ? (
+        <div className="agent-world-key mono">
+          {world.capabilities.length} caps · {world.persistence}
         </div>
       ) : null}
       {notice ? <div className="agent-notice">{notice}</div> : null}
