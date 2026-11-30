@@ -2,6 +2,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import type { AddressInfo } from "node:net";
 import { join } from "node:path";
 import {
+  AgentRegistry,
   AgentStore,
   EventBus,
   JsonlFile,
@@ -11,7 +12,7 @@ import {
   type Mailbox,
 } from "@buddy/core";
 import type { LlmProvider } from "@buddy/llm";
-import type { MspLink } from "@buddy/body";
+import { AgentLifecycle, type MspLink } from "@buddy/body";
 import {
   Collaboration,
   type BuddySession,
@@ -66,6 +67,8 @@ export class Runtime {
   private readonly names = new Map<string, string>();
   private readonly creating = new Map<string, Promise<BuddySession>>();
   readonly collab: Collaboration;
+  readonly agentRegistry: AgentRegistry;
+  private readonly lifecycle: AgentLifecycle;
   private readonly usageLog: JsonlFile<unknown>;
   private readonly eventLog: JsonlFile<unknown>;
   private readonly abort = new AbortController();
@@ -85,6 +88,13 @@ export class Runtime {
       bus: opts.bus,
       storeRoot: opts.config.storeRoot,
       bodyId: opts.config.bodyId,
+    });
+    this.agentRegistry = new AgentRegistry(opts.config.storeRoot);
+    this.lifecycle = new AgentLifecycle({
+      link: opts.link,
+      registry: this.agentRegistry,
+      spawnWaitMs: 12_000,
+      pollMs: 250,
     });
     this.server = createServer((req, res) => void this.handle(req, res));
   }
@@ -374,6 +384,38 @@ export class Runtime {
           20_000,
         );
         return json(res, 200, { ok: true, result });
+      }
+      if (req.method === "GET" && path === "/api/agent-identities") {
+        return json(res, 200, { agents: await this.agentRegistry.listAgents() });
+      }
+      if (req.method === "POST" && path === "/api/agent-identities") {
+        const body = await readJson(req);
+        const name = typeof body.name === "string" ? body.name.trim() : "";
+        if (!/^[\p{L}\p{N}_]{1,32}$/u.test(name)) {
+          throw new HttpError(400, "name must be 1-32 letters, digits, Chinese characters or underscore");
+        }
+        const agent = await this.agentRegistry.createAgent(name, name);
+        return json(res, 200, { agent });
+      }
+      if (req.method === "GET" && path === "/api/agent-world") {
+        return json(res, 200, await this.opts.link.call("buddy_world", {}, 8_000));
+      }
+      if (req.method === "POST" && path === "/api/agent-world/enter") {
+        const body = await readJson(req);
+        const agentId = String(body.agent ?? body.id ?? "");
+        const worldKey = body.world_key === undefined ? undefined : String(body.world_key);
+        return json(res, 200, await this.lifecycle.enter(agentId, worldKey));
+      }
+      if (req.method === "POST" && path === "/api/agent-world/exit") {
+        const body = await readJson(req);
+        return json(res, 200, {
+          ok: await this.lifecycle.exit(String(body.agent ?? body.id ?? ""), String(body.world_key ?? "")),
+        });
+      }
+      if (req.method === "GET" && path === "/api/agent-world/status") {
+        const agent = url.searchParams.get("agent") ?? "";
+        const worldKey = url.searchParams.get("world_key") ?? "";
+        return json(res, 200, await this.lifecycle.status(agent, worldKey));
       }
       if (req.method === "GET" && path === "/api/sessions") {
         return json(res, 200, { sessions: this.sessions() });

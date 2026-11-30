@@ -75,6 +75,13 @@ export function serverWorldKey(host: string, port: number, namespace = ""): stri
   return `srv:${digest}`;
 }
 
+function validRoot(root: AgentRoot | null): root is AgentRoot {
+  return !!root && root.v === 1
+    && typeof root.id === "string" && root.id.length > 0
+    && typeof root.displayName === "string" && root.displayName.length > 0
+    && typeof root.createdAt === "number";
+}
+
 function worldDirName(worldKey: string): string {
   return Buffer.from(worldKey, "utf8").toString("base64url");
 }
@@ -114,7 +121,7 @@ export class AgentRegistry {
   }
 
   private agentPath(agentId: string): string {
-    return join(this.agentDir(agentId), "agent.json");
+    return join(this.agentDir(agentId), "identity.json");
   }
 
   private bindingPath(agentId: string, worldKey: string): string {
@@ -142,7 +149,8 @@ export class AgentRegistry {
   }
 
   async getAgent(agentId: string): Promise<AgentRoot | null> {
-    return readJson<AgentRoot>(this.agentPath(agentId));
+    const root = await readJson<AgentRoot>(this.agentPath(agentId));
+    return validRoot(root) ? root : null;
   }
 
   async listAgents(): Promise<AgentRoot[]> {
@@ -156,7 +164,8 @@ export class AgentRegistry {
     }
     const out: AgentRoot[] = [];
     for (const short of names) {
-      const root = await readJson<AgentRoot>(join(dir, short, "agent.json"));
+      const root = await readJson<AgentRoot>(join(dir, short, "identity.json"));
+      if (!validRoot(root)) continue;
       if (root) out.push(root);
     }
     return out.sort((a, b) => a.createdAt - b.createdAt);
