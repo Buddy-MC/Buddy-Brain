@@ -1,8 +1,9 @@
 # Buddy icons
 
-Generated from `Buddy/assets/icon.png` with the Tauri icon tool. The source is
-original Buddy-MC artwork: a wooden frame around the console companions. The
-outer white margin was cropped and flood-filled to transparency.
+Generated with the Tauri icon tool from `../icon-source.png`, the Windows-style
+rounded-square artwork: the console companions under the Buddy banner. The
+transparent margin outside the rounded shape was cropped and the source padded
+to a square 1024×1024 canvas.
 
 No Minecraft/Mojang textures, fonts, icons or logos are used. The mark is not a
 copy of any game asset.
