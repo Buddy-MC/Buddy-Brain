@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { mkdir, readdir, readFile, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { shortId } from "./id.ts";
@@ -128,15 +128,40 @@ export class AgentRegistry {
     return join(this.agentDir(agentId), "worlds", worldDirName(worldKey), "binding.json");
   }
 
-  /** Create or return the root identity. It does not spawn a body. */
-  async createAgent(displayName: string, id = displayName): Promise<AgentRoot> {
+  /**
+   * Create a root identity. It does not spawn a body.
+   *
+   * Display names are unique (case-insensitive). The stable id is generated
+   * independently (`ag_` + 12 hex), never derived from the name.
+   */
+  async createAgent(displayName: string, id?: string): Promise<AgentRoot> {
     const name = displayName.trim();
-    const agentId = id.trim();
+    const wantedId = id === undefined ? "" : id.trim();
     if (!name) throw new Error("displayName is required");
-    if (!agentId) throw new Error("agentId is required");
 
-    const existing = await this.getAgent(agentId);
-    if (existing) return existing;
+    const all = await this.listAgents();
+    const sameName = all.find(
+      (a) => a.displayName.toLocaleLowerCase() === name.toLocaleLowerCase(),
+    );
+    if (sameName && (!wantedId || sameName.id !== wantedId)) {
+      throw new Error(`agent name already exists: ${name}`);
+    }
+    if (wantedId) {
+      const existing = await this.getAgent(wantedId);
+      if (existing) return existing;
+    }
+
+    let agentId = wantedId;
+    if (!agentId) {
+      for (let i = 0; i < 8; i += 1) {
+        const candidate = `ag_${randomUUID().replace(/-/g, "").slice(0, 12)}`;
+        if (!(await this.getAgent(candidate))) {
+          agentId = candidate;
+          break;
+        }
+      }
+    }
+    if (!agentId) throw new Error("could not allocate an agent id");
 
     const root: AgentRoot = {
       v: 1,

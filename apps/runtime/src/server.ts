@@ -394,8 +394,14 @@ export class Runtime {
         if (!/^[\p{L}\p{N}_]{1,32}$/u.test(name)) {
           throw new HttpError(400, "name must be 1-32 letters, digits, Chinese characters or underscore");
         }
-        const agent = await this.agentRegistry.createAgent(name, name);
-        return json(res, 200, { agent });
+        try {
+          const agent = await this.agentRegistry.createAgent(name);
+          return json(res, 200, { agent });
+        } catch (err) {
+          const message = err instanceof Error ? err.message : String(err);
+          if (/already exists/.test(message)) throw new HttpError(409, message);
+          throw err;
+        }
       }
       if (req.method === "GET" && path === "/api/agent-world") {
         return json(res, 200, await this.opts.link.call("buddy_world", {}, 8_000));

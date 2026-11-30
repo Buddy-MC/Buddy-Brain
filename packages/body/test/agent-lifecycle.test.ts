@@ -54,22 +54,22 @@ test("enter binds a body UUID; re-enter reuses it; exit only logs out", async ()
     const registry = new AgentRegistry(dir);
     const link = new FakeLink();
     const lifecycle = new AgentLifecycle({ link, registry, pollMs: 5 });
-    await lifecycle.createAgent("大肥鱼");
+    const agent = await lifecycle.createAgent("大肥鱼");
 
-    const first = await lifecycle.enter("大肥鱼");
+    const first = await lifecycle.enter(agent.id);
     assert.equal(first.world.worldKey, "mc:test-world");
     assert.equal(first.binding.bodyUuid, "uuid-大肥鱼");
     assert.equal(link.createCalls, 1);
 
-    const second = await lifecycle.enter("大肥鱼");
+    const second = await lifecycle.enter(agent.id);
     assert.equal(second.binding.bodyUuid, first.binding.bodyUuid);
     assert.equal(link.createCalls, 1, "already-live body must not be recreated");
 
-    assert.equal(await lifecycle.exit("大肥鱼", "mc:test-world"), true);
+    assert.equal(await lifecycle.exit(agent.id, "mc:test-world"), true);
     assert.equal(link.despawnCalls, 1);
     assert.equal(link.bodies.length, 0);
 
-    const third = await lifecycle.enter("大肥鱼");
+    const third = await lifecycle.enter(agent.id);
     assert.equal(third.binding.bodyUuid, first.binding.bodyUuid, "re-enter keeps body UUID");
     assert.equal(link.createCalls, 2, "dormant body is summoned back by name");
   } finally {
@@ -83,14 +83,14 @@ test("enter rejects the wrong world and keeps worlds separate", async () => {
     const registry = new AgentRegistry(dir);
     const link = new FakeLink();
     const lifecycle = new AgentLifecycle({ link, registry, pollMs: 5 });
-    await lifecycle.createAgent("大肥鱼");
+    const agent = await lifecycle.createAgent("大肥鱼");
 
-    await assert.rejects(lifecycle.enter("大肥鱼", "mc:other"), /world mismatch/);
+    await assert.rejects(lifecycle.enter(agent.id, "mc:other"), /world mismatch/);
     assert.equal(link.createCalls, 0);
 
-    await lifecycle.enter("大肥鱼");
+    await lifecycle.enter(agent.id);
     link.worldKey = "mc:second-world";
-    const second = await lifecycle.enter("大肥鱼");
+    const second = await lifecycle.enter(agent.id);
     assert.equal(second.binding.bodyUuid, "uuid-大肥鱼");
     assert.equal((await registry.listWorldBindings("大肥鱼")).length, 2);
   } finally {
