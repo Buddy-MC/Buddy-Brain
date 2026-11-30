@@ -19,10 +19,6 @@ const statusText: Record<string, string> = {
 
 export function Roster({ state, busy, onSelect, onConnect, onRefresh }: Props) {
   const [agentNames, setAgentNames] = useState<string[]>([]);
-  const opened = new Set(state.order);
-  const unopened = state.buddies.filter(
-    (b) => !(b.session_id && opened.has(b.session_id)) && !agentNames.includes(b.name),
-  );
 
   return (
     <aside className="roster panel">
@@ -65,31 +61,7 @@ export function Roster({ state, busy, onSelect, onConnect, onRefresh }: Props) {
           );
         })}
 
-        {unopened.length > 0 ? (
-          <div className="roster-sep">未连接</div>
-        ) : null}
-
-        {unopened.map((b) => (
-          <div className="roster-row roster-row-idle" key={b.companion}>
-            <Avatar name={b.name} id={b.companion} dim />
-            <span className="roster-main">
-              <span className="roster-name">{b.name}</span>
-              <span className="roster-sub">
-                <span className="dot dot-offline" />
-                {b.companion.slice(0, 8)}
-              </span>
-            </span>
-            <button
-              className="btn btn-mini btn-primary"
-              disabled={busy.has(b.companion)}
-              onClick={() => onConnect(b.companion)}
-            >
-              {busy.has(b.companion) ? "…" : "连接"}
-            </button>
-          </div>
-        ))}
-
-        {state.order.length === 0 && unopened.length === 0 ? (
+        {state.order.length === 0 ? (
           <div className="roster-empty">
             {state.connection === "open"
               ? agentNames.length > 0
