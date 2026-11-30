@@ -27,16 +27,20 @@ export function AgentPanel({ onRefresh, onAgents }: Props) {
   const [notice, setNotice] = useState("");
 
   const refresh = useCallback(async () => {
-    try {
-      const [nextWorld, nextAgents] = await Promise.all([
-        getAgentWorld(),
-        getAgentIdentities(),
-      ]);
-      setWorld(nextWorld.connected ? nextWorld : null);
-      setAgents(nextAgents);
-      onAgents?.(nextAgents.map((a) => a.displayName));
-    } catch {
-      // The runtime may be restarting; keep the last known list.
+    // The world endpoint fails whenever no Hand is attached; that must not
+    // hide the Agent roots, which live in the Brain and are valid offline.
+    const [worldResult, agentsResult] = await Promise.allSettled([
+      getAgentWorld(),
+      getAgentIdentities(),
+    ]);
+    if (agentsResult.status === "fulfilled") {
+      setAgents(agentsResult.value);
+      onAgents?.(agentsResult.value.map((a) => a.displayName));
+    }
+    if (worldResult.status === "fulfilled") {
+      setWorld(worldResult.value.connected ? worldResult.value : null);
+    } else {
+      setWorld(null);
     }
   }, [onAgents]);
 
