@@ -13,6 +13,9 @@
 | [`M7.md`](M7.md) | ProtectedAreas + ResourceGathering：保护区硬边界、采集不去拆房子/农田 | 设计完成，未实现 |
 | [`M8.md`](M8.md) | 右侧输出面板：Markdown/通知/确认，多 Buddy active + 全局待办 | 设计完成，未实现 |
 | [`M9.md`](M9.md) | AgentPackage：智能体导入/导出（人设/知识/记忆/经验/建议权限） | 设计完成，未实现；P1 可先手工包+CLI，P2 依赖 M4/M5 |
+| [`M10-blueprints.md`](M10-blueprints.md) | Architect 私有蓝图库、BOM/材料预检、组合与自由设计 | 设计完成，部分工具已实现 |
+| [`M11-micro-extensions.md`](M11-micro-extensions.md) | 微扩展：QQ/远程 Agent/provider 的统一 manifest、权限、隔离与总线事件 | 设计草案，未实现 |
+| [`M12-star-map.md`](M12-star-map.md) | Worker 星图：中央总线、悬挂 worker、信封式消息动画 | 设计草案，未实现 |
 
 工作日记：[`docs/journal/2026-11-27.md`](../docs/journal/2026-11-27.md)。
 
@@ -32,6 +35,9 @@
 - ⏳ **M7**：ProtectedAreas + ResourceGathering（保护区硬边界/采集不拆家），设计见 [`M7.md`](M7.md)，未实现。
 - ⏳ **M8**：右侧输出面板（Markdown/通知/确认、多 Buddy active + 全局待办），设计见 [`M8.md`](M8.md)，未实现。
 - ⏳ **M9**：AgentPackage（智能体导入/导出：人设/知识/记忆/经验/建议权限），设计见 [`M9.md`](M9.md)，未实现。
+- ⏳ **M10**：Architect 蓝图库（私有优先 + 共享回退），设计见 [`M10-blueprints.md`](M10-blueprints.md)。
+- ⏳ **M11**：微扩展（QQ / 远程 Agent / provider），设计见 [`M11-micro-extensions.md`](M11-micro-extensions.md)，未实现。
+- ⏳ **M12**：Worker 星图（总线 + 节点 + 信封动画），设计见 [`M12-star-map.md`](M12-star-map.md)，未实现。
 - ⏳ **M2 尾巴**：context compaction、跨 session kill 的全部策略、独立 timer worker。
 - ⏳ **M3 尾巴**：Tauri sidecar、history 重启恢复、设置页、身体/背包面板、打包签名。
 - ⏳ **策略 worker**：ownerOnly/预算/危险动作/审计/consent。
