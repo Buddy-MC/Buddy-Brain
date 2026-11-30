@@ -6,7 +6,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { basename, join, relative, resolve } from "node:path";
-import { shortId } from "@buddy/core";
+import { shortId, worldDirName } from "@buddy/core";
 import type { ToolDef } from "@buddy/llm";
 
 type NoteType = "owner" | "world";
@@ -46,6 +46,8 @@ interface TodoFile {
 export interface LibraryOptions {
   root: string;
   agentId: string;
+  /** World-scoped facts and plan live under the Agent's worlds/<key>/ dir. */
+  worldKey?: string;
   /** Global skills dir; default <root>/skills. */
   skillsRoot?: string;
   onPlan?: (items: string[]) => void;
@@ -69,10 +71,12 @@ const EXPERIENCE_INDEX_LIMIT = 20;
  */
 export class Library {
   readonly dir: string;
+  readonly worldDir?: string;
   readonly skillsRoot: string;
   readonly agentSkillsRoot: string;
   readonly personaFile: string;
   private readonly memoryFile: string;
+  private readonly worldMemoryFile?: string;
   private readonly experienceFile: string;
   private readonly todoFile: string;
   private notes = new Map<string, Note>();
@@ -85,16 +89,25 @@ export class Library {
 
   constructor(opts: LibraryOptions) {
     this.dir = join(opts.root, "agents", shortId(opts.agentId));
+    this.worldDir = opts.worldKey?.trim()
+      ? join(this.dir, "worlds", worldDirName(opts.worldKey.trim()))
+      : undefined;
     this.skillsRoot = opts.skillsRoot ?? join(opts.root, "skills");
     this.agentSkillsRoot = join(this.dir, "skills");
     this.personaFile = join(this.dir, "persona.md");
     this.memoryFile = join(this.dir, "memory.json");
+    this.worldMemoryFile = this.worldDir
+      ? join(this.worldDir, "memory.json")
+      : undefined;
     this.experienceFile = join(this.dir, "experience.json");
-    this.todoFile = join(this.dir, "todo.json");
+    this.todoFile = this.worldDir
+      ? join(this.worldDir, "todo.json")
+      : join(this.dir, "todo.json");
     this.onPlan = opts.onPlan;
     this.onMemory = opts.onMemory;
     this.onExperience = opts.onExperience;
     mkdirSync(this.dir, { recursive: true });
+    if (this.worldDir) mkdirSync(this.worldDir, { recursive: true });
     mkdirSync(this.skillsRoot, { recursive: true });
     mkdirSync(this.agentSkillsRoot, { recursive: true });
     this.load();
@@ -329,8 +342,15 @@ export class Library {
   }
 
   private saveMemory(): void {
-    const data: MemoryFile = { notes: [...this.notes.values()] };
-    writeFileSync(this.memoryFile, JSON.stringify(data, null, 2), "utf8");
+    const all = [...this.notes.values()];
+    if (!this.worldMemoryFile) {
+      writeFileSync(this.memoryFile, JSON.stringify({ notes: all }, null, 2), "utf8");
+      return;
+    }
+    const root = all.filter((note) => note.type !== "world");
+    const world = all.filter((note) => note.type === "world");
+    writeFileSync(this.memoryFile, JSON.stringify({ notes: root }, null, 2), "utf8");
+    writeFileSync(this.worldMemoryFile, JSON.stringify({ notes: world }, null, 2), "utf8");
   }
 
   // ── experience ─────────────────────────────────────────────────────────
@@ -442,18 +462,44 @@ export class Library {
   // ── load / migration ───────────────────────────────────────────────────
 
   private load(): void {
+    const rootNotes = new Map<string, Note>();
+    const worldNotes = new Map<string, Note>();
     try {
       const raw = readFileSync(this.memoryFile, "utf8");
       const data = JSON.parse(raw) as MemoryFile;
       for (const note of data.notes ?? []) {
         if (note && typeof note.name === "string") {
-          // A legacy lesson still in memory is moved below.
-          this.notes.set(note.name, note as Note);
+          rootNotes.set(note.name, note as Note);
         }
       }
     } catch {
       // missing/corrupt memory starts empty; the next remember rewrites it
     }
+    if (this.worldMemoryFile) {
+      try {
+        const raw = readFileSync(this.worldMemoryFile, "utf8");
+        const data = JSON.parse(raw) as MemoryFile;
+        for (const note of data.notes ?? []) {
+          if (note && typeof note.name === "string") {
+            worldNotes.set(note.name, note as Note);
+          }
+        }
+      } catch {
+        // first visit to this world
+      }
+    }
+    let memoryChanged = false;
+    if (this.worldMemoryFile) {
+      // Legacy roots mixed world facts into memory.json. Adopt them into the
+      // world on first load, so they stop leaking across worlds.
+      for (const [name, note] of rootNotes) {
+        if (note.type !== "world") continue;
+        worldNotes.set(name, note);
+        rootNotes.delete(name);
+        memoryChanged = true;
+      }
+    }
+    this.notes = new Map([...rootNotes, ...worldNotes]);
     try {
       const raw = readFileSync(this.experienceFile, "utf8");
       const data = JSON.parse(raw) as ExperienceFile;
@@ -478,9 +524,10 @@ export class Library {
       // no plan yet
     }
     if (this.migrateLessons()) {
-      this.saveMemory();
+      memoryChanged = true;
       this.saveExperience();
     }
+    if (memoryChanged) this.saveMemory();
   }
 
   /** M4.1: `type: "lesson"` notes are experience, not facts. Idempotent. */

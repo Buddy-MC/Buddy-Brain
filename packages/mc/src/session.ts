@@ -24,6 +24,8 @@ export interface BuddySessionOptions {
    * callers that have no Agent root yet (CLI, tests, legacy sessions).
    */
   agentId?: string;
+  /** World this session is bound to; memory/conversation live under it. */
+  worldKey?: string;
   link: MspLink;
   bus: EventBus;
   provider: LlmProvider;
@@ -207,6 +209,7 @@ export class BuddySession implements ManagedWorker {
   readonly bodyId: string;
   readonly companionId: string;
   readonly agentId: string;
+  readonly worldKey?: string;
   readonly sessionId: string;
   readonly reasonId: string;
   readonly bodyFacadeId: string;
@@ -221,6 +224,7 @@ export class BuddySession implements ManagedWorker {
     this.bodyId = opts.bodyId;
     this.companionId = opts.companionId;
     this.agentId = opts.agentId?.trim() || workerId("reason", opts.bodyId, opts.companionId);
+    this.worldKey = opts.worldKey?.trim() || undefined;
     this.sessionId = `${opts.bodyId}:${opts.companionId}`;
     this.reasonId = workerId("reason", opts.bodyId, opts.companionId);
     this.bodyFacadeId = workerId("body", opts.bodyId, opts.companionId);
@@ -237,10 +241,11 @@ export class BuddySession implements ManagedWorker {
     });
 
     const storeRoot = opts.storeRoot ?? join(homedir(), ".buddy");
-    const store = new AgentStore(storeRoot, this.agentId);
+    const store = new AgentStore(storeRoot, this.agentId, this.worldKey);
     this.library = new Library({
       root: storeRoot,
       agentId: this.agentId,
+      worldKey: this.worldKey,
       onPlan: (items) =>
         opts.bus.broadcast(
           createEvent(

@@ -1,6 +1,7 @@
-import { appendFile, mkdir, readFile, rm } from "node:fs/promises";
+import { appendFile, copyFile, mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { shortId } from "../id.ts";
+import { worldDirName } from "../agent-registry.ts";
 
 export class JsonlFile<T> {
   readonly path: string;
@@ -46,9 +47,18 @@ export class AgentStore {
   readonly tasks: JsonlFile<unknown>;
   /** Last tracker/toolCallSeq snapshot, for restart recovery. */
   readonly state: JsonlFile<unknown>;
+  private readonly rootDir: string;
+  private readonly agentId: string;
+  private readonly worldKey?: string;
 
-  constructor(root: string, agentId: string) {
-    this.dir = join(root, "agents", shortId(agentId));
+  constructor(root: string, agentId: string, worldKey?: string) {
+    const agentDir = join(root, "agents", shortId(agentId));
+    this.rootDir = root;
+    this.agentId = agentId;
+    this.worldKey = worldKey?.trim() || undefined;
+    this.dir = this.worldKey
+      ? join(agentDir, "worlds", worldDirName(this.worldKey))
+      : agentDir;
     this.transcript = new JsonlFile(join(this.dir, "transcript.jsonl"));
     this.events = new JsonlFile(join(this.dir, "events.jsonl"));
     this.tasks = new JsonlFile(join(this.dir, "tasks.jsonl"));
@@ -57,5 +67,27 @@ export class AgentStore {
 
   async ensure(): Promise<void> {
     await mkdir(this.dir, { recursive: true });
+    if (!this.worldKey) return;
+    // Before world-scoped stores existed, the only transcript was the Agent
+    // root one. Import it once into the first world so the console history does
+    // not look empty; later worlds start clean.
+    const agentDir = join(this.rootDir, "agents", shortId(this.agentId));
+    const marker = join(agentDir, ".world-conversation-imported");
+    if (await exists(marker)) return;
+    const legacy = join(agentDir, "transcript.jsonl");
+    if ((await exists(legacy)) && !(await exists(this.transcript.path))) {
+      await copyFile(legacy, this.transcript.path);
+    }
+    await writeFile(marker, `${new Date().toISOString()}\n`, "utf8");
+  }
+}
+
+async function exists(path: string): Promise<boolean> {
+  try {
+    await stat(path);
+    return true;
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === "ENOENT") return false;
+    throw err;
   }
 }

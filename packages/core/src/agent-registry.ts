@@ -91,7 +91,7 @@ function validRoot(root: AgentRoot | null): root is AgentRoot {
     && typeof root.createdAt === "number";
 }
 
-function worldDirName(worldKey: string): string {
+export function worldDirName(worldKey: string): string {
   return Buffer.from(worldKey, "utf8").toString("base64url");
 }
 

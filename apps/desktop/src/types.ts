@@ -40,6 +40,8 @@ export interface Usage {
 export interface SessionInfo {
   session_id: string;
   body_id: string;
+  agent_id?: string;
+  world_key?: string | null;
   companion_id: string;
   reason_id: string;
   name: string;

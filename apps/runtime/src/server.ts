@@ -475,7 +475,11 @@ export class Runtime {
         let session: Record<string, unknown> | undefined;
         let sessionError: string | undefined;
         try {
-          session = await this.createSession(entered.binding.bodyUuid, entered.agent.id);
+          session = await this.createSession(
+            entered.binding.bodyUuid,
+            entered.agent.id,
+            entered.world.worldKey,
+          );
         } catch (err) {
           sessionError = err instanceof Error ? err.message : String(err);
         }
@@ -798,6 +802,7 @@ export class Runtime {
       session_id: session.sessionId,
       body_id: session.bodyId,
       agent_id: session.agentId,
+      world_key: session.worldKey ?? null,
       companion_id: session.companionId,
       reason_id: session.reasonId,
       name: this.names.get(session.companionId) ?? "",
@@ -819,6 +824,7 @@ export class Runtime {
   private async createSession(
     companion: string,
     agentId?: string,
+    worldKey?: string,
   ): Promise<Record<string, unknown>> {
     if (!this.opts.provider) {
       throw new HttpError(
@@ -856,6 +862,7 @@ export class Runtime {
           bodyId: this.opts.config.bodyId,
           companionId: found.companion,
           agentId,
+          worldKey,
           link: this.opts.link,
           bus: this.opts.bus,
           provider: this.opts.provider,
@@ -904,6 +911,7 @@ export class Runtime {
     const store = new AgentStore(
       this.opts.config.storeRoot,
       session.agentId,
+      session.worldKey,
     );
     let rows: unknown[];
     try {
@@ -948,6 +956,7 @@ export class Runtime {
       session_id: session.sessionId,
       body_id: session.bodyId,
       agent_id: session.agentId,
+      world_key: session.worldKey ?? null,
       companion_id: session.companionId,
       reason_id: session.reasonId,
       name: this.names.get(session.companionId) ?? "",

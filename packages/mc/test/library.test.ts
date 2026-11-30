@@ -113,3 +113,47 @@ test("Library: memory/experience split migrates lessons and retrieves by trigger
   assert.match(restarted.experienceIndex(), /large-build-checklist/);
   assert.doesNotMatch(restarted.memoryIndex(), /dont-dig-my-own-build/);
 });
+
+test("Library: world memory is isolated and legacy world notes migrate", async (t) => {
+  const root = mkdtempSync(join(tmpdir(), "buddy-world-memory-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+
+  const agentId = "reason.world-memory";
+  const rootLib = new Library({ root, agentId });
+  writeFileSync(
+    join(rootLib.dir, "memory.json"),
+    JSON.stringify({
+      notes: [
+        { name: "owner-pref", description: "likes spruce", type: "owner", day: 1 },
+        { name: "old-world", description: "old base at 0,64,0", type: "world", day: 1 },
+      ],
+    }),
+    "utf8",
+  );
+
+  const a = new Library({ root, agentId, worldKey: "srv:world-a" });
+  const b = new Library({ root, agentId, worldKey: "srv:world-b" });
+  assert.match(a.memoryIndex(), /old-world/);
+  assert.doesNotMatch(b.memoryIndex(), /old-world/);
+  assert.match(a.memoryIndex(), /owner-pref/);
+  assert.match(b.memoryIndex(), /owner-pref/);
+
+  const at = a.localTools();
+  const bt = b.localTools();
+  await at.memory({ command: "remember", name: "base-a", description: "A base", type: "world" });
+  await bt.memory({ command: "remember", name: "base-b", description: "B base", type: "world" });
+  await at.memory({ command: "remember", name: "shared-owner", description: "owner likes stone", type: "owner" });
+
+  assert.match(a.memoryIndex(), /base-a/);
+  assert.doesNotMatch(a.memoryIndex(), /base-b/);
+  assert.match(b.memoryIndex(), /base-b/);
+  assert.doesNotMatch(b.memoryIndex(), /base-a/);
+
+  // A root owner fact written by another session is visible on the next load,
+  // while B still does not see A's world facts.
+  const b2 = new Library({ root, agentId, worldKey: "srv:world-b" });
+  assert.match(b2.memoryIndex(), /shared-owner/);
+  assert.match(b2.memoryIndex(), /base-b/);
+  assert.doesNotMatch(b2.memoryIndex(), /base-a/);
+  assert.notEqual(a.worldDir, b.worldDir);
+});

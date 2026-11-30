@@ -143,6 +143,12 @@ export function BuddyDetail({
                         <b className="mono">{session.reason_id}</b>
                       </div>
                       <div className="buddy-kv">
+                        <span>World</span>
+                        <b className="mono" title={session.world_key ?? ""}>
+                          {session.world_key ?? "—"}
+                        </b>
+                      </div>
+                      <div className="buddy-kv">
                         <span>Tokens</span>
                         <b>{session.usage.total_tokens}</b>
                       </div>
