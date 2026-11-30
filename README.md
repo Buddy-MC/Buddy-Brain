@@ -3,7 +3,7 @@
 TypeScript brain for Buddy — an external agent runtime for Minecraft companions.
 
 - Architecture: [`docs/architecture.svg`](docs/architecture.svg) · [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
-- Plan: [`plan/M0-M1.md`](plan/M0-M1.md) · [`plan/M2.md`](plan/M2.md) · [`plan/M3.md`](plan/M3.md) · [`plan/M4.md`](plan/M4.md) · [`plan/M5.md`](plan/M5.md) · [`plan/M6.md`](plan/M6.md) · [`plan/M7.md`](plan/M7.md) · [`plan/M8.md`](plan/M8.md) · [`plan/M9.md`](plan/M9.md) · [`plan/M10-blueprints.md`](plan/M10-blueprints.md) · [`plan/M11-micro-extensions.md`](plan/M11-micro-extensions.md) · [`plan/M12-star-map.md`](plan/M12-star-map.md)
+- Plan index: [`plan/README.md`](plan/README.md) · [`M0-M1`](plan/M0-M1.md) · [`M2`](plan/M2.md) · [`M3`](plan/M3.md) · [`M4`](plan/M4.md) · [`M5`](plan/M5.md) · [`M6`](plan/M6.md) · [`M7`](plan/M7.md) · [`M8`](plan/M8.md) · [`M9`](plan/M9.md) · [`M10`](plan/M10-blueprints.md) · [`M11`](plan/M11-micro-extensions.md) · [`M12`](plan/M12-star-map.md)
 - Work log: [`docs/journal/2026-11-27.md`](docs/journal/2026-11-27.md) · Living design log: [`docs/DESIGN-LOG.md`](docs/DESIGN-LOG.md)
 - Screenshot gallery: [`docs/gallery/index.html`](docs/gallery/index.html) · [PNG poster](docs/gallery/buddy-gallery.png)
 - Worker diagrams: [`docs/workers/`](docs/workers/)
