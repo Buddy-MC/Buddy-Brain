@@ -127,21 +127,29 @@ export class AgentLifecycle {
     }
 
     const existing = await this.registry.getWorldBinding(agent.id, world.worldKey);
-    let body = await this.findByName(agent.displayName);
-    if (!body) {
-      const created = record(await this.link.call(
-        "buddy_create",
-        { name: agent.displayName },
-        15_000,
-      ));
-      if (created.ok !== true) {
-        throw new Error(`Hand refused to create ${agent.displayName}`);
-      }
-      body = await this.waitForName(agent.displayName);
-      if (!body) {
-        throw new Error(`created ${agent.displayName}, but it did not appear in buddy_list`);
-      }
+
+    // Always ask the Hand to summon. `buddy_create` is idempotent: for a body
+    // that is already online it returns the same body, and for one that was
+    // despawned it revives the same UUID. Calling it unconditionally also
+    // covers a stale `buddy_list` right after an exit, which used to make the
+    // Brain claim an offline body and then fail to enter the world again.
+    const created = record(await this.link.call(
+      "buddy_create",
+      { name: agent.displayName },
+      15_000,
+    ));
+    if (created.ok !== true) {
+      throw new Error(`Hand refused to create ${agent.displayName}`);
     }
+    const body = await this.waitForName(agent.displayName);
+    if (!body) {
+      throw new Error(`created ${agent.displayName}, but it did not appear in buddy_list`);
+    }
+
+    // Old runtimes kept one store per body UUID. Move that memory under the
+    // Agent root before the session opens, so experience lands in
+    // agents/<agentId> instead of agents/<bodyUuid>.
+    await this.registry.adoptLegacyMemory(agent.id, body.companion);
 
     const claimed = record(await this.link.call(
       "buddy_claim",
@@ -182,6 +190,14 @@ export class AgentLifecycle {
       { companion: binding.bodyUuid },
       15_000,
     ));
+    // Drop the claim immediately. The Hand also releases it when its roster
+    // tick notices the logout, but a quick enter→exit→enter must not race that
+    // tick and inherit a claim on a body that is no longer in the world.
+    try {
+      await this.link.call("buddy_release", { companion: binding.bodyUuid }, 5_000);
+    } catch {
+      // Already released by the roster tick, or the Hand is gone.
+    }
     return result.ok === true;
   }
 

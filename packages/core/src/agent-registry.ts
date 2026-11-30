@@ -1,5 +1,14 @@
 import { createHash, randomUUID } from "node:crypto";
-import { mkdir, readdir, readFile, rename, writeFile } from "node:fs/promises";
+import {
+  copyFile,
+  cp,
+  mkdir,
+  readdir,
+  readFile,
+  rename,
+  stat,
+  writeFile,
+} from "node:fs/promises";
 import { join } from "node:path";
 import { shortId } from "./id.ts";
 
@@ -84,6 +93,16 @@ function validRoot(root: AgentRoot | null): root is AgentRoot {
 
 function worldDirName(worldKey: string): string {
   return Buffer.from(worldKey, "utf8").toString("base64url");
+}
+
+async function exists(path: string): Promise<boolean> {
+  try {
+    await stat(path);
+    return true;
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === "ENOENT") return false;
+    throw err;
+  }
 }
 
 async function readJson<T>(path: string): Promise<T | null> {
@@ -223,6 +242,61 @@ export class AgentRegistry {
 
   async getWorldBinding(agentId: string, worldKey: string): Promise<WorldBinding | null> {
     return readJson<WorldBinding>(this.bindingPath(agentId, worldKey));
+  }
+
+  /**
+   * Bring the old body-keyed store under the Agent root.
+   *
+   * Before Agents existed the runtime keyed transcript/memory/experience by
+   * the body UUID (`agents/<bodyShortId>/`). An Agent root uses its own id
+   * (`agents/<agentShortId>/`). On the first binding, copy the old files over
+   * so entering does not look like amnesia, and never overwrite anything the
+   * Agent root already owns.
+   */
+  async adoptLegacyMemory(agentId: string, bodyUuid: string): Promise<string[]> {
+    const from = this.agentDir(bodyUuid);
+    const to = this.agentDir(agentId);
+    if (from === to) return [];
+    if (!(await exists(join(from, "transcript.jsonl")))
+      && !(await exists(join(from, "memory.json")))
+      && !(await exists(join(from, "experience.json")))
+      && !(await exists(join(from, "persona.md")))
+      && !(await exists(join(from, "skills")))) {
+      return [];
+    }
+    await mkdir(to, { recursive: true });
+    const copied: string[] = [];
+    // Session-layer files (`state.jsonl`, in-flight tasks/events) are
+    // deliberately not copied: an old parked tool call is not the new
+    // session's work. Root/world memory and the conversation tail are.
+    for (const file of [
+      "persona.md",
+      "memory.json",
+      "experience.json",
+      "todo.json",
+      "transcript.jsonl",
+    ]) {
+      const target = join(to, file);
+      if (await exists(target)) continue;
+      try {
+        await copyFile(join(from, file), target);
+        copied.push(file);
+      } catch (err) {
+        if ((err as NodeJS.ErrnoException).code !== "ENOENT") throw err;
+      }
+    }
+    for (const dir of ["skills", "blueprints"]) {
+      const target = join(to, dir);
+      if (await exists(target)) continue;
+      try {
+        await cp(join(from, dir), target, { recursive: true, errorOnExist: true, force: false });
+        copied.push(`${dir}/`);
+      } catch (err) {
+        const code = (err as NodeJS.ErrnoException).code;
+        if (code !== "ENOENT" && code !== "EEXIST") throw err;
+      }
+    }
+    return copied;
   }
 
   async listWorldBindings(agentId: string): Promise<WorldBinding[]> {

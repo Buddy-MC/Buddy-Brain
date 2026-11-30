@@ -18,6 +18,12 @@ import type { Collaboration } from "./collab.ts";
 export interface BuddySessionOptions {
   bodyId: string;
   companionId: string;
+  /**
+   * Brain-owned Agent identity. Its short id is where transcript, memory,
+   * experience, persona and skills live. Defaults to the reason worker id for
+   * callers that have no Agent root yet (CLI, tests, legacy sessions).
+   */
+  agentId?: string;
   link: MspLink;
   bus: EventBus;
   provider: LlmProvider;
@@ -200,6 +206,7 @@ export class BuddySession implements ManagedWorker {
   readonly id: string;
   readonly bodyId: string;
   readonly companionId: string;
+  readonly agentId: string;
   readonly sessionId: string;
   readonly reasonId: string;
   readonly bodyFacadeId: string;
@@ -213,6 +220,7 @@ export class BuddySession implements ManagedWorker {
   constructor(opts: BuddySessionOptions) {
     this.bodyId = opts.bodyId;
     this.companionId = opts.companionId;
+    this.agentId = opts.agentId?.trim() || workerId("reason", opts.bodyId, opts.companionId);
     this.sessionId = `${opts.bodyId}:${opts.companionId}`;
     this.reasonId = workerId("reason", opts.bodyId, opts.companionId);
     this.bodyFacadeId = workerId("body", opts.bodyId, opts.companionId);
@@ -229,10 +237,10 @@ export class BuddySession implements ManagedWorker {
     });
 
     const storeRoot = opts.storeRoot ?? join(homedir(), ".buddy");
-    const store = new AgentStore(storeRoot, this.reasonId);
+    const store = new AgentStore(storeRoot, this.agentId);
     this.library = new Library({
       root: storeRoot,
-      agentId: this.reasonId,
+      agentId: this.agentId,
       onPlan: (items) =>
         opts.bus.broadcast(
           createEvent(

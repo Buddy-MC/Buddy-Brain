@@ -63,7 +63,11 @@ test("enter binds a body UUID; re-enter reuses it; exit only logs out", async ()
 
     const second = await lifecycle.enter(agent.id);
     assert.equal(second.binding.bodyUuid, first.binding.bodyUuid);
-    assert.equal(link.createCalls, 1, "already-live body must not be recreated");
+    assert.equal(
+      link.createCalls,
+      2,
+      "enter always calls buddy_create; it is idempotent for a live body",
+    );
 
     assert.equal(await lifecycle.exit(agent.id, "mc:test-world"), true);
     assert.equal(link.despawnCalls, 1);
@@ -71,7 +75,7 @@ test("enter binds a body UUID; re-enter reuses it; exit only logs out", async ()
 
     const third = await lifecycle.enter(agent.id);
     assert.equal(third.binding.bodyUuid, first.binding.bodyUuid, "re-enter keeps body UUID");
-    assert.equal(link.createCalls, 2, "dormant body is summoned back by name");
+    assert.equal(link.createCalls, 3, "dormant body is summoned back by name");
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
@@ -92,7 +96,7 @@ test("enter rejects the wrong world and keeps worlds separate", async () => {
     link.worldKey = "mc:second-world";
     const second = await lifecycle.enter(agent.id);
     assert.equal(second.binding.bodyUuid, "uuid-大肥鱼");
-    assert.equal((await registry.listWorldBindings("大肥鱼")).length, 2);
+    assert.equal((await registry.listWorldBindings(agent.id)).length, 2);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

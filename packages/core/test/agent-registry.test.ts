@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import {
@@ -8,6 +8,7 @@ import {
   localWorldKey,
   serverWorldKey,
 } from "../src/agent-registry.ts";
+import { shortId } from "../src/id.ts";
 
 test("agent root exists without a world binding", async () => {
   const dir = await mkdtemp(join(tmpdir(), "buddy-agent-registry-"));
@@ -20,6 +21,36 @@ test("agent root exists without a world binding", async () => {
     assert.equal((await registry.listAgents()).length, 1);
     assert.deepEqual(await registry.listWorldBindings(agent.id), []);
     await assert.rejects(registry.createAgent("大肥鱼"), /already exists/);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("legacy body-keyed memory moves under the Agent root once", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "buddy-agent-registry-"));
+  try {
+    const registry = new AgentRegistry(dir);
+    const agent = await registry.createAgent("小肥鱼");
+    const bodyUuid = "8815d26f-e168-4e0a-920d-0e0f7cfced91";
+    const legacy = join(dir, "agents", shortId(bodyUuid));
+    await mkdir(legacy, { recursive: true });
+    await writeFile(join(legacy, "experience.json"), '{"entries":[]}\n');
+    await writeFile(join(legacy, "transcript.jsonl"), '{"role":"user"}\n');
+
+    const copied = await registry.adoptLegacyMemory(agent.id, bodyUuid);
+    assert.deepEqual(copied.sort(), ["experience.json", "transcript.jsonl"]);
+    assert.equal(
+      await readFile(join(dir, "agents", shortId(agent.id), "experience.json"), "utf8"),
+      '{"entries":[]}\n',
+    );
+
+    // A second enter must not overwrite what the Agent has written since.
+    await writeFile(join(dir, "agents", shortId(agent.id), "experience.json"), '{"entries":[1]}\n');
+    assert.deepEqual(await registry.adoptLegacyMemory(agent.id, bodyUuid), []);
+    assert.equal(
+      await readFile(join(dir, "agents", shortId(agent.id), "experience.json"), "utf8"),
+      '{"entries":[1]}\n',
+    );
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

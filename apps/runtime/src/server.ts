@@ -414,7 +414,7 @@ export class Runtime {
         let session: Record<string, unknown> | undefined;
         let sessionError: string | undefined;
         try {
-          session = await this.createSession(entered.binding.bodyUuid);
+          session = await this.createSession(entered.binding.bodyUuid, entered.agent.id);
         } catch (err) {
           sessionError = err instanceof Error ? err.message : String(err);
         }
@@ -661,6 +661,7 @@ export class Runtime {
     return this.opts.registry.list().map((session) => ({
       session_id: session.sessionId,
       body_id: session.bodyId,
+      agent_id: session.agentId,
       companion_id: session.companionId,
       reason_id: session.reasonId,
       name: this.names.get(session.companionId) ?? "",
@@ -679,7 +680,10 @@ export class Runtime {
     }));
   }
 
-  private async createSession(companion: string): Promise<Record<string, unknown>> {
+  private async createSession(
+    companion: string,
+    agentId?: string,
+  ): Promise<Record<string, unknown>> {
     if (!this.opts.provider) {
       throw new HttpError(
         503,
@@ -715,6 +719,7 @@ export class Runtime {
         {
           bodyId: this.opts.config.bodyId,
           companionId: found.companion,
+          agentId,
           link: this.opts.link,
           bus: this.opts.bus,
           provider: this.opts.provider,
@@ -762,7 +767,7 @@ export class Runtime {
     if (this.history.has(session.sessionId)) return;
     const store = new AgentStore(
       this.opts.config.storeRoot,
-      session.reasonId,
+      session.agentId,
     );
     let rows: unknown[];
     try {
@@ -806,6 +811,7 @@ export class Runtime {
     return {
       session_id: session.sessionId,
       body_id: session.bodyId,
+      agent_id: session.agentId,
       companion_id: session.companionId,
       reason_id: session.reasonId,
       name: this.names.get(session.companionId) ?? "",
