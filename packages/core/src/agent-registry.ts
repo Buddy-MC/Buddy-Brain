@@ -1,0 +1,210 @@
+import { createHash } from "node:crypto";
+import { mkdir, readdir, readFile, rename, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { shortId } from "./id.ts";
+
+/**
+ * Persistent identity, not a live session.
+ *
+ * `agentId` lives in the Brain. The Minecraft entity UUID is only the body
+ * key for one world (`bodyUuid`), because `playerdata/<uuid>.dat` is owned by
+ * the world.
+ */
+export interface AgentRoot {
+  v: 1;
+  id: string;
+  displayName: string;
+  createdAt: number;
+}
+
+/** A per-agent, per-world binding. The body UUID must stay stable per world. */
+export interface WorldBinding {
+  v: 1;
+  agentId: string;
+  worldKey: string;
+  bodyUuid: string;
+  displayName?: string;
+  kind?: string;
+  lastSeen?: number;
+}
+
+/** What a Hand advertises before the Brain can plan against it. */
+export interface WorldDescriptor {
+  worldKey: string;
+  displayName: string;
+  kind: string;
+  capabilities: string[];
+  maxAgents?: number;
+  accountModel?: "generated-body" | "existing-account";
+  persistence?: "local-playerdata" | "server-playerdata" | "none";
+}
+
+/** Ephemeral; not written to disk. */
+export interface AgentSession {
+  sessionId: string;
+  agentId: string;
+  worldKey: string;
+  bodyUuid: string;
+  state: "entering" | "active" | "leaving" | "error";
+  startedAt: number;
+  endedAt?: number;
+}
+
+export function localWorldKey(worldId: string): string {
+  const id = worldId.trim();
+  if (!id) throw new Error("worldId is required");
+  return `mc:${id}`;
+}
+
+/**
+ * Server identity: host + port + optional backend/namespace. The display name
+ * is deliberately not part of the key; renaming a server must not split its
+ * world memory or playerdata.
+ */
+export function serverWorldKey(host: string, port: number, namespace = ""): string {
+  const h = host.trim().toLowerCase();
+  if (!h) throw new Error("host is required");
+  if (!Number.isInteger(port) || port <= 0 || port > 65535) {
+    throw new Error(`invalid port: ${port}`);
+  }
+  const ns = namespace.trim();
+  const digest = createHash("sha256")
+    .update(`${h}\0${port}\0${ns}`)
+    .digest("hex")
+    .slice(0, 16);
+  return `srv:${digest}`;
+}
+
+function worldDirName(worldKey: string): string {
+  return Buffer.from(worldKey, "utf8").toString("base64url");
+}
+
+async function readJson<T>(path: string): Promise<T | null> {
+  try {
+    return JSON.parse(await readFile(path, "utf8")) as T;
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === "ENOENT") return null;
+    throw err;
+  }
+}
+
+async function writeJson(path: string, value: unknown): Promise<void> {
+  await mkdir(join(path, ".."), { recursive: true });
+  const tmp = `${path}.tmp-${process.pid}-${Date.now()}`;
+  await writeFile(tmp, `${JSON.stringify(value, null, 2)}\n`, "utf8");
+  await rename(tmp, path);
+}
+
+/**
+ * Brain-owned agent identity and world bindings.
+ *
+ * Layout:
+ *   <root>/agents/<shortId>/agent.json
+ *   <root>/agents/<shortId>/worlds/<worldKey-b64>/binding.json
+ */
+export class AgentRegistry {
+  readonly root: string;
+
+  constructor(root: string) {
+    this.root = root;
+  }
+
+  private agentDir(agentId: string): string {
+    return join(this.root, "agents", shortId(agentId));
+  }
+
+  private agentPath(agentId: string): string {
+    return join(this.agentDir(agentId), "agent.json");
+  }
+
+  private bindingPath(agentId: string, worldKey: string): string {
+    return join(this.agentDir(agentId), "worlds", worldDirName(worldKey), "binding.json");
+  }
+
+  /** Create or return the root identity. It does not spawn a body. */
+  async createAgent(displayName: string, id = displayName): Promise<AgentRoot> {
+    const name = displayName.trim();
+    const agentId = id.trim();
+    if (!name) throw new Error("displayName is required");
+    if (!agentId) throw new Error("agentId is required");
+
+    const existing = await this.getAgent(agentId);
+    if (existing) return existing;
+
+    const root: AgentRoot = {
+      v: 1,
+      id: agentId,
+      displayName: name,
+      createdAt: Date.now(),
+    };
+    await writeJson(this.agentPath(agentId), root);
+    return root;
+  }
+
+  async getAgent(agentId: string): Promise<AgentRoot | null> {
+    return readJson<AgentRoot>(this.agentPath(agentId));
+  }
+
+  async listAgents(): Promise<AgentRoot[]> {
+    const dir = join(this.root, "agents");
+    let names: string[] = [];
+    try {
+      names = await readdir(dir);
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code === "ENOENT") return [];
+      throw err;
+    }
+    const out: AgentRoot[] = [];
+    for (const short of names) {
+      const root = await readJson<AgentRoot>(join(dir, short, "agent.json"));
+      if (root) out.push(root);
+    }
+    return out.sort((a, b) => a.createdAt - b.createdAt);
+  }
+
+  async bindWorld(
+    agentId: string,
+    worldKey: string,
+    bodyUuid: string,
+    extra: Pick<WorldBinding, "displayName" | "kind" | "lastSeen"> = {},
+  ): Promise<WorldBinding> {
+    if (!worldKey.trim()) throw new Error("worldKey is required");
+    if (!bodyUuid.trim()) throw new Error("bodyUuid is required");
+    if (!(await this.getAgent(agentId))) {
+      throw new Error(`no such agent: ${agentId}`);
+    }
+    const previous = await this.getWorldBinding(agentId, worldKey);
+    const binding: WorldBinding = {
+      v: 1,
+      agentId,
+      worldKey,
+      bodyUuid,
+      displayName: extra.displayName ?? previous?.displayName,
+      kind: extra.kind ?? previous?.kind,
+      lastSeen: extra.lastSeen ?? Date.now(),
+    };
+    await writeJson(this.bindingPath(agentId, worldKey), binding);
+    return binding;
+  }
+
+  async getWorldBinding(agentId: string, worldKey: string): Promise<WorldBinding | null> {
+    return readJson<WorldBinding>(this.bindingPath(agentId, worldKey));
+  }
+
+  async listWorldBindings(agentId: string): Promise<WorldBinding[]> {
+    const dir = join(this.agentDir(agentId), "worlds");
+    let names: string[] = [];
+    try {
+      names = await readdir(dir);
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code === "ENOENT") return [];
+      throw err;
+    }
+    const out: WorldBinding[] = [];
+    for (const name of names) {
+      const binding = await readJson<WorldBinding>(join(dir, name, "binding.json"));
+      if (binding) out.push(binding);
+    }
+    return out.sort((a, b) => (b.lastSeen ?? 0) - (a.lastSeen ?? 0));
+  }
+}
