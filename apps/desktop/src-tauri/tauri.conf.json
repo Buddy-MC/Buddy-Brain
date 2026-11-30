@@ -14,8 +14,8 @@
       {
         "label": "main",
         "title": "Buddy · 同伴控制台",
-        "width": 1000,
-        "height": 680,
+        "width": 1040,
+        "height": 700,
         "minWidth": 900,
         "minHeight": 600,
         "center": true,
