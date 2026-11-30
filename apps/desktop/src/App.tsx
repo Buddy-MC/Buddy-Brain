@@ -253,6 +253,7 @@ export function App() {
           busy={busy}
           onSelect={(sessionId) => dispatch({ type: "select", sessionId })}
           onConnect={(companion) => void connect(companion)}
+          onRefresh={() => void refreshAll()}
         />
         <ChatPage
           chat={active}

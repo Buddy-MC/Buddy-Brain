@@ -404,13 +404,36 @@ export class Runtime {
         const body = await readJson(req);
         const agentId = String(body.agent ?? body.id ?? "");
         const worldKey = body.world_key === undefined ? undefined : String(body.world_key);
-        return json(res, 200, await this.lifecycle.enter(agentId, worldKey));
+        const entered = await this.lifecycle.enter(agentId, worldKey);
+        let session: Record<string, unknown> | undefined;
+        let sessionError: string | undefined;
+        try {
+          session = await this.createSession(entered.binding.bodyUuid);
+        } catch (err) {
+          sessionError = err instanceof Error ? err.message : String(err);
+        }
+        return json(res, 200, { ...entered, session, session_error: sessionError });
       }
       if (req.method === "POST" && path === "/api/agent-world/exit") {
         const body = await readJson(req);
-        return json(res, 200, {
-          ok: await this.lifecycle.exit(String(body.agent ?? body.id ?? ""), String(body.world_key ?? "")),
-        });
+        const agentId = String(body.agent ?? body.id ?? "");
+        const worldKey = String(body.world_key ?? "");
+        const binding = await this.agentRegistry.getWorldBinding(agentId, worldKey);
+        const ok = await this.lifecycle.exit(agentId, worldKey);
+        let sessionClosed = false;
+        if (binding) {
+          const session = this.opts.registry
+            .list()
+            .find((s) => s.companionId === binding.bodyUuid);
+          if (session) {
+            await this.opts.registry.stop(session.bodyId, session.companionId);
+            this.collab.unregister(session.companionId);
+            this.history.delete(session.sessionId);
+            this.usage.delete(session.sessionId);
+            sessionClosed = true;
+          }
+        }
+        return json(res, 200, { ok, session_closed: sessionClosed });
       }
       if (req.method === "GET" && path === "/api/agent-world/status") {
         const agent = url.searchParams.get("agent") ?? "";

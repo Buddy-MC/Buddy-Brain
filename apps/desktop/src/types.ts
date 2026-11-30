@@ -112,3 +112,42 @@ export interface AppState {
   globalEvents: LogLine[];
   toast?: { id: string; text: string; kind: "info" | "error" };
 }
+
+export interface AgentIdentity {
+  v: 1;
+  id: string;
+  displayName: string;
+  createdAt: number;
+}
+
+export interface AgentWorld {
+  connected: boolean;
+  world_key: string;
+  display_name: string;
+  kind: string;
+  account_model: string;
+  persistence: string;
+  online: number;
+  capabilities: string[];
+}
+
+export interface EnteredAgentWorld {
+  agent: AgentIdentity;
+  world: {
+    worldKey: string;
+    displayName: string;
+    kind: string;
+    accountModel: string;
+    persistence: string;
+    online: number;
+    capabilities: string[];
+  };
+  binding: {
+    bodyUuid: string;
+    worldKey: string;
+    agentId: string;
+  };
+  live: boolean;
+  session?: SessionInfo;
+  session_error?: string;
+}

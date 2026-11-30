@@ -1,0 +1,170 @@
+import { useCallback, useEffect, useState } from "react";
+import {
+  createAgentIdentity,
+  enterAgentWorld,
+  exitAgentWorld,
+  getAgentIdentities,
+  getAgentWorld,
+} from "../api.ts";
+import type { AgentIdentity, AgentWorld } from "../types.ts";
+
+interface Props {
+  onRefresh: () => void;
+}
+
+/**
+ * Brain-owned Agent roots plus the current Hand world.
+ *
+ * Creating here does not spawn a body. "进入" creates/revives the body in the
+ * current world and opens the session; "退出" logs it out and keeps playerdata.
+ */
+export function AgentPanel({ onRefresh }: Props) {
+  const [agents, setAgents] = useState<AgentIdentity[]>([]);
+  const [world, setWorld] = useState<AgentWorld | null>(null);
+  const [draft, setDraft] = useState("");
+  const [busy, setBusy] = useState("");
+  const [notice, setNotice] = useState("");
+
+  const refresh = useCallback(async () => {
+    try {
+      const [nextWorld, nextAgents] = await Promise.all([
+        getAgentWorld(),
+        getAgentIdentities(),
+      ]);
+      setWorld(nextWorld.connected ? nextWorld : null);
+      setAgents(nextAgents);
+    } catch {
+      // The runtime may be restarting; keep the last known list.
+    }
+  }, []);
+
+  useEffect(() => {
+    void refresh();
+    const timer = setInterval(() => void refresh(), 5_000);
+    return () => clearInterval(timer);
+  }, [refresh]);
+
+  async function create() {
+    const name = draft.trim();
+    if (!name || busy) return;
+    setBusy("create");
+    setNotice("");
+    try {
+      await createAgentIdentity(name);
+      setDraft("");
+      setNotice(`已创建 ${name}，身体还没生成`);
+      await refresh();
+    } catch (err) {
+      setNotice(errorMessage(err));
+    } finally {
+      setBusy("");
+    }
+  }
+
+  async function enter(agent: AgentIdentity) {
+    if (!world || busy) return;
+    setBusy(`enter:${agent.id}`);
+    setNotice("");
+    try {
+      const entered = await enterAgentWorld(agent.id, world.world_key);
+      setNotice(
+        entered.session_error
+          ? `身体已进入 ${world.display_name}，但 session 失败：${entered.session_error}`
+          : `${agent.displayName} 已进入 ${world.display_name}`,
+      );
+      onRefresh();
+      await refresh();
+    } catch (err) {
+      setNotice(errorMessage(err));
+    } finally {
+      setBusy("");
+    }
+  }
+
+  async function exit(agent: AgentIdentity) {
+    if (!world || busy) return;
+    setBusy(`exit:${agent.id}`);
+    setNotice("");
+    try {
+      await exitAgentWorld(agent.id, world.world_key);
+      setNotice(`${agent.displayName} 已退出世界，存档保留`);
+      onRefresh();
+      await refresh();
+    } catch (err) {
+      setNotice(errorMessage(err));
+    } finally {
+      setBusy("");
+    }
+  }
+
+  return (
+    <section className="agent-panel">
+      <div className="agent-head">
+        <span>AGENTS</span>
+        <span className={`agent-world${world ? "" : " offline"}`}>
+          {world ? world.display_name : "未连接世界"}
+        </span>
+      </div>
+
+      {agents.length === 0 ? (
+        <div className="agent-empty">还没有 root Agent。创建只写身份，不生成身体。</div>
+      ) : (
+        <div className="agent-list">
+          {agents.map((agent) => (
+            <div className="agent-row" key={agent.id}>
+              <span className="agent-name" title={agent.id}>
+                {agent.displayName}
+              </span>
+              <span className="agent-actions">
+                <button
+                  className="btn btn-mini btn-primary"
+                  disabled={!world || busy !== ""}
+                  onClick={() => void enter(agent)}
+                >
+                  {busy === `enter:${agent.id}` ? "…" : "进入"}
+                </button>
+                <button
+                  className="btn btn-mini btn-secondary"
+                  disabled={!world || busy !== ""}
+                  onClick={() => void exit(agent)}
+                >
+                  {busy === `exit:${agent.id}` ? "…" : "退出"}
+                </button>
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div className="agent-create">
+        <input
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") void create();
+          }}
+          placeholder="新 Agent 名字"
+          maxLength={32}
+        />
+        <button
+          className="btn btn-mini btn-secondary"
+          disabled={!draft.trim() || busy !== ""}
+          onClick={() => void create()}
+        >
+          {busy === "create" ? "…" : "创建"}
+        </button>
+      </div>
+
+      {world ? (
+        <div className="agent-world-key mono" title={world.world_key}>
+          {world.kind} · {world.capabilities.length} caps · {world.persistence}
+        </div>
+      ) : null}
+      {notice ? <div className="agent-notice">{notice}</div> : null}
+    </section>
+  );
+}
+
+function errorMessage(err: unknown): string {
+  return err instanceof Error ? err.message : String(err);
+}

@@ -1305,3 +1305,63 @@ button:disabled {
     animation: none;
   }
 }
+
+/* ── agent / world panel ───────────────────────────────────────────── */
+.agent-panel {
+  border-bottom: 1px solid var(--line);
+  padding: 10px 12px 12px;
+  background: color-mix(in srgb, var(--panel) 84%, transparent);
+}
+.agent-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: .14em;
+  color: var(--dim);
+  margin-bottom: 8px;
+}
+.agent-world {
+  color: var(--moss);
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.agent-world.offline { color: var(--dim); }
+.agent-list { display: flex; flex-direction: column; gap: 4px; }
+.agent-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+}
+.agent-name {
+  flex: 1;
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.agent-actions { display: flex; gap: 4px; }
+.agent-create { display: flex; gap: 6px; margin-top: 8px; }
+.agent-create input {
+  min-width: 0;
+  flex: 1;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  border-radius: 4px;
+  padding: 3px 6px;
+  font: inherit;
+  font-size: 12px;
+}
+.agent-empty, .agent-notice, .agent-world-key {
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--dim);
+  margin-top: 6px;
+}
+.agent-notice { color: var(--copper); }
+.agent-world-key { font-size: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

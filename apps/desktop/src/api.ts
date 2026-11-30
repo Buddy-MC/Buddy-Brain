@@ -1,4 +1,4 @@
-import type { BuddyInfo, ChatMessage, Health, SessionInfo } from "./types.ts";
+import type { AgentIdentity, AgentWorld, BuddyInfo, ChatMessage, EnteredAgentWorld, Health, SessionInfo } from "./types.ts";
 
 const BASE = (
   import.meta.env.VITE_API_BASE ?? "http://127.0.0.1:8790"
@@ -92,6 +92,36 @@ export async function readBody(sessionId: string): Promise<string> {
     `/api/sessions/${encodeURIComponent(sessionId)}/state`,
   );
   return res.text ?? "";
+}
+
+export async function getAgentIdentities(): Promise<AgentIdentity[]> {
+  const res = await request<{ agents: AgentIdentity[] }>("/api/agent-identities");
+  return res.agents ?? [];
+}
+
+export function createAgentIdentity(name: string): Promise<{ agent: AgentIdentity }> {
+  return request<{ agent: AgentIdentity }>("/api/agent-identities", {
+    method: "POST",
+    body: JSON.stringify({ name }),
+  });
+}
+
+export function getAgentWorld(): Promise<AgentWorld> {
+  return request<AgentWorld>("/api/agent-world");
+}
+
+export function enterAgentWorld(agent: string, worldKey?: string): Promise<EnteredAgentWorld> {
+  return request<EnteredAgentWorld>("/api/agent-world/enter", {
+    method: "POST",
+    body: JSON.stringify({ agent, world_key: worldKey }),
+  });
+}
+
+export function exitAgentWorld(agent: string, worldKey: string): Promise<{ ok: boolean }> {
+  return request<{ ok: boolean }>("/api/agent-world/exit", {
+    method: "POST",
+    body: JSON.stringify({ agent, world_key: worldKey }),
+  });
 }
 
 export function killAll(): Promise<{ ok: boolean }> {

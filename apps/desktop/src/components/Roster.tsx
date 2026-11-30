@@ -1,11 +1,13 @@
 import type { CSSProperties } from "react";
 import type { AppState } from "../types.ts";
+import { AgentPanel } from "./AgentPanel.tsx";
 
 interface Props {
   state: AppState;
   busy: Set<string>;
   onSelect: (sessionId: string) => void;
   onConnect: (companion: string) => void;
+  onRefresh: () => void;
 }
 
 const statusText: Record<string, string> = {
@@ -15,7 +17,7 @@ const statusText: Record<string, string> = {
   offline: "离线",
 };
 
-export function Roster({ state, busy, onSelect, onConnect }: Props) {
+export function Roster({ state, busy, onSelect, onConnect, onRefresh }: Props) {
   const opened = new Set(state.order);
   const unopened = state.buddies.filter(
     (b) => !(b.session_id && opened.has(b.session_id)),
@@ -27,6 +29,8 @@ export function Roster({ state, busy, onSelect, onConnect }: Props) {
         <span>同伴名册</span>
         <span className="panel-count">{state.order.length}</span>
       </div>
+
+      <AgentPanel onRefresh={onRefresh} />
 
       <div className="roster-list">
         {state.order.map((sid) => {
