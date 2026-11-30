@@ -1,9 +1,8 @@
 # Buddy icons
 
-Original pixel icons generated for this project from the palette in
-[`design.md`](../../../../design.md). No Minecraft/Mojang textures, fonts,
-icons or logos are used.
+Generated from `Buddy/assets/icon.png` with the Tauri icon tool. The source is
+original Buddy-MC artwork: a wooden frame around the console companions. The
+outer white margin was cropped and flood-filled to transparency.
 
-The mark is four blocks (moss / moss-dark / copper) with a bone notch. It is
-intended to read as a generic blocky companion console mark, not a copy of any
-game asset.
+No Minecraft/Mojang textures, fonts, icons or logos are used. The mark is not a
+copy of any game asset.
