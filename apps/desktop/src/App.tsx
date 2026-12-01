@@ -31,6 +31,7 @@ import { ChatPage } from "./components/ChatPage.tsx";
 import { SidePanel } from "./components/SidePanel.tsx";
 import { Dock } from "./components/Dock.tsx";
 import { SettingsPage } from "./components/SettingsPage.tsx";
+import { TeamPage } from "./components/TeamPage.tsx";
 
 export function App() {
   const [state, dispatch] = useReducer(reducer, initialState);
@@ -39,6 +40,7 @@ export function App() {
   const [sseNonce, setSseNonce] = useState(0);
   const [theme, setTheme] = useState<Theme>(initialTheme);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [teamOpen, setTeamOpen] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(initialReducedMotion);
 
   const chooseTheme = useCallback((next: Theme) => {
@@ -261,6 +263,7 @@ export function App() {
         busy={busy.size > 0}
         theme={theme}
         onToggleTheme={switchTheme}
+        onTeam={() => setTeamOpen(true)}
         onSettings={() => setSettingsOpen(true)}
         onRefresh={() => {
           setSseNonce((n) => n + 1);
@@ -291,6 +294,8 @@ export function App() {
       </div>
 
       <Dock chat={active} globalEvents={state.globalEvents} />
+
+      {teamOpen ? <TeamPage onClose={() => setTeamOpen(false)} /> : null}
 
       {settingsOpen ? (
         <SettingsPage

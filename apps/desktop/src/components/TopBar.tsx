@@ -7,6 +7,7 @@ interface Props {
   busy: boolean;
   theme: Theme;
   onToggleTheme: () => void;
+  onTeam: () => void;
   onSettings: () => void;
   onRefresh: () => void;
   onKill: () => void;
@@ -18,6 +19,7 @@ export function TopBar({
   busy,
   theme,
   onToggleTheme,
+  onTeam,
   onSettings,
   onRefresh,
   onKill,
@@ -85,6 +87,14 @@ export function TopBar({
           <span>CACHE</span>
           <b>{cacheHit === undefined ? "—" : `${cacheHit.toFixed(1)}%`}</b>
         </span>
+        <button
+          className="btn btn-secondary"
+          onClick={onTeam}
+          aria-label="打开队伍与工作板"
+          title="队伍 / 工作板"
+        >
+          队伍
+        </button>
         <button
           className="btn btn-secondary"
           onClick={onSettings}

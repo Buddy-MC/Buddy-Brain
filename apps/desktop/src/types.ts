@@ -170,6 +170,69 @@ export interface AgentDetail {
   persona: string;
 }
 
+export type TeamMode = "leader" | "peer" | "hybrid";
+
+export interface TeamPolicy {
+  mode: TeamMode;
+  leader: string;
+  members: string[];
+  allow_member_to_member?: boolean;
+  wake_budget_per_hour?: number;
+}
+
+export interface AgentCard {
+  id: string;
+  short_id: string;
+  name: string;
+  role: string;
+  intro: string;
+  capabilities: string[];
+  online: boolean;
+  busy: boolean;
+  is_leader: boolean;
+  current_work: string | null;
+  current_body_task: string | null;
+  last_seen: number;
+}
+
+export type WorkStatus =
+  | "open"
+  | "claimed"
+  | "assigned"
+  | "doing"
+  | "blocked"
+  | "done"
+  | "failed"
+  | "cancelled";
+
+export type WorkAllocation = "open" | "assigned" | "bid";
+
+export interface WorkItem {
+  id: string;
+  title: string;
+  description: string;
+  status: WorkStatus;
+  allocation: WorkAllocation;
+  assignee: string | null;
+  created_by: string | null;
+  deps: string[];
+  artifacts: string[];
+  execution_ids: string[];
+  visibility: "team" | "leader" | "private";
+  note?: string;
+  lease_until: number;
+  version: number;
+  created_at: number;
+  updated_at: number;
+}
+
+export interface TeamSnapshot {
+  team: TeamPolicy;
+  agents: AgentCard[];
+  works: WorkItem[];
+  claims: unknown[];
+}
+
 export interface AgentWorld {
   connected: boolean;
   world_key: string;

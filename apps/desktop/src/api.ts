@@ -1,4 +1,4 @@
-import type { AgentDetail, AgentIdentity, AgentWorld, BuddyInfo, ChatMessage, EnteredAgentWorld, Health, RuntimeSettings, RuntimeSettingsPatch, SessionInfo } from "./types.ts";
+import type { AgentDetail, AgentIdentity, AgentWorld, BuddyInfo, ChatMessage, EnteredAgentWorld, Health, RuntimeSettings, RuntimeSettingsPatch, SessionInfo, TeamPolicy, TeamSnapshot, WorkItem } from "./types.ts";
 
 const BASE = (
   import.meta.env.VITE_API_BASE ?? "http://127.0.0.1:8790"
@@ -138,6 +138,38 @@ export function exitAgentWorld(agent: string, worldKey: string): Promise<{ ok: b
   return request<{ ok: boolean }>("/api/agent-world/exit", {
     method: "POST",
     body: JSON.stringify({ agent, world_key: worldKey }),
+  });
+}
+
+export function getTeam(): Promise<{ team: TeamPolicy }> {
+  return request<{ team: TeamPolicy }>("/api/team");
+}
+
+export function saveTeam(team: TeamPolicy): Promise<{ team: TeamPolicy }> {
+  return request<{ team: TeamPolicy }>("/api/team", {
+    method: "POST",
+    body: JSON.stringify({
+      mode: team.mode,
+      leader: team.leader,
+      members: team.members,
+      allow_member_to_member: team.allow_member_to_member === true,
+      wake_budget_per_hour: team.wake_budget_per_hour,
+    }),
+  });
+}
+
+export function getWork(): Promise<TeamSnapshot> {
+  return request<TeamSnapshot>("/api/work");
+}
+
+export function postWork(input: {
+  title: string;
+  description?: string;
+  to?: string;
+}): Promise<{ work: WorkItem }> {
+  return request<{ work: WorkItem }>("/api/work", {
+    method: "POST",
+    body: JSON.stringify(input),
   });
 }
 
