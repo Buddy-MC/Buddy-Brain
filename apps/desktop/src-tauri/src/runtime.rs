@@ -36,7 +36,7 @@ fn port_open() -> bool {
     TcpStream::connect_timeout(&addr, Duration::from_millis(250)).is_ok()
 }
 
-/// Open the installed folder that contains Buddy-Mod.jar. This is a user
+/// Open the installed folder that contains the Buddy mod jar. This is a user
 /// action from Settings; it never copies the jar into a game instance.
 #[tauri::command]
 pub fn open_mod_folder(app: AppHandle) -> Result<String, String> {

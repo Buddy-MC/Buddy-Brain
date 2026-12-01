@@ -14,8 +14,8 @@ const STEPS = [
   },
   {
     kicker: "02 / MOD",
-    title: "把 Buddy-Mod.jar 放进实例",
-    body: "安装包自带模组，但不会自动改你的 Minecraft。打开文件夹，把 jar 复制到对应 NeoForge 实例的 mods 目录。",
+    title: "把 Buddy 模组放进实例",
+    body: "安装包自带模组，但不会自动改你的 Minecraft。打开文件夹，把 buddy-neoforge-1.21.1-0.1.0.jar 复制到对应 NeoForge 实例的 mods 目录。",
   },
   {
     kicker: "03 / MODEL",

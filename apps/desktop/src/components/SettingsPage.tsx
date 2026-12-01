@@ -250,13 +250,13 @@ export function SettingsPage({
                 <section className="settings-section">
                   <h3>模组与安装</h3>
                   <p className="settings-copy">
-                    Buddy-Mod.jar 随安装包附带，但不会自动改你的 Minecraft 实例。
+                    buddy-neoforge-1.21.1-0.1.0.jar 随安装包附带，但不会自动改你的 Minecraft 实例。
                   </p>
                   <div className="settings-field">
                     <div>
                       <div className="settings-label">打开模组文件夹</div>
                       <div className="settings-help">
-                        把 Buddy-Mod.jar 复制到对应 NeoForge 实例的 mods 文件夹。
+                        把 buddy-neoforge-1.21.1-0.1.0.jar 复制到对应 NeoForge 实例的 mods 文件夹。
                       </div>
                     </div>
                     <button
