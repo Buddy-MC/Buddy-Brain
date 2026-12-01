@@ -1,6 +1,5 @@
 import {
   appendFileSync,
-  copyFileSync,
   existsSync,
   mkdirSync,
   readFileSync,
@@ -189,22 +188,18 @@ export class Collaboration {
    * Point the work board at a world. Work items contain coordinates and
    * dimensions, so one global board would mix unrelated worlds.
    *
-   * The legacy global board is copied once into the first world that claims
-   * it; later worlds start empty.
+   * The legacy global board is deliberately not copied into a world: without
+   * world metadata on those items we cannot know which world they belong to.
+   * It stays at shared/board.json as a legacy file; new worlds start empty.
    */
   useWorld(worldKey: string): void {
     const key = worldKey.trim();
     if (!key || key === this.worldKey) return;
     this.worldKey = key;
-    const file = this.boardFileFor(key);
-    if (!this.boardFileOverride && !existsSync(file)) {
-      const legacy = join(this.storeRoot, "shared", "board.json");
-      if (existsSync(legacy)) {
-        mkdirSync(dirname(file), { recursive: true });
-        copyFileSync(legacy, file);
-      }
-    }
-    this.board = new WorkBoard({ file, now: this.now });
+    this.board = new WorkBoard({
+      file: this.boardFileFor(key),
+      now: this.now,
+    });
     this.broadcast("ui.work", { kind: "scope", world_key: key });
   }
 

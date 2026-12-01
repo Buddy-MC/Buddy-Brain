@@ -62,20 +62,22 @@ export function TeamPage({ onClose }: Props) {
     );
   }, []);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError("");
+  const load = useCallback(async (quiet = false) => {
+    if (!quiet) setLoading(true);
+    if (!quiet) setError("");
     try {
       apply(await getWork());
     } catch (err) {
-      setError(errorMessage(err));
+      if (!quiet) setError(errorMessage(err));
     } finally {
-      setLoading(false);
+      if (!quiet) setLoading(false);
     }
   }, [apply]);
 
   useEffect(() => {
     void load();
+    const timer = setInterval(() => void load(true), 5_000);
+    return () => clearInterval(timer);
   }, [load]);
 
   const agents = snapshot?.agents ?? [];

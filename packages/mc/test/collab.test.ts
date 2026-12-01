@@ -99,7 +99,7 @@ test("Collaboration: work board is scoped by world", (t) => {
   bus.close();
 });
 
-test("Collaboration: legacy global board migrates into the first world", (t) => {
+test("Collaboration: legacy global board does not leak into a world", (t) => {
   const root = tempRoot(t);
   const legacy = new WorkBoard({
     file: join(root, "shared", "board.json"),
@@ -112,7 +112,8 @@ test("Collaboration: legacy global board migrates into the first world", (t) => 
     bodyId: "local",
   });
   collab.useWorld("mc:first");
-  assert.equal(collab.ownerSnapshot().works[0].title, "legacy work");
+  assert.deepEqual(collab.ownerSnapshot().works, []);
+  assert.equal(legacy.snapshot(null, true, 10)[0].title, "legacy work");
 });
 
 test("WorkBoard: leader assign, WIP limit, area claims", (t) => {
