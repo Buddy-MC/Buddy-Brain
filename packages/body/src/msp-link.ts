@@ -81,6 +81,14 @@ export class MspLink {
    * Companion handlers stay registered; callers should stop old sessions
    * before retargeting.
    */
+  /** Lock the link to one Hand, even if other Hands discover this Brain. */
+  pinPeer(peerId: string): void {
+    const id = peerId.trim();
+    if (!id) return;
+    this.targetPeerId = id;
+    this.closeOtherPeers();
+  }
+
   async retarget(
     endpoint: { host: string; port: number },
     peerId?: string,

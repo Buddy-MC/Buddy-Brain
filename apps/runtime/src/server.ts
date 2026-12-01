@@ -147,6 +147,16 @@ export class Runtime {
       this.opts.config.mspPeerId,
     );
     this.worlds.start();
+    const configured = this.worlds
+      .list()
+      .find(
+        (candidate) =>
+          `${candidate.host}:${candidate.port}` === this.opts.config.endpoint,
+      );
+    if (configured) {
+      this.activePeerId = configured.node_id;
+      this.opts.link.pinPeer(configured.node_id);
+    }
     this.logIface("runtime.start", {
       endpoint: this.opts.config.endpoint,
       model: this.opts.model,
