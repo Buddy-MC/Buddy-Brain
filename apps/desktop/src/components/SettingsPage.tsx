@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { invoke } from "@tauri-apps/api/core";
 import { getSettings, saveSettings } from "../api.ts";
 import type { RuntimeSettings, RuntimeSettingsPatch } from "../types.ts";
 import type { Theme } from "../theme.ts";
@@ -44,6 +45,9 @@ export function SettingsPage({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [openingMod, setOpeningMod] = useState(false);
+  const [modFolder, setModFolder] = useState("");
+  const [modError, setModError] = useState("");
 
   useEffect(() => {
     const onKey = (evt: KeyboardEvent) => {
@@ -117,6 +121,20 @@ export function SettingsPage({
       setError(errorMessage(err));
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function openModFolder() {
+    if (openingMod) return;
+    setOpeningMod(true);
+    setModError("");
+    try {
+      const path = await invoke<string>("open_mod_folder");
+      setModFolder(path);
+    } catch (err) {
+      setModError(errorMessage(err));
+    } finally {
+      setOpeningMod(false);
     }
   }
 
@@ -213,6 +231,34 @@ export function SettingsPage({
                       {reducedMotion ? "开" : "关"}
                     </button>
                   </div>
+                </section>
+
+                <section className="settings-section">
+                  <h3>模组与安装</h3>
+                  <p className="settings-copy">
+                    Buddy-Mod.jar 随安装包附带，但不会自动改你的 Minecraft 实例。
+                  </p>
+                  <div className="settings-field">
+                    <div>
+                      <div className="settings-label">打开模组文件夹</div>
+                      <div className="settings-help">
+                        把 Buddy-Mod.jar 复制到对应 NeoForge 实例的 mods 文件夹。
+                      </div>
+                    </div>
+                    <button
+                      className="btn btn-secondary"
+                      onClick={() => void openModFolder()}
+                      disabled={openingMod}
+                    >
+                      {openingMod ? "打开中…" : "打开"}
+                    </button>
+                  </div>
+                  {modFolder ? (
+                    <div className="settings-readonly settings-readonly-wide">
+                      <Readonly label="当前路径" value={modFolder} />
+                    </div>
+                  ) : null}
+                  {modError ? <div className="settings-error">{modError}</div> : null}
                 </section>
               </>
             ) : null}

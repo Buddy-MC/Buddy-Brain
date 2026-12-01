@@ -6,6 +6,7 @@ use tauri::Manager;
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .invoke_handler(tauri::generate_handler![runtime::open_mod_folder])
         .setup(|app| {
             app.manage(RuntimeManager::start(&app.handle()));
             Ok(())

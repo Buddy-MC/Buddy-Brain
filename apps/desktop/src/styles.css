@@ -1475,6 +1475,7 @@ button:disabled {
 
 .settings-modal {
   width: min(980px, 100%);
+  height: min(760px, calc(100vh - 48px));
   max-height: min(780px, calc(100vh - 48px));
   display: flex;
   flex-direction: column;
@@ -2028,6 +2029,7 @@ button:disabled {
 
 @media (max-width: 760px) {
   .settings-backdrop { padding: 10px; }
+  .settings-modal { height: calc(100vh - 20px); max-height: calc(100vh - 20px); }
   .settings-body { grid-template-columns: 1fr; }
   .settings-nav {
     flex-direction: row;

@@ -36,6 +36,32 @@ fn port_open() -> bool {
     TcpStream::connect_timeout(&addr, Duration::from_millis(250)).is_ok()
 }
 
+/// Open the installed folder that contains Buddy-Mod.jar. This is a user
+/// action from Settings; it never copies the jar into a game instance.
+#[tauri::command]
+pub fn open_mod_folder(app: AppHandle) -> Result<String, String> {
+    let resource_dir = app
+        .path()
+        .resource_dir()
+        .map_err(|e| format!("resource dir unavailable: {e}"))?;
+    let folder = clean_path(&resource_dir.join("resources"));
+    if !folder.is_dir() {
+        return Err(format!("模组文件夹不存在：{}", folder.display()));
+    }
+    #[cfg(windows)]
+    {
+        Command::new("explorer")
+            .arg(&folder)
+            .spawn()
+            .map_err(|e| format!("cannot open Explorer: {e}"))?;
+    }
+    #[cfg(not(windows))]
+    {
+        return Err("open_mod_folder is currently Windows-only".to_string());
+    }
+    Ok(folder.display().to_string())
+}
+
 fn spawn_runtime(app: &AppHandle) -> Option<Child> {
     let resource_dir = app.path().resource_dir().ok()?;
     let base = clean_path(&resource_dir.join("resources"));
