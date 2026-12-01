@@ -39,6 +39,7 @@ export class MspLink {
   private readonly opts: MspLinkOptions;
   private readonly peerId: string;
   private connectedPeerId: string | null = null;
+  private targetPeerId: string | null = null;
   private readonly globalHandlers = new Set<SignalHandler>();
   private readonly companionHandlers = new Map<string, Set<SignalHandler>>();
   private readonly reconnectHandlers = new Set<LinkHandler>();
@@ -80,9 +81,13 @@ export class MspLink {
    * Companion handlers stay registered; callers should stop old sessions
    * before retargeting.
    */
-  async retarget(endpoint: { host: string; port: number }): Promise<void> {
+  async retarget(
+    endpoint: { host: string; port: number },
+    peerId?: string,
+  ): Promise<void> {
     if (this.stopped) throw new Error("MspLink.retarget() after stop");
     this.opts.endpoint = { host: endpoint.host, port: endpoint.port };
+    this.targetPeerId = peerId?.trim() || null;
     if (!this.started) return;
 
     if (this.reconnectTimer) {
@@ -137,7 +142,10 @@ export class MspLink {
     // a live suffixed peer (buddy-ab12) before that callback runs, and an old
     // peer's disconnect can null it again. Never fall back to the bare "buddy"
     // name while a matching connection is actually present.
-    const peer = this.connectedPeerId
+    const peer = (this.targetPeerId
+      ? this.node.connections().find((id) => this.matchesTarget(id))
+      : undefined)
+      ?? this.connectedPeerId
       ?? this.node.connections().find((id) => this.matchesPeer(id))
       ?? this.peerId;
     const result = await this.node.call(peer, tool, args, timeoutMs);
@@ -175,6 +183,12 @@ export class MspLink {
     node.on("buddy.**", (sig) => this.route(sig));
     node.protocol.onPeerConnected = (peerId) => {
       if (!this.matchesPeer(peerId) || node !== this.node) return;
+      // With multiple Hands online, an incoming neighbour must not steal the
+      // active peer from the one the user selected.
+      if (this.targetPeerId && !this.matchesTarget(peerId)) {
+        node.protocol.connections.get(peerId)?.close();
+        return;
+      }
       this.connectedPeerId = peerId;
       this.handleConnected();
     };
@@ -187,15 +201,17 @@ export class MspLink {
   }
 
   private async tryDial(): Promise<boolean> {
-    if (this.connected || this.hasPeer()) {
-      return true;
-    }
     if (!this.opts.endpoint) {
+      if (this.connected || this.hasPeer()) return true;
       // Discovery (eager) may connect a moment after start; give it one beat.
       return this.waitForBuddyQuiet(1_000);
     }
     const { host, port } = this.opts.endpoint;
-    await this.node.protocol.dial({ host, port });
+    const peer = await this.node.protocol.dial({ host, port });
+    // Pin the peer selected by the endpoint. Without this, another Hand that
+    // discovers this Brain can win connectedPeerId and serve the wrong world.
+    if (peer && !this.targetPeerId) this.targetPeerId = peer;
+    if (this.targetPeerId) this.closeOtherPeers();
     // A direct dial can be the non-canonical direction and be closed by
     // dedup; the eager-discovery side may still be opening. Wait briefly for
     // whichever connection wins.
@@ -214,6 +230,17 @@ export class MspLink {
 
   private matchesPeer(id: string): boolean {
     return id === this.peerId || id.startsWith(`${this.peerId}-`);
+  }
+
+  private matchesTarget(id: string): boolean {
+    return this.targetPeerId === id || id.startsWith(`${this.targetPeerId}-`);
+  }
+
+  private closeOtherPeers(): void {
+    if (!this.targetPeerId) return;
+    for (const id of this.node.connections()) {
+      if (!this.matchesTarget(id)) this.node.protocol.connections.get(id)?.close();
+    }
   }
 
   private hasPeer(): boolean {

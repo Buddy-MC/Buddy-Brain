@@ -530,10 +530,10 @@ export class Runtime {
         this.usage.clear();
 
         this.opts.config.endpoint = `${candidate.host}:${candidate.port}`;
-        await this.opts.link.retarget({
-          host: candidate.host,
-          port: candidate.port,
-        });
+        await this.opts.link.retarget(
+          { host: candidate.host, port: candidate.port },
+          candidate.node_id,
+        );
         await this.opts.link.waitForBuddy(10_000);
         const world = await this.opts.link.call("buddy_world", {}, 8_000);
         const key = (world as { world_key?: unknown }).world_key;
