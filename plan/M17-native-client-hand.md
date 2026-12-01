@@ -4,19 +4,33 @@
 > 状态：设计记录，未实现  
 > 目标：补第三种 Hand：真正带模组的 Minecraft 客户端，而不是服务端假玩家或 mineflayer。
 
-## 1. 一句话
+## 1. 三种 Hand 的区别
 
-```text
-NeoForge Hand   → 服务端假玩家 + 模组 API
-mineflayer      → 原版协议 bot
-Native Client   → 真客户端、能装模组、隐藏窗口、由 MSP 驱动
-```
+三种 Hand 的区别，实际上是三个不同的技术取舍：
+
+- Mod Hand：模组能力强、资源开销相对较低，但需要服务端和客户端同时安装。
+- mineflayer：轻量、可以加入任意原版服务器，但不支持模组服务器。
+- Native Client：可以加入各种服务器，能截图，视觉效果最好，但资源占用较高。
+
+重新整理后的能力对比
+
+| 维度 | Mod Hand | Mineflayer | Native Client |
+|---|---|---|---|
+| 原版服务器 | 视安装条件 | 支持 | 支持 |
+| 模组服务器 | 支持 | 不支持 | 支持 |
+| 模组服务端 API | 强 | 不支持 | 通过客户端桥接 |
+| 截图 | 不擅长 | 不擅长 | 支持 |
+| 视觉效果 | 有限 | 有限 | 最好 |
+| 资源开销 | 较低 | 较低 | 较高 |
+| 安装要求 | 服务端和客户端都安装 | 无需模组客户端 | 需要独立客户端 |
+
+**Buddy 的设计哲学：One Brain, Multiple Hands. Use the right Hand for the right world.**
 
 Native Client 不替代前两个 Hand；它补“只有真客户端才能做”的能力。
 
 ## 2. 为什么需要
 
-### NeoForge Hand 的边界
+### Mod Hand 的边界
 
 强：
 
@@ -247,7 +261,7 @@ client event
 
 ## 12. 非目标
 
-- 不替代 NeoForge Hand；
+- 不替代 Mod Hand；
 - 不替代 mineflayer；
 - 不驱动用户正在玩的客户端；
 - 不做反作弊规避；
@@ -259,9 +273,8 @@ client event
 Native Client 是第三种可选 Hand：
 
 ```text
-服务端/模组逻辑 → NeoForge Hand
+服务端/模组逻辑 → Mod Hand
 轻量原版/远程 → mineflayer
 真客户端/GUI/渲染/客户端模组 → Native Client
 ```
 
-现在不急；等现有两个 Hand 和 MAPS 验证完，再决定是否投入。
