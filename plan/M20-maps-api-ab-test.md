@@ -389,6 +389,48 @@ local ev = buddy.event.next(sub, {timeout = 120})
 不做 session 作用域回调
 ```
 
+### 不要默认 await
+
+`await` 只适合脚本明确要等一条事件时使用。机器完成事件不应该默认把 Agent 停在那里。
+
+事件投递应分四种去处：
+
+```text
+1. 正在运行且订阅了的 Lua
+   → 交给 Lua handler
+   → handled 后抑制 LLM
+
+2. LLM inbox（紧急）
+   → 机器阻塞、失败、需要决策
+
+3. 非必要事件库（不紧急）
+   → 熔炉完成、产物出现
+   → Agent 正在干别的时先排队
+   → 空闲/下一轮再处理
+
+4. 丢弃/合并
+   → 同类进度事件、可合并的重复事件
+```
+
+因此 Lua 侧需要：
+
+```text
+buddy.event.poll(opts)    非阻塞取一条
+buddy.event.drain(opts)   取走当前队列
+buddy.event.wait(opts)    显式阻塞，保留
+```
+
+`wait` 不再是唯一入口。
+
+非必要事件库依赖未来的 M4 队列；M20 先验证：
+
+```text
+事件到达
+  → Lua 活跃则 Lua
+  → 否则 LLM inbox
+  → 不紧急则标记 non_essential
+```
+
 ### 必须记录
 
 ```text
