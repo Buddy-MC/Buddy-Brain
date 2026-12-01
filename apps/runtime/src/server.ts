@@ -529,6 +529,7 @@ export class Runtime {
         this.history.clear();
         this.usage.clear();
 
+        this.opts.config.endpoint = `${candidate.host}:${candidate.port}`;
         await this.opts.link.retarget({
           host: candidate.host,
           port: candidate.port,
