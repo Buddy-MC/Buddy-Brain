@@ -14,7 +14,7 @@ import {
   type Mailbox,
 } from "@buddy/core";
 import type { LlmProvider } from "@buddy/llm";
-import { AgentLifecycle, type MspLink } from "@buddy/body";
+import { AgentLifecycle, WorldDiscovery, type MspLink } from "@buddy/body";
 import {
   Collaboration,
   type BuddySession,
@@ -83,6 +83,8 @@ export class Runtime {
   private stopped = false;
   private worldSyncAt = 0;
   private worldSyncInFlight?: Promise<void>;
+  private worlds?: WorldDiscovery;
+  private activePeerId = "";
 
   constructor(opts: RuntimeOptions) {
     this.opts = opts;
@@ -139,6 +141,12 @@ export class Runtime {
     });
 
     const addr = this.server.address() as AddressInfo;
+    this.worlds = new WorldDiscovery(
+      this.opts.config.nodesDir,
+      this.opts.config.mspNodeId,
+      this.opts.config.mspPeerId,
+    );
+    this.worlds.start();
     this.logIface("runtime.start", {
       endpoint: this.opts.config.endpoint,
       model: this.opts.model,
@@ -181,6 +189,7 @@ export class Runtime {
   async stop(): Promise<void> {
     if (this.stopped) return;
     this.stopped = true;
+    this.worlds?.stop();
     this.abort.abort();
     this.logIface("runtime.stop", {});
     this.iface?.close();
@@ -496,6 +505,45 @@ export class Runtime {
           if (/already exists/.test(message)) throw new HttpError(409, message);
           throw err;
         }
+      }
+      if (req.method === "GET" && path === "/api/worlds") {
+        return json(res, 200, {
+          worlds: this.worlds?.list() ?? [],
+          active_peer_id: this.activePeerId || null,
+          active_world_key: this.collab.world() || null,
+        });
+      }
+      if (req.method === "POST" && path === "/api/worlds/activate") {
+        const body = await readJson(req);
+        const nodeId = String(body.node_id ?? body.node ?? "").trim();
+        const candidate = this.worlds?.get(nodeId);
+        if (!candidate) {
+          throw new HttpError(404, `world peer not discovered: ${nodeId || "(empty)"}`);
+        }
+
+        // One active Hand at a time: stop old sessions before changing links.
+        for (const session of this.opts.registry.list()) {
+          this.collab.unregister(session.companionId);
+        }
+        await this.opts.registry.stopAll();
+        this.history.clear();
+        this.usage.clear();
+
+        await this.opts.link.retarget({
+          host: candidate.host,
+          port: candidate.port,
+        });
+        await this.opts.link.waitForBuddy(10_000);
+        const world = await this.opts.link.call("buddy_world", {}, 8_000);
+        const key = (world as { world_key?: unknown }).world_key;
+        if (typeof key === "string" && key.trim()) this.collab.useWorld(key);
+        this.activePeerId = candidate.node_id;
+        return json(res, 200, {
+          ok: true,
+          peer_id: candidate.node_id,
+          world,
+          worlds: this.worlds?.list() ?? [],
+        });
       }
       if (req.method === "GET" && path === "/api/agent-world") {
         const world = await this.opts.link.call("buddy_world", {}, 8_000);

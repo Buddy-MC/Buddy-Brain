@@ -245,6 +245,19 @@ export interface AgentWorld {
   capabilities: string[];
 }
 
+export interface WorldCandidate {
+  node_id: string;
+  host: string;
+  port: number;
+  seen_at: number;
+}
+
+export interface WorldsSnapshot {
+  worlds: WorldCandidate[];
+  active_peer_id: string | null;
+  active_world_key: string | null;
+}
+
 export interface EnteredAgentWorld {
   agent: AgentIdentity;
   world: {

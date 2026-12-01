@@ -1411,6 +1411,47 @@ button:disabled {
   white-space: nowrap;
 }
 
+.agent-world-list {
+  margin-top: 10px;
+  border-top: 1px solid var(--line-faint);
+  padding-top: 7px;
+}
+
+.agent-world-list-label {
+  margin-bottom: 4px;
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: .14em;
+  color: var(--text-dim);
+}
+
+.agent-world-candidate {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 4px 0;
+}
+
+.agent-world-candidate-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--mono);
+  font-size: 10px;
+}
+
+.agent-world-candidate-endpoint {
+  max-width: 40%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-dim);
+  font-size: 8px;
+}
+
 /* ── settings ──────────────────────────────────────────────────────── */
 
 .settings-backdrop {

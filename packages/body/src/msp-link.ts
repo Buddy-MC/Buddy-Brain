@@ -75,6 +75,31 @@ export class MspLink {
     );
   }
 
+  /**
+   * Switch the active world/Hand without recreating the link object.
+   * Companion handlers stay registered; callers should stop old sessions
+   * before retargeting.
+   */
+  async retarget(endpoint: { host: string; port: number }): Promise<void> {
+    if (this.stopped) throw new Error("MspLink.retarget() after stop");
+    this.opts.endpoint = { host: endpoint.host, port: endpoint.port };
+    if (!this.started) return;
+
+    if (this.reconnectTimer) {
+      clearTimeout(this.reconnectTimer);
+      this.reconnectTimer = null;
+    }
+    this.connected = false;
+    this.connectedPeerId = null;
+    this.lostConnection = false;
+    this.reconnectAttempt = 0;
+    this.node.stop();
+    this.node = this.createNode();
+    await this.node.start();
+    const connected = await this.tryDial();
+    if (!connected) this.scheduleReconnect(1_000);
+  }
+
   addCompanionHandler(companionId: string, fn: SignalHandler): () => void {
     const set =
       this.companionHandlers.get(companionId) ?? new Set<SignalHandler>();

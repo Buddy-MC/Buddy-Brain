@@ -1,4 +1,4 @@
-import type { AgentDetail, AgentIdentity, AgentWorld, BuddyInfo, ChatMessage, EnteredAgentWorld, Health, RuntimeSettings, RuntimeSettingsPatch, SessionInfo, TeamPolicy, TeamSnapshot, WorkItem } from "./types.ts";
+import type { AgentDetail, AgentIdentity, AgentWorld, BuddyInfo, ChatMessage, EnteredAgentWorld, Health, RuntimeSettings, RuntimeSettingsPatch, SessionInfo, TeamPolicy, TeamSnapshot, WorkItem, WorldCandidate, WorldsSnapshot } from "./types.ts";
 
 const BASE = (
   import.meta.env.VITE_API_BASE ?? "http://127.0.0.1:8790"
@@ -125,6 +125,22 @@ export function createAgentIdentity(name: string): Promise<{ agent: AgentIdentit
 
 export function getAgentWorld(): Promise<AgentWorld> {
   return request<AgentWorld>("/api/agent-world");
+}
+
+export function getWorlds(): Promise<WorldsSnapshot> {
+  return request<WorldsSnapshot>("/api/worlds");
+}
+
+export function activateWorld(nodeId: string): Promise<{
+  ok: boolean;
+  peer_id: string;
+  world: AgentWorld;
+  worlds: WorldCandidate[];
+}> {
+  return request("/api/worlds/activate", {
+    method: "POST",
+    body: JSON.stringify({ node_id: nodeId }),
+  });
 }
 
 export function enterAgentWorld(agent: string, worldKey?: string): Promise<EnteredAgentWorld> {

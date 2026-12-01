@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
 import {
+  activateWorld,
   createAgentIdentity,
   enterAgentWorld,
   exitAgentWorld,
   getAgentIdentities,
   getAgentWorld,
+  getWorlds,
 } from "../api.ts";
-import type { AgentIdentity, AgentWorld } from "../types.ts";
+import type { AgentIdentity, AgentWorld, WorldCandidate } from "../types.ts";
 import { BuddyDetail } from "./BuddyDetail.tsx";
 
 interface Props {
@@ -23,6 +25,8 @@ interface Props {
 export function AgentPanel({ onRefresh, onAgents }: Props) {
   const [agents, setAgents] = useState<AgentIdentity[]>([]);
   const [world, setWorld] = useState<AgentWorld | null>(null);
+  const [worlds, setWorlds] = useState<WorldCandidate[]>([]);
+  const [activePeer, setActivePeer] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState("");
   const [notice, setNotice] = useState("");
@@ -31,9 +35,10 @@ export function AgentPanel({ onRefresh, onAgents }: Props) {
   const refresh = useCallback(async () => {
     // The world endpoint fails whenever no Hand is attached; that must not
     // hide the Agent roots, which live in the Brain and are valid offline.
-    const [worldResult, agentsResult] = await Promise.allSettled([
+    const [worldResult, agentsResult, worldsResult] = await Promise.allSettled([
       getAgentWorld(),
       getAgentIdentities(),
+      getWorlds(),
     ]);
     if (agentsResult.status === "fulfilled") {
       setAgents(agentsResult.value);
@@ -43,6 +48,13 @@ export function AgentPanel({ onRefresh, onAgents }: Props) {
       setWorld(worldResult.value.connected ? worldResult.value : null);
     } else {
       setWorld(null);
+    }
+    if (worldsResult.status === "fulfilled") {
+      setWorlds(worldsResult.value.worlds);
+      setActivePeer(worldsResult.value.active_peer_id);
+    } else {
+      setWorlds([]);
+      setActivePeer(null);
     }
   }, [onAgents]);
 
@@ -84,6 +96,22 @@ export function AgentPanel({ onRefresh, onAgents }: Props) {
           ? `身体已进入 ${world.display_name}，但 session 失败：${entered.session_error}`
           : `${agent.displayName} 已进入 ${world.display_name}`,
       );
+      onRefresh();
+      await refresh();
+    } catch (err) {
+      setNotice(errorMessage(err));
+    } finally {
+      setBusy("");
+    }
+  }
+
+  async function connectWorld(nodeId: string) {
+    if (busy) return;
+    setBusy(`world:${nodeId}`);
+    setNotice("");
+    try {
+      const result = await activateWorld(nodeId);
+      setNotice(`已连接 ${result.world.display_name || result.peer_id}`);
       onRefresh();
       await refresh();
     } catch (err) {
@@ -176,9 +204,9 @@ export function AgentPanel({ onRefresh, onAgents }: Props) {
       <section className="agent-section agent-section-worlds">
         <div className="agent-head">
           <span className="agent-heading">WORLDS</span>
-          <span className="agent-count">{world ? 1 : 0}</span>
+          <span className="agent-count">{worlds.length || (world ? 1 : 0)}</span>
         </div>
-        <div className="agent-hint">当前 Hand 连接 · 身体在这里出现</div>
+        <div className="agent-hint">已发现的 Hand · 一次只连接一个</div>
 
         {world ? (
           <>
@@ -196,6 +224,34 @@ export function AgentPanel({ onRefresh, onAgents }: Props) {
         ) : (
           <div className="agent-empty">当前 Hand 没有连接世界。</div>
         )}
+
+        {worlds.length > 0 ? (
+          <div className="agent-world-list">
+            <div className="agent-world-list-label">DISCOVERED</div>
+            {worlds.map((candidate) => {
+              const active = candidate.node_id === activePeer;
+              const connecting = busy === `world:${candidate.node_id}`;
+              return (
+                <div className="agent-world-candidate" key={candidate.node_id}>
+                  <span className={`dot dot-${active ? "idle" : "offline"}`} />
+                  <span className="agent-world-candidate-name">
+                    {candidate.node_id}
+                  </span>
+                  <span className="agent-world-candidate-endpoint mono">
+                    {candidate.host}:{candidate.port}
+                  </span>
+                  <button
+                    className="btn btn-mini btn-secondary"
+                    disabled={active || busy !== ""}
+                    onClick={() => void connectWorld(candidate.node_id)}
+                  >
+                    {connecting ? "…" : active ? "已连接" : "连接"}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        ) : null}
       </section>
 
       {notice ? <div className="agent-notice">{notice}</div> : null}
