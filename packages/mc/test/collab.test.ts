@@ -74,6 +74,47 @@ test("WorkBoard: post, claim, version conflict, complete", (t) => {
   assert.equal(reclaimed.assignee, "other");
 });
 
+test("Collaboration: work board is scoped by world", (t) => {
+  const root = tempRoot(t);
+  const bus = new EventBus();
+  const collab = new Collaboration({
+    bus,
+    storeRoot: root,
+    bodyId: "local",
+    worldKey: "mc:first",
+  });
+
+  const first = collab.ownerPost({ title: "first world work" });
+  assert.equal(collab.ownerSnapshot().world_key, "mc:first");
+  assert.equal(collab.ownerSnapshot().works[0].id, first.id);
+
+  collab.useWorld("mc:second");
+  assert.equal(collab.ownerSnapshot().world_key, "mc:second");
+  assert.deepEqual(collab.ownerSnapshot().works, []);
+
+  collab.ownerPost({ title: "second world work" });
+  collab.useWorld("mc:first");
+  assert.equal(collab.ownerSnapshot().works[0].title, "first world work");
+  assert.notEqual(collab.board.file, join(root, "shared", "board.json"));
+  bus.close();
+});
+
+test("Collaboration: legacy global board migrates into the first world", (t) => {
+  const root = tempRoot(t);
+  const legacy = new WorkBoard({
+    file: join(root, "shared", "board.json"),
+  });
+  legacy.post({ title: "legacy work" }, "owner", true);
+
+  const collab = new Collaboration({
+    bus: new EventBus(),
+    storeRoot: root,
+    bodyId: "local",
+  });
+  collab.useWorld("mc:first");
+  assert.equal(collab.ownerSnapshot().works[0].title, "legacy work");
+});
+
 test("WorkBoard: leader assign, WIP limit, area claims", (t) => {
   const root = tempRoot(t);
   const board = new WorkBoard({

@@ -81,6 +81,8 @@ export class Runtime {
   private logChain: Promise<void> = Promise.resolve();
   private iface?: Mailbox<Event>;
   private stopped = false;
+  private worldSyncAt = 0;
+  private worldSyncInFlight?: Promise<void>;
 
   constructor(opts: RuntimeOptions) {
     this.opts = opts;
@@ -142,7 +144,38 @@ export class Runtime {
       model: this.opts.model,
       provider: this.opts.providerKind,
     });
+    void this.syncWorldScope(true);
     return { url: `http://127.0.0.1:${addr.port}` };
+  }
+
+  /**
+   * Work items carry coordinates and dimensions, so the board is scoped to
+   * the body's current world. The body may reconnect or switch worlds without
+   * restarting the runtime; refresh at most once per 5s.
+   */
+  private async syncWorldScope(force = false): Promise<void> {
+    const now = Date.now();
+    if (!force && now - this.worldSyncAt < 5_000) return;
+    if (this.worldSyncInFlight) return this.worldSyncInFlight;
+    this.worldSyncAt = now;
+    const run = (async () => {
+      try {
+        const world = (await this.opts.link.call("buddy_world", {}, 5_000)) as {
+          world_key?: unknown;
+        };
+        if (typeof world.world_key === "string" && world.world_key.trim()) {
+          this.collab.useWorld(world.world_key);
+        }
+      } catch {
+        // Body offline: keep the last scoped board.
+      }
+    })();
+    this.worldSyncInFlight = run;
+    try {
+      await run;
+    } finally {
+      if (this.worldSyncInFlight === run) this.worldSyncInFlight = undefined;
+    }
   }
 
   async stop(): Promise<void> {
@@ -465,7 +498,10 @@ export class Runtime {
         }
       }
       if (req.method === "GET" && path === "/api/agent-world") {
-        return json(res, 200, await this.opts.link.call("buddy_world", {}, 8_000));
+        const world = await this.opts.link.call("buddy_world", {}, 8_000);
+        const key = (world as { world_key?: unknown }).world_key;
+        if (typeof key === "string" && key.trim()) this.collab.useWorld(key);
+        return json(res, 200, world);
       }
       if (req.method === "POST" && path === "/api/agent-world/enter") {
         const body = await readJson(req);
@@ -515,12 +551,15 @@ export class Runtime {
         return json(res, 200, { sessions: this.sessions() });
       }
       if (req.method === "GET" && path === "/api/agents") {
+        await this.syncWorldScope();
         return json(res, 200, this.collab.ownerSnapshot());
       }
       if (req.method === "GET" && path === "/api/work") {
+        await this.syncWorldScope();
         return json(res, 200, this.collab.ownerSnapshot());
       }
       if (req.method === "POST" && path === "/api/work") {
+        await this.syncWorldScope();
         const body = await readJson(req);
         return json(res, 200, {
           work: this.collab.ownerPost({

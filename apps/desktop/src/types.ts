@@ -228,6 +228,7 @@ export interface WorkItem {
 
 export interface TeamSnapshot {
   team: TeamPolicy;
+  world_key?: string | null;
   agents: AgentCard[];
   works: WorkItem[];
   claims: unknown[];

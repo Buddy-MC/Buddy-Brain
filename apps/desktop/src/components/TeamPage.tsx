@@ -334,6 +334,9 @@ export function TeamPage({ onClose }: Props) {
               </div>
               <span className="team-count">{works.length}</span>
             </div>
+            <div className="team-scope" title={snapshot?.world_key ?? undefined}>
+              世界：{snapshot?.world_key ? shortWorld(snapshot.world_key) : "未绑定"}
+            </div>
 
             <div className="team-work-form">
               <input
@@ -467,6 +470,11 @@ function teamSummary(team: TeamPolicy): string {
 function agentName(agents: AgentCard[], id: string | null): string {
   if (!id) return "—";
   return agents.find((agent) => agent.id === id)?.name ?? id;
+}
+
+function shortWorld(worldKey: string): string {
+  if (worldKey.length <= 30) return worldKey;
+  return `${worldKey.slice(0, 18)}…${worldKey.slice(-8)}`;
 }
 
 function formatTime(ts: number): string {

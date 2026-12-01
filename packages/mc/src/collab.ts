@@ -1,5 +1,6 @@
 import {
   appendFileSync,
+  copyFileSync,
   existsSync,
   mkdirSync,
   readFileSync,
@@ -10,6 +11,7 @@ import {
   createEvent,
   newId,
   shortId,
+  worldDirName,
   type Event,
   type EventBus,
 } from "@buddy/core";
@@ -103,6 +105,8 @@ export interface CollaborationOptions {
   bus: EventBus;
   storeRoot: string;
   bodyId: string;
+  /** Scope work items to this world; empty means the legacy global board. */
+  worldKey?: string;
   teamFile?: string;
   boardFile?: string;
   messagesFile?: string;
@@ -142,27 +146,31 @@ const INTENTS: AgentIntent[] = [
  *   execution of one work item, never the same object.
  */
 export class Collaboration {
-  readonly board: WorkBoard;
+  board: WorkBoard;
   readonly teamFile: string;
   readonly messagesFile: string;
   private readonly bus: EventBus;
   private readonly storeRoot: string;
   private readonly now: () => number;
+  private readonly boardFileOverride?: string;
   private readonly agents = new Map<string, Registered>();
   private readonly byReason = new Map<string, string>();
   private readonly pending = new Map<string, AgentMessage[]>();
   private readonly wakeLog = new Map<string, number[]>();
+  private worldKey = "";
   private team: TeamPolicy;
 
   constructor(opts: CollaborationOptions) {
     this.bus = opts.bus;
     this.storeRoot = opts.storeRoot;
     this.now = opts.now ?? Date.now;
+    this.boardFileOverride = opts.boardFile;
+    this.worldKey = opts.worldKey?.trim() ?? "";
     this.teamFile = opts.teamFile ?? join(opts.storeRoot, "team.json");
     this.messagesFile =
       opts.messagesFile ?? join(opts.storeRoot, "shared", "messages.jsonl");
     this.board = new WorkBoard({
-      file: opts.boardFile ?? join(opts.storeRoot, "shared", "board.json"),
+      file: this.boardFileFor(this.worldKey),
       now: this.now,
     });
     this.team = this.loadTeam();
@@ -175,6 +183,45 @@ export class Collaboration {
       ],
       subscribeAllow: [],
     });
+  }
+
+  /**
+   * Point the work board at a world. Work items contain coordinates and
+   * dimensions, so one global board would mix unrelated worlds.
+   *
+   * The legacy global board is copied once into the first world that claims
+   * it; later worlds start empty.
+   */
+  useWorld(worldKey: string): void {
+    const key = worldKey.trim();
+    if (!key || key === this.worldKey) return;
+    this.worldKey = key;
+    const file = this.boardFileFor(key);
+    if (!this.boardFileOverride && !existsSync(file)) {
+      const legacy = join(this.storeRoot, "shared", "board.json");
+      if (existsSync(legacy)) {
+        mkdirSync(dirname(file), { recursive: true });
+        copyFileSync(legacy, file);
+      }
+    }
+    this.board = new WorkBoard({ file, now: this.now });
+    this.broadcast("ui.work", { kind: "scope", world_key: key });
+  }
+
+  world(): string {
+    return this.worldKey;
+  }
+
+  private boardFileFor(worldKey: string): string {
+    if (this.boardFileOverride) return this.boardFileOverride;
+    if (!worldKey) return join(this.storeRoot, "shared", "board.json");
+    return join(
+      this.storeRoot,
+      "shared",
+      "worlds",
+      worldDirName(worldKey),
+      "board.json",
+    );
   }
 
   // ── roster ─────────────────────────────────────────────────────────────
@@ -679,9 +726,16 @@ export class Collaboration {
 
   // ── owner surface ──────────────────────────────────────────────────────
 
-  ownerSnapshot(): { team: TeamPolicy; agents: AgentCard[]; works: WorkItem[]; claims: AreaClaim[] } {
+  ownerSnapshot(): {
+    team: TeamPolicy;
+    world_key: string | null;
+    agents: AgentCard[];
+    works: WorkItem[];
+    claims: AreaClaim[];
+  } {
     return {
       team: this.teamState(),
+      world_key: this.worldKey || null,
       agents: this.list(null),
       works: this.board.snapshot(null, true, 100),
       claims: this.board.claims(null, true),
