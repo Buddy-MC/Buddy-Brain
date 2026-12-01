@@ -194,6 +194,90 @@ machine.completed
 machine.blocked
 ```
 
+### 4.1 真实复杂机器目标：Mekanism 数字型采矿机
+
+控制变量测试用 `maps-test-machine`；真实模组验证首选 **Mekanism 的数字型采矿机（Digital Miner）**。
+
+选择理由：
+
+```text
+状态机多
+配置项多
+输入输出不直观
+有能量
+有过滤/反向/精准采集/自动输入输出
+有长期运行任务
+有阻塞状态
+```
+
+候选 observe 字段：
+
+```text
+state: idle | running | blocked | done
+energy
+energy_capacity
+radius
+min_y
+max_y
+silk_touch
+inverse
+redstone_mode
+auto_pull
+auto_eject
+filters
+mined_count
+inventory
+blocked.code / detail / hint
+```
+
+候选 action：
+
+```text
+digital_miner.start
+digital_miner.stop
+digital_miner.set_radius
+digital_miner.set_y_range
+digital_miner.set_filter
+digital_miner.set_inverse
+digital_miner.set_silk_touch
+digital_miner.set_auto_pull
+digital_miner.set_auto_eject
+```
+
+候选 task：
+
+```text
+digital_miner.task("mine", {filter = "c:ores/*", count = 64})
+```
+
+候选 event：
+
+```text
+digital_miner.started
+digital_miner.progress
+digital_miner.completed
+digital_miner.blocked
+digital_miner.inventory_full
+```
+
+接入方式：
+
+```text
+Mekanism 有公开 API 时，Provider 优先用公开 API；
+没有公开入口时，桥梁插件明确标注适配的 Mekanism 版本。
+```
+
+需要记录：
+
+```text
+Mekanism 版本
+数字型采矿机坐标
+初始能量
+过滤设置
+半径/Y 范围
+目标产物
+```
+
 ## 5. 事件推送与 Lua 回调
 
 B 组必须支持：
