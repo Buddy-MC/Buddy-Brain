@@ -257,29 +257,21 @@ button:disabled {
 }
 
 .brand-mark {
-  width: 30px;
-  height: 30px;
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  grid-template-rows: repeat(2, 1fr);
-  gap: 2px;
-  padding: 2px;
+  width: 38px;
+  height: 38px;
+  display: block;
+  overflow: hidden;
+  padding: 0;
   border: 2px solid var(--moss);
   background: var(--bg-sunken);
+  box-shadow: var(--shadow-mini);
 }
 
-.brand-mark i {
+.brand-mark img {
   display: block;
-  background: var(--moss);
-}
-
-.brand-mark i:nth-child(2),
-.brand-mark i:nth-child(3) {
-  background: var(--moss-dark);
-}
-
-.brand-mark i:nth-child(4) {
-  background: var(--copper);
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .brand-name {

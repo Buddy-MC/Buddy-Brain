@@ -39,10 +39,7 @@ export function TopBar({
     <header className="topbar">
       <div className="brand">
         <span className="brand-mark" aria-hidden="true">
-          <i />
-          <i />
-          <i />
-          <i />
+          <img src="/buddy-icon.png" alt="" />
         </span>
         <div>
           <div className="brand-name">BUDDY</div>
