@@ -37,6 +37,8 @@ async function main(): Promise<void> {
     return;
   }
 
+  watchParent();
+
   const config = await loadConfig(process.argv.slice(2));
   const bus = new EventBus();
   const registry = new SessionRegistry();
@@ -132,6 +134,27 @@ async function waitForShutdown(
   await new Promise<void>(() => {
     // The HTTP server keeps the process alive until a signal arrives.
   });
+}
+
+/**
+ * The installed desktop app sets BUDDY_PARENT_PID. If that process disappears
+ * without running normal cleanup (Task Manager, crash), exit instead of
+ * becoming a ghost runtime holding 8790.
+ */
+function watchParent(): void {
+  const raw = process.env.BUDDY_PARENT_PID;
+  if (!raw) return;
+  const parent = Number(raw);
+  if (!Number.isInteger(parent) || parent <= 0) return;
+  const timer = setInterval(() => {
+    try {
+      process.kill(parent, 0);
+    } catch {
+      process.stderr.write("[buddy-runtime] parent process is gone; exiting\n");
+      process.exit(0);
+    }
+  }, 2_000);
+  timer.unref?.();
 }
 
 main().catch((err) => {
