@@ -19,7 +19,7 @@
 | [`M13-settings.md`](M13-settings.md) | 设置页：主题、模型/上下文、Runtime 信息、API Key 状态 | 首版已实现 |
 | [`M14-maps-parser.md`](M14-maps-parser.md) | MAPS 解析器：扫描、drop-in overlay、索引、MSP 查询 | 设计完成，P0 开工 |
 | [`M15-maps-retrieval-budget.md`](M15-maps-retrieval-budget.md) | MAPS 检索：lookup、正文分页、结构化截断、搜索分词 | 2026-12-02 实施 |
-| [`M16-maps-api-sdk.md`](M16-maps-api-sdk.md) | MAPS API SDK：可选 Part II 注册库、宿主发现、线程/权限边界 | 设计记录，未实现 |
+| [`M16-maps-api-sdk.md`](M16-maps-api-sdk.md) | MAPS API SDK：可选 Part II 注册库、宿主发现、线程/权限边界 | ⛔ 已废弃，以 M18 为准 |
 | [`M17-native-client-hand.md`](M17-native-client-hand.md) | Native Client Hand：独立带模组客户端、隐藏窗口、GUI/截图 | 设计记录，未实现 |
 | [`M18-machine-menu-events.md`](M18-machine-menu-events.md) | 机器 Menu / 世界状态 / Lua-LLM 事件订阅两层设计 | 讨论稿，未实现 |
 | [`M19-swim-execution-quality.md`](M19-swim-execution-quality.md) | 游泳执行质量：浅水/深水抖动、岸线出水、低顶板 | 已知问题，未修 |
@@ -47,7 +47,7 @@
 - ⏳ **M12**：Worker 星图（总线 + 节点 + 信封动画），设计见 [`M12-star-map.md`](M12-star-map.md)，未实现。
 - 🚧 **M14**：MAPS 解析器（扫描 / drop-in overlay / 索引 / MSP 查询），设计见 [`M14-maps-parser.md`](M14-maps-parser.md)，P0 开工。
 - 🚧 **M15**：MAPS 检索与正文预算（lookup / 分页 / 结构化截断 / 搜索分词），设计见 [`M15-maps-retrieval-budget.md`](M15-maps-retrieval-budget.md)，2026-12-02 实施。
-- ⏳ **M16**：MAPS API SDK（可选 Part II 注册库 / 宿主发现 / 权限审计），设计见 [`M16-maps-api-sdk.md`](M16-maps-api-sdk.md)，未实现。
+- ⛔ **M16**：MAPS API SDK（可选 Part II 注册库 / 宿主发现 / 权限审计），设计见 [`M16-maps-api-sdk.md`](M16-maps-api-sdk.md)，**已废弃，以 M18 为准**。
 - ⏳ **M17**：Native Client Hand（独立带模组客户端 / 隐藏窗口 / GUI / 截图），设计见 [`M17-native-client-hand.md`](M17-native-client-hand.md)，未实现。
 - 💬 **M18**：机器 Menu / 世界状态 / 事件订阅（Menu View、World Observation、Events；Lua/LLM 投递优先级），讨论见 [`M18-machine-menu-events.md`](M18-machine-menu-events.md)，未实现。
 - 🐞 **M19**：游泳执行质量（浅水/深水抖动、岸线出水、低顶板），记录见 [`M19-swim-execution-quality.md`](M19-swim-execution-quality.md)，已知问题，未修。
