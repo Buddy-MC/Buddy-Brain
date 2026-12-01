@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useReducer, useState } from "react";
+import { invoke } from "@tauri-apps/api/core";
 import {
   abortSession,
   eventsUrl,
@@ -32,6 +33,7 @@ import { SidePanel } from "./components/SidePanel.tsx";
 import { Dock } from "./components/Dock.tsx";
 import { SettingsPage } from "./components/SettingsPage.tsx";
 import { TeamPage } from "./components/TeamPage.tsx";
+import { Onboarding } from "./components/Onboarding.tsx";
 
 export function App() {
   const [state, dispatch] = useReducer(reducer, initialState);
@@ -41,6 +43,7 @@ export function App() {
   const [theme, setTheme] = useState<Theme>(initialTheme);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [teamOpen, setTeamOpen] = useState(false);
+  const [onboardingOpen, setOnboardingOpen] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(initialReducedMotion);
 
   const chooseTheme = useCallback((next: Theme) => {
@@ -62,6 +65,32 @@ export function App() {
   useEffect(() => {
     applyReducedMotion(reducedMotion);
   }, [reducedMotion]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      let done = localStorage.getItem("buddy.onboarding.done") === "true";
+      try {
+        done = await invoke<boolean>("onboarding_state");
+      } catch {
+        // Browser preview / older build: localStorage is the fallback.
+      }
+      if (!cancelled && !done) setOnboardingOpen(true);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  async function finishOnboarding() {
+    setOnboardingOpen(false);
+    localStorage.setItem("buddy.onboarding.done", "true");
+    try {
+      await invoke("mark_onboarding", { done: true });
+    } catch {
+      // The browser preview has no Tauri command; localStorage still works.
+    }
+  }
 
   const refresh = useCallback(async (quiet = false): Promise<string[] | undefined> => {
     try {
@@ -297,9 +326,20 @@ export function App() {
 
       {teamOpen ? <TeamPage onClose={() => setTeamOpen(false)} /> : null}
 
+      {onboardingOpen ? (
+        <Onboarding
+          onClose={() => void finishOnboarding()}
+          onOpenSettings={() => setSettingsOpen(true)}
+        />
+      ) : null}
+
       {settingsOpen ? (
         <SettingsPage
           onClose={() => setSettingsOpen(false)}
+          onOnboarding={() => {
+            setSettingsOpen(false);
+            setOnboardingOpen(true);
+          }}
           theme={theme}
           onTheme={chooseTheme}
           reducedMotion={reducedMotion}

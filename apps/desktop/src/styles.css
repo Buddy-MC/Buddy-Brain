@@ -1731,6 +1731,129 @@ button:disabled {
   letter-spacing: .08em;
 }
 
+/* ── onboarding ─────────────────────────────────────────────────────── */
+
+.onboarding-modal {
+  width: min(720px, calc(100vw - 48px));
+  max-height: calc(100vh - 48px);
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-panel);
+  border: 2px solid var(--border-strong);
+  box-shadow: 6px 6px 0 #000;
+}
+
+.onboarding-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 18px 12px;
+  border-bottom: 2px solid var(--border);
+  background: var(--bg-head);
+}
+
+.onboarding-head h2 {
+  margin: 4px 0 0;
+  font-family: var(--font-pixel);
+  font-size: 20px;
+  letter-spacing: 1px;
+}
+
+.onboarding-body {
+  padding: 22px 24px;
+  overflow: auto;
+}
+
+.onboarding-body p {
+  margin: 0;
+  max-width: 58ch;
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.onboarding-diagram {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 16px;
+  margin-top: 22px;
+}
+
+.onboarding-diagram > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px;
+  border: 2px solid var(--border);
+  background: var(--bg-card);
+}
+
+.onboarding-diagram b {
+  color: var(--moss);
+  font-family: var(--font-pixel);
+  font-size: 14px;
+  letter-spacing: 1px;
+}
+
+.onboarding-diagram span {
+  color: var(--text-dim);
+  font-size: 10px;
+}
+
+.onboarding-diagram i {
+  color: var(--copper);
+  font-style: normal;
+  font-family: var(--font-pixel);
+}
+
+.onboarding-action {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 20px;
+}
+
+.onboarding-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 10px 16px;
+  border-top: 2px solid var(--border);
+  background: var(--bg-head);
+}
+
+.onboarding-dots {
+  display: flex;
+  gap: 5px;
+}
+
+.onboarding-dots span {
+  width: 7px;
+  height: 7px;
+  border: 1px solid var(--border);
+  background: var(--bg-sunken);
+}
+
+.onboarding-dots span.active {
+  border-color: var(--moss);
+  background: var(--moss);
+}
+
+.onboarding-actions {
+  display: flex;
+  gap: 8px;
+}
+
+@media (max-width: 620px) {
+  .onboarding-modal { width: calc(100vw - 20px); }
+  .onboarding-diagram { grid-template-columns: 1fr; }
+  .onboarding-diagram i { transform: rotate(90deg); text-align: center; }
+}
+
 /* ── team / work board ─────────────────────────────────────────────── */
 
 .team-modal {

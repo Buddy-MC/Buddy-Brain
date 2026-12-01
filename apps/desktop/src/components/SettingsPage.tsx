@@ -8,6 +8,7 @@ type Tab = "general" | "model" | "runtime";
 
 interface Props {
   onClose: () => void;
+  onOnboarding: () => void;
   theme: Theme;
   onTheme: (theme: Theme) => void;
   reducedMotion: boolean;
@@ -32,6 +33,7 @@ const EMPTY_FORM: Form = {
 
 export function SettingsPage({
   onClose,
+  onOnboarding,
   theme,
   onTheme,
   reducedMotion,
@@ -229,6 +231,18 @@ export function SettingsPage({
                     >
                       <span />
                       {reducedMotion ? "开" : "关"}
+                    </button>
+                  </div>
+                </section>
+
+                <section className="settings-section">
+                  <h3>新手指引</h3>
+                  <p className="settings-copy">
+                    重新查看 Brain/Hands、模组安装、模型配置和进入世界的说明。
+                  </p>
+                  <div className="settings-actions">
+                    <button className="btn btn-secondary" onClick={onOnboarding}>
+                      重新查看新手指引
                     </button>
                   </div>
                 </section>
