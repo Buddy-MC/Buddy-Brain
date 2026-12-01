@@ -489,9 +489,16 @@ button:disabled {
   color: var(--moss);
 }
 
-.roster-list {
+.roster-scroll {
   flex: 1;
-  overflow: auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.roster-list {
+  flex: none;
+  overflow: visible;
   padding: 6px;
   display: flex;
   flex-direction: column;

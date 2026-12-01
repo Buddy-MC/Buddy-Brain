@@ -27,9 +27,10 @@ export function Roster({ state, busy, onSelect, onConnect, onRefresh }: Props) {
         <span className="panel-count">{agentNames.length} buddies · {state.order.length} sessions</span>
       </div>
 
-      <AgentPanel onRefresh={onRefresh} onAgents={setAgentNames} />
+      <div className="roster-scroll">
+        <AgentPanel onRefresh={onRefresh} onAgents={setAgentNames} />
 
-      <div className="roster-list">
+        <div className="roster-list">
         {state.order.map((sid) => {
           const chat = state.sessions[sid];
           if (!chat) return null;
@@ -70,6 +71,7 @@ export function Roster({ state, busy, onSelect, onConnect, onRefresh }: Props) {
               : "等待 runtime 启动…"}
           </div>
         ) : null}
+        </div>
       </div>
 
       <div className="roster-foot">
