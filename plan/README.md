@@ -22,6 +22,7 @@
 | [`M16-maps-api-sdk.md`](M16-maps-api-sdk.md) | MAPS API SDK：可选 Part II 注册库、宿主发现、线程/权限边界 | 设计记录，未实现 |
 | [`M17-native-client-hand.md`](M17-native-client-hand.md) | Native Client Hand：独立带模组客户端、隐藏窗口、GUI/截图 | 设计记录，未实现 |
 | [`M18-machine-menu-events.md`](M18-machine-menu-events.md) | 机器 Menu / 世界状态 / Lua-LLM 事件订阅两层设计 | 讨论稿，未实现 |
+| [`M19-swim-execution-quality.md`](M19-swim-execution-quality.md) | 游泳执行质量：浅水/深水抖动、岸线出水、低顶板 | 已知问题，未修 |
 
 工作日记：[`docs/journal/2026-11-27.md`](../docs/journal/2026-11-27.md)。
 
@@ -49,6 +50,7 @@
 - ⏳ **M16**：MAPS API SDK（可选 Part II 注册库 / 宿主发现 / 权限审计），设计见 [`M16-maps-api-sdk.md`](M16-maps-api-sdk.md)，未实现。
 - ⏳ **M17**：Native Client Hand（独立带模组客户端 / 隐藏窗口 / GUI / 截图），设计见 [`M17-native-client-hand.md`](M17-native-client-hand.md)，未实现。
 - 💬 **M18**：机器 Menu / 世界状态 / 事件订阅（Menu View、World Observation、Events；Lua/LLM 投递优先级），讨论见 [`M18-machine-menu-events.md`](M18-machine-menu-events.md)，未实现。
+- 🐞 **M19**：游泳执行质量（浅水/深水抖动、岸线出水、低顶板），记录见 [`M19-swim-execution-quality.md`](M19-swim-execution-quality.md)，已知问题，未修。
 - ⏳ **M2 尾巴**：context compaction、跨 session kill 的全部策略、独立 timer worker。
 - ⏳ **M3 尾巴**：Tauri sidecar、history 重启恢复、设置页、身体/背包面板、打包签名。
 - ⏳ **策略 worker**：ownerOnly/预算/危险动作/审计/consent。
