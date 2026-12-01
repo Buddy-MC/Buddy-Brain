@@ -278,6 +278,85 @@ Mekanism 版本
 目标产物
 ```
 
+### 4.2 温度机器目标：烘焙坊（Bakeries）
+
+第二个真实模组目标：**烘焙坊（Bakeries）的烤炉**。
+
+注意区分：
+
+```text
+烘焙坊 / Bakeries
+  = 温度控制烤炉
+  = 0–500°C
+  = 面胚有最低温度、适宜区间、完美温度
+  = 温度过高只出木炭
+
+[Let's Do] Bakery
+  = 燃料烤炉
+  = 没有手动温度设定
+```
+
+选择理由：
+
+```text
+温度是显式状态
+不同面胚有不同温度区间
+完美温度有额外结果
+温度错了会失败/烧焦
+GUI 有温度调节控件
+长活有进度
+```
+
+候选 observe 字段：
+
+```text
+state: idle | heating | baking | done | burnt | blocked
+temperature_c
+target_temperature_c
+temperature_range_min
+temperature_range_max
+perfect_temperature_c
+dough
+progress_percent
+output
+blocked.code / detail / hint
+```
+
+候选 action：
+
+```text
+oven.set_temperature
+oven.put_dough
+oven.take_output
+oven.start
+oven.stop
+```
+
+候选 task：
+
+```text
+oven.task("bake", {dough = "bakeries:round_bread_dough", count = 4})
+```
+
+候选 event：
+
+```text
+oven.temperature_changed
+oven.started
+oven.progress
+oven.completed
+oven.burnt
+oven.blocked
+```
+
+接入前要确认：
+
+```text
+1.21.1 是否有可用的 Bakeries 版本
+烤炉的温度字段是否在服务端 BlockEntity 可读
+温度调节是否只是客户端控件，还是服务端状态
+```
+
 ## 5. 事件推送与 Lua 回调
 
 B 组必须支持：
