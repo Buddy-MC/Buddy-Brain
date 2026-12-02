@@ -1,6 +1,7 @@
 import {
   DaydreamWorker,
   parseBuddyState,
+  type DaydreamIdea,
   type DaydreamResult,
   type DaydreamSources,
 } from "@buddy/daydream";
@@ -33,6 +34,7 @@ export class DaydreamManager {
   private readonly model: string;
   private readonly sessions: () => BuddySession[];
   private readonly entries = new Map<string, Entry>();
+  private readonly lastIdeas = new Map<string, DaydreamIdea[]>();
 
   constructor(opts: DaydreamManagerOptions) {
     this.link = opts.link;
@@ -65,7 +67,9 @@ export class DaydreamManager {
     if (!session) return { ok: false, ideas: [], error: "no such session" };
     const entry = this.entry(session);
     if (!entry) return { ok: false, ideas: [], error: "daydream unavailable" };
-    return entry.worker.dream();
+    const result = await entry.worker.dream();
+    if (result.ok) this.lastIdeas.set(sessionId, result.ideas);
+    return result;
   }
 
   async runNow(sessionId: string): Promise<DaydreamResult> {
@@ -73,7 +77,13 @@ export class DaydreamManager {
     if (!session) return { ok: false, ideas: [], error: "no such session" };
     const entry = this.entry(session);
     if (!entry) return { ok: false, ideas: [], error: "daydream unavailable" };
-    return entry.worker.dream();
+    const result = await entry.worker.dream();
+    if (result.ok) this.lastIdeas.set(sessionId, result.ideas);
+    return result;
+  }
+
+  accept(sessionId: string, ideaId: string): DaydreamIdea | undefined {
+    return this.lastIdeas.get(sessionId)?.find((idea) => idea.id === ideaId);
   }
 
   setEnabled(sessionId: string, enabled: boolean): boolean {
@@ -144,4 +154,16 @@ function lines(text: string): string[] {
     .map((line) => line.replace(/<[^>]*>/g, " ").trim())
     .filter(Boolean)
     .slice(0, 20);
+}
+
+export function daydreamPrompt(idea: DaydreamIdea): string {
+  return [
+    "主人批准了这条白日梦：",
+    `标题：${idea.title}`,
+    `为什么：${idea.why}`,
+    `证据：${idea.evidence.join("；")}`,
+    `草图：${idea.sketch || "无"}`,
+    `风险：${idea.risk}`,
+    "请结合当前计划、身体状态、权限和实际世界决定怎么做；不要把这条提议当成已完成的动作。",
+  ].join("\n");
 }

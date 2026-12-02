@@ -215,3 +215,10 @@ export function setDaydreamEnabled(sessionId: string, enabled: boolean): Promise
     body: JSON.stringify({ session: sessionId, enabled }),
   });
 }
+
+export function acceptDaydream(sessionId: string, ideaId: string): Promise<{ ok: boolean; text: string }> {
+  return request<{ ok: boolean; text: string }>("/api/daydreams/accept", {
+    method: "POST",
+    body: JSON.stringify({ session: sessionId, idea: ideaId }),
+  });
+}

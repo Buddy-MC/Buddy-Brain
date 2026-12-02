@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { getDaydreams, runDaydream, setDaydreamEnabled } from "../api.ts";
+import { acceptDaydream, getDaydreams, runDaydream, setDaydreamEnabled } from "../api.ts";
 import type { DaydreamIdea, DaydreamStatus } from "../types.ts";
 
 interface Props {
@@ -12,6 +12,7 @@ export function DaydreamPage({ sessionId, name, onClose }: Props) {
   const [entries, setEntries] = useState<DaydreamStatus[]>([]);
   const [ideas, setIdeas] = useState<DaydreamIdea[]>([]);
   const [running, setRunning] = useState(false);
+  const [accepting, setAccepting] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
@@ -49,6 +50,21 @@ export function DaydreamPage({ sessionId, name, onClose }: Props) {
       await load(true);
     } catch (err) {
       setError(errorMessage(err));
+    }
+  }
+
+  async function accept(ideaId: string) {
+    if (!sessionId || accepting) return;
+    setAccepting(ideaId);
+    setError("");
+    setNotice("");
+    try {
+      await acceptDaydream(sessionId, ideaId);
+      setNotice("已交给主脑，它会结合当前状态决定怎么做");
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setAccepting("");
     }
   }
 
@@ -117,6 +133,11 @@ export function DaydreamPage({ sessionId, name, onClose }: Props) {
                   <div className="settings-sub">证据：{idea.evidence.join("；")}</div>
                   <div className="settings-sub">草图：{idea.sketch || "—"}</div>
                   <div className="settings-sub">优先级 {idea.priority} · 人设契合 {idea.personaFit}</div>
+                  <div style={{ marginTop: 10 }}>
+                    <button className="btn btn-secondary" disabled={!!accepting} onClick={() => void accept(idea.id)}>
+                      {accepting === idea.id ? "交给主脑…" : "交给主脑"}
+                    </button>
+                  </div>
                 </article>
               ))}
             </div>

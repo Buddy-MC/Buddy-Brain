@@ -23,7 +23,7 @@ import {
   type WorkAllocation,
   type WorkVisibility,
 } from "@buddy/mc";
-import { DaydreamManager } from "./daydream.ts";
+import { DaydreamManager, daydreamPrompt } from "./daydream.ts";
 import {
   saveRuntimeSettings,
   type RuntimeConfig,
@@ -629,6 +629,20 @@ export class Runtime {
         const sessionId = String(body.session ?? body.session_id ?? "");
         const enabled = body.enabled !== false;
         return json(res, 200, { ok: this.daydream.setEnabled(sessionId, enabled), enabled });
+      }
+      if (req.method === "POST" && path === "/api/daydreams/accept") {
+        const body = await readJson(req);
+        const sessionId = String(body.session ?? body.session_id ?? "");
+        const ideaId = String(body.idea ?? body.idea_id ?? "");
+        const session = this.opts.registry
+          .list()
+          .find((s) => s.sessionId === sessionId);
+        const idea = session ? this.daydream.accept(sessionId, ideaId) : undefined;
+        if (!session) throw new HttpError(404, "no such session");
+        if (!idea) throw new HttpError(404, "no such daydream idea");
+        const text = daydreamPrompt(idea);
+        this.send("worker.input", { text, input_mode: "append" }, session.reasonId);
+        return json(res, 200, { ok: true, idea, text });
       }
       if (req.method === "GET" && path === "/api/agents") {
         await this.syncWorldScope();
