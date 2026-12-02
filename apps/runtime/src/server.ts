@@ -121,6 +121,7 @@ export class Runtime {
         this.send("worker.input", { text, input_mode: "append" }, session.reasonId);
       },
     });
+    this.daydream.start();
     this.lifecycle = new AgentLifecycle({
       link: opts.link,
       registry: this.agentRegistry,
@@ -220,6 +221,7 @@ export class Runtime {
   async stop(): Promise<void> {
     if (this.stopped) return;
     this.stopped = true;
+    this.daydream.stop();
     this.worlds?.stop();
     this.abort.abort();
     this.logIface("runtime.stop", {});

@@ -38,6 +38,8 @@ export class DaydreamManager {
   private readonly notify?: (session: BuddySession, idea: DaydreamIdea) => void;
   private readonly entries = new Map<string, Entry>();
   private readonly lastIdeas = new Map<string, DaydreamIdea[]>();
+  private timer: NodeJS.Timeout | null = null;
+  private ticking = false;
 
   constructor(opts: DaydreamManagerOptions) {
     this.link = opts.link;
@@ -45,6 +47,36 @@ export class DaydreamManager {
     this.model = opts.model;
     this.sessions = opts.sessions;
     this.notify = opts.notify;
+  }
+
+  start(): void {
+    if (this.timer || !this.provider) return;
+    this.timer = setInterval(() => void this.tick(), 60_000);
+    this.timer.unref?.();
+  }
+
+  stop(): void {
+    if (!this.timer) return;
+    clearInterval(this.timer);
+    this.timer = null;
+  }
+
+  private async tick(): Promise<void> {
+    if (this.ticking) return;
+    this.ticking = true;
+    try {
+      for (const session of this.sessions()) {
+        const entry = this.entry(session);
+        if (!entry || !entry.worker.isEnabled() || !entry.worker.canDream()) continue;
+        const result = await entry.worker.dream();
+        if (result.ok) {
+          this.lastIdeas.set(session.sessionId, result.ideas);
+          this.announce(session, result.ideas);
+        }
+      }
+    } finally {
+      this.ticking = false;
+    }
   }
 
   list(): Array<{
