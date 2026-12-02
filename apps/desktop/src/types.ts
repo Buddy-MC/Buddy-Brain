@@ -278,3 +278,34 @@ export interface EnteredAgentWorld {
   session?: SessionInfo;
   session_error?: string;
 }
+
+export interface DaydreamIdea {
+  id: string;
+  kind: string;
+  title: string;
+  why: string;
+  evidence: string[];
+  sketch: string;
+  risk: "safe" | "ask" | "never";
+  autonomy: "off" | "suggest" | "auto";
+  priority: number;
+  personaFit: number;
+  estimatedMs?: number;
+  dedupeKey: string;
+  createdAt: number;
+}
+
+export interface DaydreamStatus {
+  session_id: string;
+  companion_id: string;
+  enabled: boolean;
+  can_dream: boolean;
+  state: string;
+}
+
+export interface DaydreamResult {
+  ok: boolean;
+  ideas: DaydreamIdea[];
+  error?: string;
+  usage?: { input: number; output: number };
+}

@@ -1,4 +1,4 @@
-import type { AgentDetail, AgentIdentity, AgentWorld, BuddyInfo, ChatMessage, EnteredAgentWorld, Health, RuntimeSettings, RuntimeSettingsPatch, SessionInfo, TeamPolicy, TeamSnapshot, WorkItem, WorldCandidate, WorldsSnapshot } from "./types.ts";
+import type { AgentDetail, AgentIdentity, AgentWorld, BuddyInfo, ChatMessage, DaydreamResult, DaydreamStatus, EnteredAgentWorld, Health, RuntimeSettings, RuntimeSettingsPatch, SessionInfo, TeamPolicy, TeamSnapshot, WorkItem, WorldCandidate, WorldsSnapshot } from "./types.ts";
 
 const BASE = (
   import.meta.env.VITE_API_BASE ?? "http://127.0.0.1:8790"
@@ -193,5 +193,25 @@ export function killAll(): Promise<{ ok: boolean }> {
   return request<{ ok: boolean }>("/api/kill", {
     method: "POST",
     body: "{}",
+  });
+}
+
+
+export async function getDaydreams(): Promise<DaydreamStatus[]> {
+  const res = await request<{ daydreams: DaydreamStatus[] }>("/api/daydreams");
+  return res.daydreams ?? [];
+}
+
+export function runDaydream(sessionId: string): Promise<DaydreamResult> {
+  return request<DaydreamResult>("/api/daydreams/run", {
+    method: "POST",
+    body: JSON.stringify({ session: sessionId }),
+  });
+}
+
+export function setDaydreamEnabled(sessionId: string, enabled: boolean): Promise<{ ok: boolean; enabled: boolean }> {
+  return request<{ ok: boolean; enabled: boolean }>("/api/daydreams/enabled", {
+    method: "POST",
+    body: JSON.stringify({ session: sessionId, enabled }),
   });
 }

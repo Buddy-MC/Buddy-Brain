@@ -33,6 +33,7 @@ import { SidePanel } from "./components/SidePanel.tsx";
 import { Dock } from "./components/Dock.tsx";
 import { SettingsPage } from "./components/SettingsPage.tsx";
 import { TeamPage } from "./components/TeamPage.tsx";
+import { DaydreamPage } from "./components/DaydreamPage.tsx";
 import { Onboarding } from "./components/Onboarding.tsx";
 
 export function App() {
@@ -43,6 +44,7 @@ export function App() {
   const [theme, setTheme] = useState<Theme>(initialTheme);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [teamOpen, setTeamOpen] = useState(false);
+  const [daydreamOpen, setDaydreamOpen] = useState(false);
   const [onboardingOpen, setOnboardingOpen] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(initialReducedMotion);
 
@@ -293,6 +295,7 @@ export function App() {
         theme={theme}
         onToggleTheme={switchTheme}
         onTeam={() => setTeamOpen(true)}
+        onDaydream={() => setDaydreamOpen(true)}
         onSettings={() => setSettingsOpen(true)}
         onRefresh={() => {
           setSseNonce((n) => n + 1);
@@ -325,6 +328,14 @@ export function App() {
       <Dock chat={active} globalEvents={state.globalEvents} />
 
       {teamOpen ? <TeamPage onClose={() => setTeamOpen(false)} /> : null}
+
+      {daydreamOpen ? (
+        <DaydreamPage
+          sessionId={active?.sessionId}
+          name={active?.name}
+          onClose={() => setDaydreamOpen(false)}
+        />
+      ) : null}
 
       {onboardingOpen ? (
         <Onboarding
