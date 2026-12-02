@@ -76,7 +76,7 @@ export function SidePanel({ chat, health, reading, onReadBody, onDaydream }: Pro
           白日梦
           <button className="btn btn-mini btn-secondary" onClick={onDaydream}>卡片</button>
         </div>
-        <div className="muted small">每个 Agent 一个分数；卡片里可批准或丢弃。</div>
+        <div className="muted small">在空闲的时间想一想，主动做梦，自主执行。</div>
       </section>
 
       <section className="side-block">

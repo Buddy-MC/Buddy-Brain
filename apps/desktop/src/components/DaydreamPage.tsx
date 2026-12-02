@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { acceptDaydream, getDaydreams, rejectDaydream, runDaydream, setDaydreamEnabled } from "../api.ts";
+import { getDaydreams, rejectDaydream, runDaydream, setDaydreamEnabled } from "../api.ts";
 import type { DaydreamIdea, DaydreamStatus } from "../types.ts";
 
 interface Props {
@@ -12,7 +12,6 @@ export function DaydreamPage({ sessionId, name, onClose }: Props) {
   const [entries, setEntries] = useState<DaydreamStatus[]>([]);
   const [ideas, setIdeas] = useState<DaydreamIdea[]>([]);
   const [running, setRunning] = useState(false);
-  const [accepting, setAccepting] = useState("");
   const [rejecting, setRejecting] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -51,21 +50,6 @@ export function DaydreamPage({ sessionId, name, onClose }: Props) {
       await load(true);
     } catch (err) {
       setError(errorMessage(err));
-    }
-  }
-
-  async function accept(ideaId: string) {
-    if (!sessionId || accepting) return;
-    setAccepting(ideaId);
-    setError("");
-    setNotice("");
-    try {
-      await acceptDaydream(sessionId, ideaId);
-      setNotice("已交给主脑，它会结合当前状态决定怎么做");
-    } catch (err) {
-      setError(errorMessage(err));
-    } finally {
-      setAccepting("");
     }
   }
 
@@ -109,7 +93,7 @@ export function DaydreamPage({ sessionId, name, onClose }: Props) {
           <div>
             <div className="settings-kicker">BUDDY // DAYDREAMS</div>
             <h2>白日梦</h2>
-            <p className="settings-sub">空闲时想出来的事，不会直接驱动身体。</p>
+            <p className="settings-sub">空闲时主动想一想；安全的想法会自主交给主脑执行，丢弃可以阻止它。</p>
           </div>
           <button className="btn btn-secondary" onClick={onClose}>关闭</button>
         </header>
@@ -154,10 +138,8 @@ export function DaydreamPage({ sessionId, name, onClose }: Props) {
                   <div className="settings-sub">草图：{idea.sketch || "—"}</div>
                   <div className="settings-sub">优先级 {idea.priority} · 人设契合 {idea.personaFit}</div>
                   <div style={{ marginTop: 10, display: "flex", gap: 8 }}>
-                    <button className="btn btn-secondary" disabled={!!accepting || !!rejecting} onClick={() => void accept(idea.id)}>
-                      {accepting === idea.id ? "交给主脑…" : "交给主脑"}
-                    </button>
-                    <button className="btn btn-danger" disabled={!!accepting || !!rejecting} onClick={() => void discard(idea.id)}>
+                    <span className="settings-sub">自主执行中</span>
+                    <button className="btn btn-danger" disabled={!!rejecting} onClick={() => void discard(idea.id)}>
                       {rejecting === idea.id ? "丢弃中…" : "丢弃"}
                     </button>
                   </div>
