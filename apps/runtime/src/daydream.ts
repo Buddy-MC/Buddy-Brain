@@ -108,7 +108,7 @@ export class DaydreamManager {
     if (!session) return { ok: false, ideas: [], error: "no such session" };
     const entry = this.entry(session);
     if (!entry) return { ok: false, ideas: [], error: "daydream unavailable" };
-    const result = await entry.worker.dream();
+    const result = await entry.worker.dreamNow();
     if (result.ok) {
       this.lastIdeas.set(sessionId, result.ideas);
       this.announce(entry.session, result.ideas);
@@ -121,7 +121,7 @@ export class DaydreamManager {
     if (!session) return { ok: false, ideas: [], error: "no such session" };
     const entry = this.entry(session);
     if (!entry) return { ok: false, ideas: [], error: "daydream unavailable" };
-    const result = await entry.worker.dream();
+    const result = await entry.worker.dreamNow();
     if (result.ok) {
       this.lastIdeas.set(sessionId, result.ideas);
       this.announce(entry.session, result.ideas);

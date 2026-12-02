@@ -74,10 +74,21 @@ export class DaydreamWorker {
     return at - this.lastDreamAt >= this.cooldownMs;
   }
 
+  /** Manual run: enabled and not busy are still enforced, but idle/cooldown are not. */
+  async dreamNow(at = this.now()): Promise<DaydreamResult> {
+    if (!this.enabled) return { ok: false, ideas: [], error: "disabled" };
+    if (this.busy) return { ok: false, ideas: [], error: "busy" };
+    return this.dreamUnchecked(at);
+  }
+
   async dream(at = this.now()): Promise<DaydreamResult> {
     if (!this.canDream(at)) {
       return { ok: false, ideas: [], error: "not_idle" };
     }
+    return this.dreamUnchecked(at);
+  }
+
+  private async dreamUnchecked(at: number): Promise<DaydreamResult> {
     this.busy = true;
     try {
       const snapshot = await gatherDaydreamSnapshot(this.sources, at);
