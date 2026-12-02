@@ -16,6 +16,7 @@ export interface DaydreamManagerOptions {
   sessions: () => BuddySession[];
   /** Optional game-chat announcement. It must not execute; it only asks the owner. */
   notify?: (session: BuddySession, idea: DaydreamIdea) => void;
+  nameFor?: (session: BuddySession) => string;
 }
 
 interface Entry {
@@ -36,6 +37,7 @@ export class DaydreamManager {
   private readonly model: string;
   private readonly sessions: () => BuddySession[];
   private readonly notify?: (session: BuddySession, idea: DaydreamIdea) => void;
+  private readonly nameFor?: (session: BuddySession) => string;
   private readonly entries = new Map<string, Entry>();
   private readonly lastIdeas = new Map<string, DaydreamIdea[]>();
   private timer: NodeJS.Timeout | null = null;
@@ -47,6 +49,7 @@ export class DaydreamManager {
     this.model = opts.model;
     this.sessions = opts.sessions;
     this.notify = opts.notify;
+    this.nameFor = opts.nameFor;
   }
 
   start(): void {
@@ -82,18 +85,22 @@ export class DaydreamManager {
   list(): Array<{
     session_id: string;
     companion_id: string;
+    name: string;
     enabled: boolean;
     can_dream: boolean;
     state: string;
+    score: number;
   }> {
     return this.sessions().map((session) => {
       const entry = this.entry(session);
       return {
         session_id: session.sessionId,
         companion_id: session.companionId,
+        name: this.nameFor?.(session) ?? session.companionId,
         enabled: entry?.worker.isEnabled() ?? false,
         can_dream: entry?.worker.canDream() ?? false,
         state: entry ? "ready" : "unavailable",
+        score: Math.max(0, ...(this.lastIdeas.get(session.sessionId) ?? []).map((idea) => idea.score)),
       };
     });
   }
@@ -131,6 +138,14 @@ export class DaydreamManager {
 
   accept(sessionId: string, ideaId: string): DaydreamIdea | undefined {
     return this.lastIdeas.get(sessionId)?.find((idea) => idea.id === ideaId);
+  }
+
+  reject(sessionId: string, ideaId: string): boolean {
+    const ideas = this.lastIdeas.get(sessionId);
+    if (!ideas) return false;
+    const next = ideas.filter((idea) => idea.id !== ideaId);
+    this.lastIdeas.set(sessionId, next);
+    return next.length !== ideas.length;
   }
 
   setEnabled(sessionId: string, enabled: boolean): boolean {

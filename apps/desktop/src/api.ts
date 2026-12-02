@@ -216,6 +216,13 @@ export function setDaydreamEnabled(sessionId: string, enabled: boolean): Promise
   });
 }
 
+export function rejectDaydream(sessionId: string, ideaId: string): Promise<{ ok: boolean }> {
+  return request<{ ok: boolean }>("/api/daydreams/reject", {
+    method: "POST",
+    body: JSON.stringify({ session: sessionId, idea: ideaId }),
+  });
+}
+
 export function acceptDaydream(sessionId: string, ideaId: string): Promise<{ ok: boolean; text: string }> {
   return request<{ ok: boolean; text: string }>("/api/daydreams/accept", {
     method: "POST",

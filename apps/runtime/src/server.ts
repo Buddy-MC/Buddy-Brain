@@ -107,6 +107,7 @@ export class Runtime {
       provider: opts.provider,
       model: opts.model,
       sessions: () => this.opts.registry.list(),
+      nameFor: (session) => this.names.get(session.companionId) ?? session.companionId,
       notify: (session, idea) => {
         const text = [
           "[daydream pending — NOT APPROVED]",
@@ -649,6 +650,12 @@ export class Runtime {
         const sessionId = String(body.session ?? body.session_id ?? "");
         const enabled = body.enabled !== false;
         return json(res, 200, { ok: this.daydream.setEnabled(sessionId, enabled), enabled });
+      }
+      if (req.method === "POST" && path === "/api/daydreams/reject") {
+        const body = await readJson(req);
+        const sessionId = String(body.session ?? body.session_id ?? "");
+        const ideaId = String(body.idea ?? body.idea_id ?? "");
+        return json(res, 200, { ok: this.daydream.reject(sessionId, ideaId) });
       }
       if (req.method === "POST" && path === "/api/daydreams/accept") {
         const body = await readJson(req);

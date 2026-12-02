@@ -295,7 +295,6 @@ export function App() {
         theme={theme}
         onToggleTheme={switchTheme}
         onTeam={() => setTeamOpen(true)}
-        onDaydream={() => setDaydreamOpen(true)}
         onSettings={() => setSettingsOpen(true)}
         onRefresh={() => {
           setSseNonce((n) => n + 1);
@@ -322,6 +321,7 @@ export function App() {
           health={state.health}
           reading={reading}
           onReadBody={() => void readState()}
+          onDaydream={() => setDaydreamOpen(true)}
         />
       </div>
 

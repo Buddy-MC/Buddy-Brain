@@ -8,7 +8,6 @@ interface Props {
   theme: Theme;
   onToggleTheme: () => void;
   onTeam: () => void;
-  onDaydream: () => void;
   onSettings: () => void;
   onRefresh: () => void;
   onKill: () => void;
@@ -21,7 +20,6 @@ export function TopBar({
   theme,
   onToggleTheme,
   onTeam,
-  onDaydream,
   onSettings,
   onRefresh,
   onKill,
@@ -93,14 +91,6 @@ export function TopBar({
           title="队伍 / 工作板"
         >
           队伍
-        </button>
-        <button
-          className="btn btn-secondary"
-          onClick={onDaydream}
-          aria-label="打开白日梦"
-          title="白日梦"
-        >
-          白日梦
         </button>
         <button
           className="btn btn-secondary"

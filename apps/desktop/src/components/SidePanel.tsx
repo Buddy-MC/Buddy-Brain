@@ -5,9 +5,10 @@ interface Props {
   health?: Health;
   reading: boolean;
   onReadBody: () => void;
+  onDaydream: () => void;
 }
 
-export function SidePanel({ chat, health, reading, onReadBody }: Props) {
+export function SidePanel({ chat, health, reading, onReadBody, onDaydream }: Props) {
   const cachePct =
     chat && chat.usage.input_tokens > 0
       ? (chat.usage.cache_read_tokens / chat.usage.input_tokens) * 100
@@ -62,6 +63,14 @@ export function SidePanel({ chat, health, reading, onReadBody }: Props) {
         <pre className="body-state">
           {chat.bodyText || "还没读取。点「刷新」调用 buddy_state。"}
         </pre>
+      </section>
+
+      <section className="side-block">
+        <div className="side-title">
+          白日梦
+          <button className="btn btn-mini btn-secondary" onClick={onDaydream}>卡片</button>
+        </div>
+        <div className="muted small">每个 Agent 一个分数；卡片里可批准或丢弃。</div>
       </section>
 
       <section className="side-block">

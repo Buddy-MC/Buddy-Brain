@@ -66,6 +66,7 @@ export interface DaydreamIdea {
   autonomy: "off" | "suggest" | "auto";
   priority: number;
   personaFit: number;
+  score: number;
   estimatedMs?: number;
   dedupeKey: string;
   expiresAt?: number;
