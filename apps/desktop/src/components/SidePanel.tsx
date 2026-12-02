@@ -20,7 +20,13 @@ export function SidePanel({ chat, health, reading, onReadBody, onDaydream }: Pro
         <div className="panel-head">
           <span>身体</span>
         </div>
-        <div className="side-empty">没有活跃 session</div>
+        <section className="side-block">
+          <div className="side-title">
+            白日梦
+            <button className="btn btn-mini btn-secondary" onClick={onDaydream}>卡片</button>
+          </div>
+          <div className="side-empty">先选一个 session；每个 Agent 一个分数。</div>
+        </section>
       </aside>
     );
   }

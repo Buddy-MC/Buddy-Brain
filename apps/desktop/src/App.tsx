@@ -186,6 +186,12 @@ export function App() {
   const active = state.active ? state.sessions[state.active] : undefined;
 
   useEffect(() => {
+    if (!state.active && state.order.length > 0) {
+      dispatch({ type: "select", sessionId: state.order[0] });
+    }
+  }, [state.active, state.order]);
+
+  useEffect(() => {
     const sid = state.active;
     const chat = sid ? state.sessions[sid] : undefined;
     if (!sid || !chat || chat.messages.length > 0) return;
