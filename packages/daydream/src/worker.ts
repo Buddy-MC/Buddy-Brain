@@ -52,6 +52,14 @@ export class DaydreamWorker {
     this.enabled = enabled;
   }
 
+  isEnabled(): boolean {
+    return this.enabled;
+  }
+
+  isBusy(): boolean {
+    return this.busy;
+  }
+
   noteOwnerInput(at = this.now()): void {
     this.lastOwnerInputAt = at;
   }

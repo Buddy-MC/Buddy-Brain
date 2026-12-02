@@ -16,7 +16,8 @@
     "@buddy/body": "workspace:*",
     "@buddy/core": "workspace:*",
     "@buddy/llm": "workspace:*",
-    "@buddy/mc": "workspace:*"
+    "@buddy/mc": "workspace:*",
+    "@buddy/daydream": "workspace:*"
   },
   "devDependencies": {
     "@buddy/testing": "workspace:*"

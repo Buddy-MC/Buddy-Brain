@@ -23,6 +23,7 @@ import {
   type WorkAllocation,
   type WorkVisibility,
 } from "@buddy/mc";
+import { DaydreamManager } from "./daydream.ts";
 import {
   saveRuntimeSettings,
   type RuntimeConfig,
@@ -74,6 +75,7 @@ export class Runtime {
   private readonly creating = new Map<string, Promise<BuddySession>>();
   readonly collab: Collaboration;
   readonly agentRegistry: AgentRegistry;
+  readonly daydream: DaydreamManager;
   private readonly lifecycle: AgentLifecycle;
   private readonly usageLog: JsonlFile<unknown>;
   private readonly eventLog: JsonlFile<unknown>;
@@ -100,6 +102,12 @@ export class Runtime {
       bodyId: opts.config.bodyId,
     });
     this.agentRegistry = new AgentRegistry(opts.config.storeRoot);
+    this.daydream = new DaydreamManager({
+      link: opts.link,
+      provider: opts.provider,
+      model: opts.model,
+      sessions: () => this.opts.registry.list(),
+    });
     this.lifecycle = new AgentLifecycle({
       link: opts.link,
       registry: this.agentRegistry,
@@ -608,6 +616,19 @@ export class Runtime {
       }
       if (req.method === "GET" && path === "/api/sessions") {
         return json(res, 200, { sessions: this.sessions() });
+      }
+      if (req.method === "GET" && path === "/api/daydreams") {
+        return json(res, 200, { daydreams: this.daydream.list() });
+      }
+      if (req.method === "POST" && path === "/api/daydreams/run") {
+        const body = await readJson(req);
+        return json(res, 200, await this.daydream.run(String(body.session ?? body.session_id ?? "")));
+      }
+      if (req.method === "POST" && path === "/api/daydreams/enabled") {
+        const body = await readJson(req);
+        const sessionId = String(body.session ?? body.session_id ?? "");
+        const enabled = body.enabled !== false;
+        return json(res, 200, { ok: this.daydream.setEnabled(sessionId, enabled), enabled });
       }
       if (req.method === "GET" && path === "/api/agents") {
         await this.syncWorldScope();

@@ -76,6 +76,9 @@ importers:
       '@buddy/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@buddy/daydream':
+        specifier: workspace:*
+        version: link:../../packages/daydream
       '@buddy/llm':
         specifier: workspace:*
         version: link:../../packages/llm
