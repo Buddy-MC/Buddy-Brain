@@ -98,6 +98,12 @@ importers:
 
   packages/core: {}
 
+  packages/daydream:
+    dependencies:
+      '@buddy/llm':
+        specifier: workspace:*
+        version: link:../llm
+
   packages/llm: {}
 
   packages/mc:
