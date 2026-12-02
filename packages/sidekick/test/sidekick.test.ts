@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { SidekickController, type SidekickObservation } from "../src/index.ts";
+import { SidekickController, SidekickLoop, type SidekickObservation } from "../src/index.ts";
 
 function obs(patch: Partial<SidekickObservation> = {}): SidekickObservation {
   return {
@@ -73,4 +73,61 @@ test("waits when owner is offline or too far", () => {
     type: "say",
     text: "太远了，我追不上。",
   });
+});
+
+test("loop observes, decides and dispatches exactly one action", async () => {
+  const calls: string[] = [];
+  const c = new SidekickController({ enabled: true });
+  const loop = new SidekickLoop({
+    controller: c,
+    observe: () => obs({ owner: { id: "p", online: true, distance: 10 } }),
+    execute: {
+      follow: (a) => { calls.push(`follow:${a.owner}`); },
+      walk: () => { calls.push("walk"); },
+      pickup: (a) => { calls.push(`pickup:${a.target}`); },
+      handoff: () => { calls.push("handoff"); },
+      guard: () => { calls.push("guard"); },
+      say: () => { calls.push("say"); },
+      wait: () => { calls.push("wait"); },
+      stop: () => { calls.push("stop"); },
+    },
+  });
+  const action = await loop.tick();
+  assert.equal(action?.type, "follow");
+  assert.deepEqual(calls, ["follow:p"]);
+});
+
+test("loop reports observation errors and stays alive", async () => {
+  const errors: unknown[] = [];
+  const c = new SidekickController({ enabled: true });
+  const loop = new SidekickLoop({
+    controller: c,
+    observe: () => { throw new Error("no body"); },
+    execute: {
+      follow: () => {}, walk: () => {}, pickup: () => {}, handoff: () => {},
+      guard: () => {}, say: () => {}, wait: () => {}, stop: () => {},
+    },
+    onError: (error) => errors.push(error),
+  });
+  assert.equal(await loop.tick(), null);
+  assert.equal(errors.length, 1);
+});
+
+test("loop stops when the controller emits stop", async () => {
+  let stopped = false;
+  const c = new SidekickController({ enabled: true });
+  c.disable();
+  const loop = new SidekickLoop({
+    controller: c,
+    observe: () => obs(),
+    execute: {
+      follow: () => {}, walk: () => {}, pickup: () => {}, handoff: () => {},
+      guard: () => {}, say: () => {}, wait: () => {},
+      stop: () => { stopped = true; },
+    },
+  });
+  const action = await loop.tick();
+  assert.equal(action?.type, "stop");
+  assert.equal(stopped, true);
+  assert.equal(await loop.tick(), null);
 });
