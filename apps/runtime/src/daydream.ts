@@ -5,6 +5,8 @@ import {
   type DaydreamResult,
   type DaydreamSources,
 } from "@buddy/daydream";
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
 import type { MspLink } from "@buddy/body";
 import type { LlmProvider } from "@buddy/llm";
 import type { BuddySession } from "@buddy/mc";
@@ -17,6 +19,8 @@ export interface DaydreamManagerOptions {
   /** Optional game-chat announcement. It must not execute; it only asks the owner. */
   notify?: (session: BuddySession, idea: DaydreamIdea) => void;
   nameFor?: (session: BuddySession) => string;
+  /** JSON file for per-agent enabled state. */
+  persistPath?: string;
 }
 
 interface Entry {
@@ -38,6 +42,8 @@ export class DaydreamManager {
   private readonly sessions: () => BuddySession[];
   private readonly notify?: (session: BuddySession, idea: DaydreamIdea) => void;
   private readonly nameFor?: (session: BuddySession) => string;
+  private readonly persistPath?: string;
+  private readonly enabledByAgent = new Map<string, boolean>();
   private readonly entries = new Map<string, Entry>();
   private readonly lastIdeas = new Map<string, DaydreamIdea[]>();
   private timer: NodeJS.Timeout | null = null;
@@ -50,6 +56,8 @@ export class DaydreamManager {
     this.sessions = opts.sessions;
     this.notify = opts.notify;
     this.nameFor = opts.nameFor;
+    this.persistPath = opts.persistPath;
+    this.loadEnabled();
   }
 
   start(): void {
@@ -149,8 +157,43 @@ export class DaydreamManager {
   setEnabled(sessionId: string, enabled: boolean): boolean {
     const session = this.sessions().find((s) => s.sessionId === sessionId);
     const entry = session ? this.entry(session) : undefined;
-    entry?.worker.setEnabled(enabled);
-    return !!entry;
+    if (!session || !entry) return false;
+    entry.worker.setEnabled(enabled);
+    this.enabledByAgent.set(this.agentKey(session), enabled);
+    this.saveEnabled();
+    return true;
+  }
+
+  private agentKey(session: BuddySession): string {
+    return session.agentId || session.companionId;
+  }
+
+  private loadEnabled(): void {
+    if (!this.persistPath) return;
+    try {
+      const raw = JSON.parse(readFileSync(this.persistPath, "utf8")) as {
+        enabled?: Record<string, unknown>;
+      };
+      for (const [agent, value] of Object.entries(raw.enabled ?? {})) {
+        if (typeof value === "boolean") this.enabledByAgent.set(agent, value);
+      }
+    } catch {
+      // Missing or corrupt file: start disabled.
+    }
+  }
+
+  private saveEnabled(): void {
+    if (!this.persistPath) return;
+    try {
+      mkdirSync(dirname(this.persistPath), { recursive: true });
+      const tmp = `${this.persistPath}.tmp-${process.pid}`;
+      const enabled = Object.fromEntries(this.enabledByAgent);
+      writeFileSync(tmp, `${JSON.stringify({ enabled }, null, 2)}
+`, "utf8");
+      renameSync(tmp, this.persistPath);
+    } catch {
+      // Persistence must not take down the dreamer.
+    }
   }
 
   private entry(session: BuddySession): Entry | undefined {
@@ -167,6 +210,7 @@ export class DaydreamManager {
       maxPerDay: 20,
       maxIdeas: 2,
     });
+    worker.setEnabled(this.enabledByAgent.get(this.agentKey(session)) === true);
     const made = { worker, session };
     this.entries.set(session.sessionId, made);
     return made;

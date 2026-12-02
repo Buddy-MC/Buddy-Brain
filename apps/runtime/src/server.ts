@@ -108,6 +108,7 @@ export class Runtime {
       model: opts.model,
       sessions: () => this.opts.registry.list(),
       nameFor: (session) => this.names.get(session.companionId) ?? session.companionId,
+      persistPath: join(opts.config.storeRoot, "daydream.json"),
       notify: (session, idea) => {
         const text = [
           "[daydream autonomous]",
