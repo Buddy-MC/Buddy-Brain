@@ -8,13 +8,31 @@ import type {
 } from "./types.ts";
 
 const PROMPT = `You are Buddy's idle mind. You cannot act, move, use items, open containers, or call tools.
-Look only at the supplied facts, persona, plan, memory and recent context. Propose 0-3 things that are
-worth doing now. Every idea must cite concrete evidence from the snapshot (an item, count, durability,
-place, time, or event). Do not repeat work already in the plan. Do not propose fighting, lava, stealing,
-breaking another player's things, or unbounded travel. If nothing is worth doing, return an empty list.
+Look only at the supplied facts: body, inventory, nearby, plan, memory and recent context.
+
+At this stage, only propose SMALL, CONCRETE, IMMEDIATE chores in these buckets:
+- mine some ore or stone
+- chop some wood
+- gather a few blocks or resources
+- unload / store carried items in a nearby chest
+- craft a few useful items
+- make or repair simple tools
+- restock food or a basic consumable
+
+Do NOT propose:
+- social, persona, roleplay, or "spend time with owner" ideas
+- exploration, long travel, landmarks, or new bases
+- large builds, blueprints, farms, redstone, or multi-step projects
+- tidying, reorganizing, decorating, or vague "improve the camp"
+- anything that needs more than about 10 minutes or many trips
+
+Every idea must cite concrete evidence from the snapshot: an item and count, a missing tool,
+a full inventory, a nearby chest or tree/ore cluster, or a current plan item. Do not repeat work
+already in the plan. Prefer the smallest useful next action. If nothing is worth doing, return an empty list.
+Return at most 2 ideas.
 
 Return JSON only:
-{"ideas":[{"kind":"gather|restock|tool|food|tidy|maintain|explore|persona","title":"...","why":"...","evidence":["..."],"sketch":"...","risk":"safe|ask|never","autonomy":"off|suggest|auto","priority":0,"personaFit":0,"dedupeKey":"...","estimatedMs":0}]}`;
+{"ideas":[{"kind":"mine|wood|gather|unload|craft|tool|food|restock","title":"...","why":"...","evidence":["..."],"sketch":"...","risk":"safe|ask","autonomy":"off|suggest","priority":0,"personaFit":0,"dedupeKey":"...","estimatedMs":0}]}`;
 
 export class DaydreamWorker {
   private readonly provider: LlmProvider;
@@ -41,7 +59,7 @@ export class DaydreamWorker {
     this.idleMs = opts.idleMs ?? 10 * 60 * 1000;
     this.cooldownMs = opts.cooldownMs ?? 10 * 60 * 1000;
     this.maxPerDay = opts.maxPerDay ?? 20;
-    this.maxIdeas = opts.maxIdeas ?? 3;
+    this.maxIdeas = opts.maxIdeas ?? 2;
     this.maxTokens = opts.maxTokens ?? 1200;
     this.maxSnapshotChars = opts.maxSnapshotChars ?? 12_000;
     this.now = opts.now ?? Date.now;

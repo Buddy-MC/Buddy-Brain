@@ -165,6 +165,7 @@ export class DaydreamManager {
       idleMs: 10 * 60 * 1000,
       cooldownMs: 10 * 60 * 1000,
       maxPerDay: 20,
+      maxIdeas: 2,
     });
     const made = { worker, session };
     this.entries.set(session.sessionId, made);
