@@ -14,6 +14,8 @@ export interface DaydreamManagerOptions {
   provider?: LlmProvider;
   model: string;
   sessions: () => BuddySession[];
+  /** Optional game-chat announcement. It must not execute; it only asks the owner. */
+  notify?: (session: BuddySession, idea: DaydreamIdea) => void;
 }
 
 interface Entry {
@@ -33,6 +35,7 @@ export class DaydreamManager {
   private readonly provider?: LlmProvider;
   private readonly model: string;
   private readonly sessions: () => BuddySession[];
+  private readonly notify?: (session: BuddySession, idea: DaydreamIdea) => void;
   private readonly entries = new Map<string, Entry>();
   private readonly lastIdeas = new Map<string, DaydreamIdea[]>();
 
@@ -41,6 +44,7 @@ export class DaydreamManager {
     this.provider = opts.provider;
     this.model = opts.model;
     this.sessions = opts.sessions;
+    this.notify = opts.notify;
   }
 
   list(): Array<{
@@ -68,7 +72,10 @@ export class DaydreamManager {
     const entry = this.entry(session);
     if (!entry) return { ok: false, ideas: [], error: "daydream unavailable" };
     const result = await entry.worker.dream();
-    if (result.ok) this.lastIdeas.set(sessionId, result.ideas);
+    if (result.ok) {
+      this.lastIdeas.set(sessionId, result.ideas);
+      this.announce(entry.session, result.ideas);
+    }
     return result;
   }
 
@@ -78,8 +85,16 @@ export class DaydreamManager {
     const entry = this.entry(session);
     if (!entry) return { ok: false, ideas: [], error: "daydream unavailable" };
     const result = await entry.worker.dream();
-    if (result.ok) this.lastIdeas.set(sessionId, result.ideas);
+    if (result.ok) {
+      this.lastIdeas.set(sessionId, result.ideas);
+      this.announce(entry.session, result.ideas);
+    }
     return result;
+  }
+
+  private announce(session: BuddySession, ideas: DaydreamIdea[]): void {
+    if (!this.notify || ideas.length === 0) return;
+    this.notify(session, ideas[0]);
   }
 
   accept(sessionId: string, ideaId: string): DaydreamIdea | undefined {

@@ -107,6 +107,19 @@ export class Runtime {
       provider: opts.provider,
       model: opts.model,
       sessions: () => this.opts.registry.list(),
+      notify: (session, idea) => {
+        const text = [
+          "[daydream pending — NOT APPROVED]",
+          `id: ${idea.id}`,
+          `title: ${idea.title}`,
+          `why: ${idea.why}`,
+          `evidence: ${idea.evidence.join("; ")}`,
+          `sketch: ${idea.sketch || "none"}`,
+          "If the owner says 好/可以/去做, treat it as approval and execute it with normal planning and permissions.",
+          "If the owner says 不用/算了, drop it. Do not execute it otherwise.",
+        ].join("\n");
+        this.send("worker.input", { text, input_mode: "append" }, session.reasonId);
+      },
     });
     this.lifecycle = new AgentLifecycle({
       link: opts.link,
