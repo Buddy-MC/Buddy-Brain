@@ -119,6 +119,11 @@ export class Runtime {
           "If the owner says 不用/算了, drop it. Do not execute it otherwise.",
         ].join("\n");
         this.send("worker.input", { text, input_mode: "append" }, session.reasonId);
+        void this.opts.link.call(
+          "buddy_say",
+          { companion: session.companionId, text: `我想到一件事：${idea.title}。要做吗？` },
+          5_000,
+        ).catch(() => undefined);
       },
     });
     this.daydream.start();
