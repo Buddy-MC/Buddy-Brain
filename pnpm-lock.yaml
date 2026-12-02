@@ -142,6 +142,8 @@ importers:
         specifier: workspace:*
         version: link:../llm
 
+  packages/sidekick: {}
+
   packages/testing:
     dependencies:
       '@buddy/msp':
