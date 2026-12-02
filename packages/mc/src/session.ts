@@ -49,6 +49,8 @@ export interface BuddySessionOptions {
   collab?: Collaboration;
   /** Display name for agent cards (the runtime knows it). */
   agentName?: string;
+  /** Runtime-owned filter for owner input (e.g. daydream approval). */
+  interceptOwnerInput?: (companionId: string, text: string) => string | null;
 }
 
 export const BUDDY_SYSTEM_PROMPT = `You are Buddy, a Minecraft companion. You act through a real body.
@@ -406,6 +408,7 @@ export class BuddySession implements ManagedWorker {
       reasonId: this.reasonId,
       link: opts.link,
       bus: opts.bus,
+      interceptOwnerInput: opts.interceptOwnerInput,
     });
 
     // Body first: the reason may dispatch immediately after start. Inbox is

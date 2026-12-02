@@ -46,6 +46,7 @@ export class DaydreamManager {
   private readonly enabledByAgent = new Map<string, boolean>();
   private readonly entries = new Map<string, Entry>();
   private readonly lastIdeas = new Map<string, DaydreamIdea[]>();
+  private readonly pending = new Map<string, DaydreamIdea>();
   private timer: NodeJS.Timeout | null = null;
   private ticking = false;
 
@@ -119,6 +120,7 @@ export class DaydreamManager {
     const result = await entry.worker.dreamNow();
     if (result.ok) {
       this.lastIdeas.set(sessionId, result.ideas);
+      if (result.ideas[0]) this.pending.set(sessionId, result.ideas[0]);
       this.announce(entry.session, result.ideas);
     }
     return result;
@@ -132,9 +134,26 @@ export class DaydreamManager {
     const result = await entry.worker.dreamNow();
     if (result.ok) {
       this.lastIdeas.set(sessionId, result.ideas);
+      if (result.ideas[0]) this.pending.set(sessionId, result.ideas[0]);
       this.announce(entry.session, result.ideas);
     }
     return result;
+  }
+
+  /** Called by InboxWorker before an owner query reaches the main reason. */
+  intercept(companionId: string, text: string): string | null {
+    const session = this.sessions().find((s) => s.companionId === companionId);
+    if (!session) return null;
+    const idea = this.pending.get(session.sessionId);
+    if (!idea) return null;
+    if (/^(好|可以|行|批准|去做|做吧|同意|ok|okay|yes|go|do it)/i.test(text.trim())) {
+      this.pending.delete(session.sessionId);
+      return daydreamPrompt(idea);
+    }
+    if (/^(不用|不要|算了|拒绝|no|cancel|stop)/i.test(text.trim())) {
+      this.pending.delete(session.sessionId);
+    }
+    return null;
   }
 
   private announce(session: BuddySession, ideas: DaydreamIdea[]): void {
@@ -143,7 +162,9 @@ export class DaydreamManager {
   }
 
   accept(sessionId: string, ideaId: string): DaydreamIdea | undefined {
-    return this.lastIdeas.get(sessionId)?.find((idea) => idea.id === ideaId);
+    const idea = this.lastIdeas.get(sessionId)?.find((entry) => entry.id === ideaId);
+    if (idea) this.pending.delete(sessionId);
+    return idea;
   }
 
   reject(sessionId: string, ideaId: string): boolean {
@@ -151,6 +172,7 @@ export class DaydreamManager {
     if (!ideas) return false;
     const next = ideas.filter((idea) => idea.id !== ideaId);
     this.lastIdeas.set(sessionId, next);
+    if (this.pending.get(sessionId)?.id === ideaId) this.pending.delete(sessionId);
     return next.length !== ideas.length;
   }
 

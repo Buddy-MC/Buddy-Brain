@@ -10,6 +10,11 @@ export type EnsureSessionOptions = Omit<BuddySessionOptions, "companionId"> & {
  */
 export class SessionRegistry {
   private readonly sessions = new Map<string, BuddySession>();
+  private interceptOwnerInput?: (companionId: string, text: string) => string | null;
+
+  setOwnerInputFilter(filter: ((companionId: string, text: string) => string | null) | undefined): void {
+    this.interceptOwnerInput = filter;
+  }
 
   async ensure(
     opts: EnsureSessionOptions,
@@ -19,7 +24,10 @@ export class SessionRegistry {
     const existing = this.sessions.get(key);
     if (existing) return existing;
 
-    const session = new BuddySession(opts);
+    const session = new BuddySession({
+      ...opts,
+      interceptOwnerInput: opts.interceptOwnerInput ?? this.interceptOwnerInput,
+    });
     this.sessions.set(key, session);
     try {
       await session.start(signal);

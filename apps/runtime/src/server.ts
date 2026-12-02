@@ -110,26 +110,16 @@ export class Runtime {
       nameFor: (session) => this.names.get(session.companionId) ?? session.companionId,
       persistPath: join(opts.config.storeRoot, "daydream.json"),
       notify: (session, idea) => {
-        const text = [
-          "[daydream autonomous]",
-          `id: ${idea.id}`,
-          `title: ${idea.title}`,
-          `why: ${idea.why}`,
-          `evidence: ${idea.evidence.join("; ")}`,
-          `sketch: ${idea.sketch || "none"}`,
-          `risk: ${idea.risk}`,
-          "This is an idle-time idea approved for autonomous execution. Execute it now with normal planning, permissions and world checks.",
-          "If risk is ask, ask the owner first instead of starting the action.",
-          "The owner may still say 不用/算了 to cancel it.",
-        ].join("\n");
-        this.send("worker.input", { text, input_mode: "append" }, session.reasonId);
         void this.opts.link.call(
           "buddy_say",
-          { companion: session.companionId, text: `我想到一件事：${idea.title}。我去做了。` },
+          { companion: session.companionId, text: `我想到一件事：${idea.title}。按 Y 说“好”，我再做。` },
           5_000,
         ).catch(() => undefined);
       },
     });
+    this.opts.registry.setOwnerInputFilter((companion, text) =>
+      this.daydream.intercept(companion, text),
+    );
     this.daydream.start();
     this.lifecycle = new AgentLifecycle({
       link: opts.link,

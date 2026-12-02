@@ -17,6 +17,8 @@ export interface InboxWorkerOptions {
   bus: EventBus;
   /** Text dedupe window for buddy.event vs buddy.inbox. Default 2000ms. */
   textDedupeMs?: number;
+  /** Transform an owner query before it reaches the reason. */
+  interceptOwnerInput?: (companionId: string, text: string) => string | null;
 }
 
 const STOP_INTENT =
@@ -35,6 +37,7 @@ export class InboxWorker implements ManagedWorker {
   private readonly link: MspLink;
   private readonly bus: EventBus;
   private readonly textDedupeMs: number;
+  private readonly interceptOwnerInput?: (companionId: string, text: string) => string | null;
   private readonly identity: Identity;
   private unsub?: () => void;
   private stopped = false;
@@ -50,6 +53,7 @@ export class InboxWorker implements ManagedWorker {
     this.link = opts.link;
     this.bus = opts.bus;
     this.textDedupeMs = opts.textDedupeMs ?? 2000;
+    this.interceptOwnerInput = opts.interceptOwnerInput;
     this.identity = {
       id: this.id,
       publishAllow: [
@@ -129,7 +133,7 @@ export class InboxWorker implements ManagedWorker {
     const id = typeof payload.id === "string" ? payload.id : "";
     if (id && this.seenId(id)) return;
 
-    const text = typeof payload.text === "string" ? payload.text : "";
+    let text = typeof payload.text === "string" ? payload.text : "";
     if (!text) return;
     const urgent = payload.urgent === true;
     const type = typeof payload.type === "string" ? payload.type : "";
@@ -137,6 +141,11 @@ export class InboxWorker implements ManagedWorker {
       text.includes("<query") ||
       type === "owner_chat" ||
       type === "query";
+
+    if (isQuery) {
+      const intercepted = this.interceptOwnerInput?.(this.companionId, text);
+      if (intercepted) text = intercepted;
+    }
 
     if (isQuery && STOP_INTENT.test(text)) {
       this.markText(text);
