@@ -165,8 +165,6 @@ export function parseIdeas(text: string, at = Date.now(), max = 3): DaydreamIdea
       : `${String(r.kind ?? "idea")}:${title.toLowerCase()}`;
     if (seen.has(dedupeKey)) continue;
     seen.add(dedupeKey);
-    const priority = clamp(r.priority, 0, 100, 50);
-    const personaFit = clamp(r.personaFit, 0, 100, 50);
     out.push({
       id: `dream-${at}-${out.length}`,
       kind: typeof r.kind === "string" && r.kind ? r.kind : "persona",
@@ -176,9 +174,8 @@ export function parseIdeas(text: string, at = Date.now(), max = 3): DaydreamIdea
       sketch: typeof r.sketch === "string" ? r.sketch : "",
       risk,
       autonomy: r.autonomy === "off" || r.autonomy === "auto" ? r.autonomy : "suggest",
-      priority,
-      personaFit,
-      score: Math.round(priority * 0.6 + personaFit * 0.4),
+      priority: clamp(r.priority, 0, 100, 50),
+      personaFit: clamp(r.personaFit, 0, 100, 50),
       estimatedMs: typeof r.estimatedMs === "number" ? r.estimatedMs : undefined,
       dedupeKey,
       createdAt: at,

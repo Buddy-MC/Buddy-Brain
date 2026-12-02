@@ -117,13 +117,13 @@ export function DaydreamPage({ sessionId, name, onClose }: Props) {
         <div style={{ padding: "0 22px 22px", display: "grid", gap: 14 }}>
           <div className="panel" style={{ padding: 16 }}>
             <div className="settings-sub" style={{ marginBottom: 10 }}>
-              AGENTS · {entries.map((e) => `${e.name} ${e.score}`).join("  ·  ") || "—"}
+              AGENTS · {entries.map((e) => e.name).join("  ·  ") || "—"}
             </div>
             <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
               <div>
                 <b>{name ?? sessionId ?? "未选择 Buddy"}</b>
                 <div className="settings-sub">
-                  {current ? `${current.enabled ? "已开启" : "已关闭"} · ${current.can_dream ? "可以做梦" : "现在不做梦"} · 分数 ${current.score}` : "没有可用 session"}
+                  {current ? `${current.enabled ? "已开启" : "已关闭"} · ${current.can_dream ? "可以做梦" : "现在不做梦"}` : "没有可用 session"}
                 </div>
               </div>
               <div style={{ display: "flex", gap: 8 }}>
@@ -147,7 +147,7 @@ export function DaydreamPage({ sessionId, name, onClose }: Props) {
                 <article key={idea.id} className="panel" style={{ padding: 14 }}>
                   <div style={{ display: "flex", justifyContent: "space-between", gap: 10 }}>
                     <b>{idea.title}</b>
-                    <span className={`tag tag-${idea.risk === "safe" ? "done" : "running"}`}>{idea.risk} · {idea.score}</span>
+                    <span className={`tag tag-${idea.risk === "safe" ? "done" : "running"}`}>{idea.risk}</span>
                   </div>
                   <p style={{ margin: "6px 0" }}>{idea.why}</p>
                   <div className="settings-sub">证据：{idea.evidence.join("；")}</div>

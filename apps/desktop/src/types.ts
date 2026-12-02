@@ -290,7 +290,6 @@ export interface DaydreamIdea {
   autonomy: "off" | "suggest" | "auto";
   priority: number;
   personaFit: number;
-  score: number;
   estimatedMs?: number;
   dedupeKey: string;
   createdAt: number;
@@ -303,7 +302,6 @@ export interface DaydreamStatus {
   enabled: boolean;
   can_dream: boolean;
   state: string;
-  score: number;
 }
 
 export interface DaydreamResult {

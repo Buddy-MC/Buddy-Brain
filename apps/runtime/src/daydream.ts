@@ -89,7 +89,6 @@ export class DaydreamManager {
     enabled: boolean;
     can_dream: boolean;
     state: string;
-    score: number;
   }> {
     return this.sessions().map((session) => {
       const entry = this.entry(session);
@@ -100,7 +99,6 @@ export class DaydreamManager {
         enabled: entry?.worker.isEnabled() ?? false,
         can_dream: entry?.worker.canDream() ?? false,
         state: entry ? "ready" : "unavailable",
-        score: Math.max(0, ...(this.lastIdeas.get(session.sessionId) ?? []).map((idea) => idea.score)),
       };
     });
   }
