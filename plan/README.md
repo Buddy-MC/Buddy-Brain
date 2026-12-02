@@ -24,6 +24,7 @@
 | [`M18-machine-menu-events.md`](M18-machine-menu-events.md) | 机器 Menu / 世界状态 / Lua-LLM 事件订阅两层设计 | 讨论稿，未实现 |
 | [`M19-swim-execution-quality.md`](M19-swim-execution-quality.md) | 游泳执行质量：浅水/深水抖动、岸线出水、低顶板 | 已知问题，未修 |
 | [`M20-maps-api-ab-test.md`](M20-maps-api-ab-test.md) | MAPS API A/B 实测：同世界、旧/新 Buddy、maps-api、测试机器、事件/Lua、Token | 计划，待实施 |
+| [`M21-sidekick-mode.md`](M21-sidekick-mode.md) | 小跟班模式：跟随/捡取/递交/护卫、Daydream 互斥、验收测试 | 设计完成，待实现 |
 
 工作日记：[`docs/journal/2026-11-27.md`](../docs/journal/2026-11-27.md)。
 
@@ -53,6 +54,7 @@
 - 💬 **M18**：机器 Menu / 世界状态 / 事件订阅（Menu View、World Observation、Events；Lua/LLM 投递优先级），讨论见 [`M18-machine-menu-events.md`](M18-machine-menu-events.md)，未实现。
 - 🐞 **M19**：游泳执行质量（浅水/深水抖动、岸线出水、低顶板），记录见 [`M19-swim-execution-quality.md`](M19-swim-execution-quality.md)，已知问题，未修。
 - 🧪 **M20**：MAPS API A/B 实测（同世界、旧/新 Buddy、maps-api、测试机器、事件/Lua、Token），计划见 [`M20-maps-api-ab-test.md`](M20-maps-api-ab-test.md)，待实施。
+- 🧑‍🤝‍🧑 **M21**：小跟班模式（跟随/捡取/递交/护卫，Daydream 互斥），设计见 [`M21-sidekick-mode.md`](M21-sidekick-mode.md)，待实现。
 - ⏳ **M2 尾巴**：context compaction、跨 session kill 的全部策略、独立 timer worker。
 - ⏳ **M3 尾巴**：Tauri sidecar、history 重启恢复、设置页、身体/背包面板、打包签名。
 - ⏳ **策略 worker**：ownerOnly/预算/危险动作/审计/consent。
