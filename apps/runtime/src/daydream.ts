@@ -19,6 +19,12 @@ export interface DaydreamManagerOptions {
   /** Optional game-chat announcement. It must not execute; it only asks the owner. */
   notify?: (session: BuddySession, idea: DaydreamIdea) => void;
   nameFor?: (session: BuddySession) => string;
+  /**
+   * The agent's visible team work (board items). Body state can be empty when
+   * the companion is in an unloaded chunk; without this the dreamer has no
+   * concrete evidence and legitimately returns no ideas.
+   */
+  workFor?: (session: BuddySession) => string[] | Promise<string[]>;
   /** JSON file for per-agent enabled state. */
   persistPath?: string;
 }
@@ -42,6 +48,7 @@ export class DaydreamManager {
   private readonly sessions: () => BuddySession[];
   private readonly notify?: (session: BuddySession, idea: DaydreamIdea) => void;
   private readonly nameFor?: (session: BuddySession) => string;
+  private readonly workFor?: (session: BuddySession) => string[] | Promise<string[]>;
   private readonly persistPath?: string;
   private readonly enabledByAgent = new Map<string, boolean>();
   private readonly entries = new Map<string, Entry>();
@@ -57,6 +64,7 @@ export class DaydreamManager {
     this.sessions = opts.sessions;
     this.notify = opts.notify;
     this.nameFor = opts.nameFor;
+    this.workFor = opts.workFor;
     this.persistPath = opts.persistPath;
     this.loadEnabled();
   }
@@ -83,6 +91,8 @@ export class DaydreamManager {
         const result = await entry.worker.dream();
         if (result.ok) {
           this.lastIdeas.set(session.sessionId, result.ideas);
+          // 自动做梦也要落成 pending:否则只有游戏里一句话,Y 卡片和 UI 都看不到。
+          if (result.ideas[0]) this.pending.set(session.sessionId, result.ideas[0]);
           this.announce(session, result.ideas);
         }
       }
@@ -98,6 +108,7 @@ export class DaydreamManager {
     enabled: boolean;
     can_dream: boolean;
     state: string;
+    pending: DaydreamIdea | null;
   }> {
     return this.sessions().map((session) => {
       const entry = this.entry(session);
@@ -108,6 +119,7 @@ export class DaydreamManager {
         enabled: entry?.worker.isEnabled() ?? false,
         can_dream: entry?.worker.canDream() ?? false,
         state: entry ? "ready" : "unavailable",
+        pending: this.pending.get(session.sessionId) ?? null,
       };
     });
   }
@@ -231,6 +243,8 @@ export class DaydreamManager {
       cooldownMs: 10 * 60 * 1000,
       maxPerDay: 20,
       maxIdeas: 2,
+      // 2 条带证据的中文想法很容易超过 1200 token;撞上限会截断 JSON,解析出来是 0 条。
+      maxTokens: 2400,
     });
     worker.setEnabled(this.enabledByAgent.get(this.agentKey(session)) === true);
     const made = { worker, session };
@@ -268,7 +282,16 @@ export class DaydreamManager {
       world: async () => (await readState())?.world ?? {},
       memory: () => lines(session.library.memoryIndex()),
       experience: () => lines(session.library.experienceIndex()),
-      todo: () => session.library.plan(),
+      todo: async () => {
+        const plan = session.library.plan() ?? [];
+        let work: string[] = [];
+        try {
+          work = (await this.workFor?.(session)) ?? [];
+        } catch {
+          work = [];
+        }
+        return [...plan, ...work];
+      },
       persona: () => session.library.personaBlock(),
       recent: () => [],
     };

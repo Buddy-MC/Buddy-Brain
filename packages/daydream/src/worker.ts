@@ -144,6 +144,10 @@ export class DaydreamWorker {
       }
 
       const ideas = parseIdeas(text, at, this.maxIdeas);
+      if (ideas.length === 0) {
+        // 调 prompt/上下文时最有用的一行:模型到底是回了空列表,还是回了不能解析的东西。
+        console.warn(`[daydream] no ideas parsed; raw=${text.slice(0, 600)}`);
+      }
       this.lastDreamAt = at;
       this.dreamsToday += 1;
       return { ok: true, ideas, usage };

@@ -42,6 +42,8 @@ export function DaydreamPage({ sessionId, name, onClose }: Props) {
   }, [load]);
 
   const current = entries.find((e) => e.session_id === sessionId);
+  // "现在想一个" 只反映这一下按钮的结果;自动做梦/上次手动留下的想法在 pending 里。
+  const shown: DaydreamIdea[] = ideas.length > 0 ? ideas : current?.pending ? [current.pending] : [];
 
   async function toggle() {
     if (!sessionId || !current) return;
@@ -61,7 +63,9 @@ export function DaydreamPage({ sessionId, name, onClose }: Props) {
     setNotice("");
     try {
       await acceptDaydream(sessionId, ideaId);
+      setIdeas((current) => current.filter((idea) => idea.id !== ideaId));
       setNotice("已交给主脑，它会结合当前状态决定怎么做");
+      await load(true);
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -139,11 +143,11 @@ export function DaydreamPage({ sessionId, name, onClose }: Props) {
             {notice ? <p className="settings-sub">{notice}</p> : null}
           </div>
 
-          {ideas.length === 0 ? (
+          {shown.length === 0 ? (
             <div className="dock-empty">还没有想法。开启后，空闲时它会自己冒出来。</div>
           ) : (
             <div style={{ display: "grid", gap: 10 }}>
-              {ideas.map((idea) => (
+              {shown.map((idea) => (
                 <article key={idea.id} className="panel" style={{ padding: 14 }}>
                   <div style={{ display: "flex", justifyContent: "space-between", gap: 10 }}>
                     <b>{idea.title}</b>

@@ -108,6 +108,19 @@ export class Runtime {
       model: opts.model,
       sessions: () => this.opts.registry.list(),
       nameFor: (session) => this.names.get(session.companionId) ?? session.companionId,
+      // 身体状态可能因为同伴在未加载区块而只剩 <now>;把团队看板上它看得见的工单也给它,
+      // 否则白日梦拿不到任何可引用的证据,只会回一个空列表。
+      workFor: (session) => {
+        try {
+          const leader = this.collab.isLeader(session.companionId);
+          return this.collab.board
+            .snapshot(session.companionId, leader, 8)
+            .map((w) => `${w.id} [${w.status}/${w.allocation}] ${w.title}` +
+              (w.assignee === session.companionId ? " (mine)" : ""));
+        } catch {
+          return [];
+        }
+      },
       persistPath: join(opts.config.storeRoot, "daydream.json"),
       notify: (session, idea) => {
         void this.opts.link.call(

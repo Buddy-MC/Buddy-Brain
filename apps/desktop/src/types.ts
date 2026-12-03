@@ -302,6 +302,8 @@ export interface DaydreamStatus {
   enabled: boolean;
   can_dream: boolean;
   state: string;
+  /** 待批准的想法;运行时已经落库,页面要用它,而不是只看"现在想一个"这一次的返回。 */
+  pending: DaydreamIdea | null;
 }
 
 export interface DaydreamResult {
